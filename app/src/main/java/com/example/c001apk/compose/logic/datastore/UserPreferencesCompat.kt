@@ -88,7 +88,6 @@ data class UserPreferencesCompat(
     val autoClearImageCache: Boolean = false,
     val enableAiSummary: Boolean = true,
     val useOfficialAiAssistant: Boolean = true,
-    val showRawAiSummaryModal: Boolean = false,
 ) {
     constructor(
         original: UserPreferences,
@@ -166,7 +165,6 @@ data class UserPreferencesCompat(
         autoClearImageCache = original.autoClearImageCache,
         enableAiSummary = !original.disableAiSummary,
         useOfficialAiAssistant = !original.disableOfficialAiAssistant,
-        showRawAiSummaryModal = original.showRawAiSummaryModal,
         followSelection =
             if (original.followSelectionConfigured) original.followSelection.coerceIn(0, 5)
             else original.followTypeValue.takeIf { it in 1..4 } ?: 1,
@@ -267,7 +265,6 @@ data class UserPreferencesCompat(
             .setAutoClearImageCache(autoClearImageCache)
             .setDisableAiSummary(!enableAiSummary)
             .setDisableOfficialAiAssistant(!useOfficialAiAssistant)
-            .setShowRawAiSummaryModal(showRawAiSummaryModal)
             .build()
 
     companion object {

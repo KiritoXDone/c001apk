@@ -108,9 +108,6 @@ constructor(
     suspend fun setUseOfficialAiAssistant(value: Boolean) =
         userPreferencesDataSource.setUseOfficialAiAssistant(value)
 
-    suspend fun setShowRawAiSummaryModal(value: Boolean) =
-        userPreferencesDataSource.setShowRawAiSummaryModal(value)
-
     suspend fun setImageFilter(value: Boolean) = userPreferencesDataSource.setImageFilter(value)
 
     suspend fun setOpenInBrowser(value: Boolean) = userPreferencesDataSource.setOpenInBrowser(value)

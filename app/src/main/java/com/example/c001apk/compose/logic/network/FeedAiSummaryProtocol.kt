@@ -4,7 +4,6 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.FeedAiHistoryItem
 import com.example.c001apk.compose.logic.model.FeedAiSummaryMode
 import com.example.c001apk.compose.logic.model.FeedAiSummaryPlan
-import com.example.c001apk.compose.logic.model.FeedAiSummaryTrigger
 import com.example.c001apk.compose.logic.model.FeedArticleContentBean
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.google.gson.JsonObject
@@ -33,7 +32,6 @@ object FeedAiSummaryProtocol {
 
     data class HistoryLookup(
         val cachedConcise: String?,
-        val cachedRaw: String?,
         val hasPriorAnswer: Boolean,
     )
 
@@ -64,53 +62,19 @@ object FeedAiSummaryProtocol {
         isPublic: Boolean,
         enableAiSummary: Boolean,
         useOfficialAiAssistant: Boolean,
-        showRawAiSummaryModal: Boolean,
     ): FeedAiSummaryPlan? {
         if (!enableAiSummary) return null
         val hasAssistant = isLogin && !isPublic && feed.hasAiAssistant
-        val isLongPost = plainTextLength(feed, articleList) >= AUTO_SUMMARY_MIN_LENGTH
-
-        if (isLogin && useOfficialAiAssistant && showRawAiSummaryModal && hasAssistant) {
+        if (useOfficialAiAssistant && hasAssistant) {
             return FeedAiSummaryPlan(
-                mode = FeedAiSummaryMode.OfficialRaw,
-                trigger = FeedAiSummaryTrigger.ClickModal,
-                silentOnFailure = false,
+                mode = FeedAiSummaryMode.OfficialConcise,
                 defaultModelLabel = OFFICIAL_MODEL_LABEL,
             )
         }
-
-        if (isLogin && useOfficialAiAssistant) {
-            return when {
-                hasAssistant && isLongPost ->
-                    FeedAiSummaryPlan(
-                        mode = FeedAiSummaryMode.OfficialConcise,
-                        trigger = FeedAiSummaryTrigger.Auto,
-                        silentOnFailure = true,
-                        defaultModelLabel = OFFICIAL_MODEL_LABEL,
-                    )
-                hasAssistant ->
-                    FeedAiSummaryPlan(
-                        mode = FeedAiSummaryMode.OfficialConcise,
-                        trigger = FeedAiSummaryTrigger.ClickInline,
-                        silentOnFailure = false,
-                        defaultModelLabel = OFFICIAL_MODEL_LABEL,
-                    )
-                isLongPost ->
-                    FeedAiSummaryPlan(
-                        mode = FeedAiSummaryMode.Coolapk1s,
-                        trigger = FeedAiSummaryTrigger.Auto,
-                        silentOnFailure = true,
-                        defaultModelLabel = null,
-                    )
-                else -> null
-            }
-        }
-
+        val isLongPost = plainTextLength(feed, articleList) >= AUTO_SUMMARY_MIN_LENGTH
         return if (isLongPost) {
             FeedAiSummaryPlan(
                 mode = FeedAiSummaryMode.Coolapk1s,
-                trigger = FeedAiSummaryTrigger.Auto,
-                silentOnFailure = true,
                 defaultModelLabel = null,
             )
         } else {
@@ -134,14 +98,8 @@ object FeedAiSummaryProtocol {
             prompts.entries.firstNotNullOfOrNull { (entityId, promptText) ->
                 if (promptText == prompt) answers[entityId] else null
             }
-        // 原始自动总结通常不带配对的用户提问；否则沿用最早一条回答。
-        val chronologicalAnswers = answers.entries.toList().asReversed()
-        val cachedRaw =
-            chronologicalAnswers.firstOrNull { (entityId, _) -> entityId !in prompts }?.value
-                ?: chronologicalAnswers.firstOrNull()?.value
         return HistoryLookup(
             cachedConcise = cachedConcise,
-            cachedRaw = cachedRaw,
             hasPriorAnswer = answers.isNotEmpty(),
         )
     }

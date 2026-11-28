@@ -140,10 +140,6 @@ constructor(
         it.copy(useOfficialAiAssistant = value)
     }
 
-    suspend fun setShowRawAiSummaryModal(value: Boolean) = userPreferences.updateData {
-        it.copy(showRawAiSummaryModal = value)
-    }
-
     suspend fun setImageFilter(value: Boolean) =
         withContext(Dispatchers.IO) {
             userPreferences.updateData { it.copy(imageFilter = value) }

@@ -270,12 +270,10 @@ fun FeedScreen(
                 currentPreferences.isLogin,
                 currentPreferences.enableAiSummary,
                 currentPreferences.useOfficialAiAssistant,
-                currentPreferences.showRawAiSummaryModal,
             ) {
                 viewModel.syncAiSummaryPlan(
                     enableAiSummary = currentPreferences.enableAiSummary,
                     useOfficialAiAssistant = currentPreferences.useOfficialAiAssistant,
-                    showRawAiSummaryModal = currentPreferences.showRawAiSummaryModal,
                     isLogin = currentPreferences.isLogin,
                 )
             }
@@ -530,13 +528,7 @@ fun FeedScreen(
                                 val aiSummaryContent: (@Composable () -> Unit)? =
                                     if (aiSummaryState !is FeedAiSummaryState.Hidden) {
                                         {
-                                            FeedAiSummaryCard(
-                                                feedId = response.id.orEmpty().ifBlank { id },
-                                                state = aiSummaryState,
-                                                onCardClick = viewModel::onAiSummaryCardClick,
-                                                onRetry = viewModel::retryAiSummary,
-                                                onCopyText = onCopyText,
-                                            )
+                                            FeedAiSummaryCard(state = aiSummaryState)
                                         }
                                     } else null
                                 val voteContent: (@Composable () -> Unit)? = if (response.isVoteFeed) {
@@ -771,16 +763,6 @@ fun FeedScreen(
                     onOpenLink = onOpenLink,
                     onReport = onReport,
                     onLaunchReply = ::launchReply,
-                )
-            }
-
-            if (viewModel.showAiSummarySheet) {
-                FeedAiSummarySheet(
-                    state = viewModel.aiSummaryState,
-                    onRetry = viewModel::retryAiSummary,
-                    onCopyText = onCopyText,
-                    onOpenLink = onOpenLink,
-                    onDismiss = viewModel::dismissAiSummarySheet,
                 )
             }
         }

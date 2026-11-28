@@ -27,20 +27,11 @@ data class FeedAiHistoryItem(
 
 enum class FeedAiSummaryMode {
     OfficialConcise,
-    OfficialRaw,
     Coolapk1s,
-}
-
-enum class FeedAiSummaryTrigger {
-    Auto,
-    ClickInline,
-    ClickModal,
 }
 
 data class FeedAiSummaryPlan(
     val mode: FeedAiSummaryMode,
-    val trigger: FeedAiSummaryTrigger,
-    val silentOnFailure: Boolean,
     val defaultModelLabel: String?,
 )
 
@@ -59,27 +50,14 @@ sealed interface FeedAiSummaryUpdate {
 sealed interface FeedAiSummaryState {
     data object Hidden : FeedAiSummaryState
 
-    data class Idle(
-        val plan: FeedAiSummaryPlan,
-        val modelName: String? = plan.defaultModelLabel,
-    ) : FeedAiSummaryState
-
     data class Loading(
-        val plan: FeedAiSummaryPlan,
         val text: String = "",
-        val modelName: String? = plan.defaultModelLabel,
+        val modelName: String? = null,
         val isPreparingContext: Boolean = false,
     ) : FeedAiSummaryState
 
     data class Success(
-        val plan: FeedAiSummaryPlan,
         val text: String,
-        val modelName: String? = plan.defaultModelLabel,
-    ) : FeedAiSummaryState
-
-    data class Error(
-        val plan: FeedAiSummaryPlan,
-        val message: String,
-        val modelName: String? = plan.defaultModelLabel,
+        val modelName: String? = null,
     ) : FeedAiSummaryState
 }

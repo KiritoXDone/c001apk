@@ -80,7 +80,8 @@ message UserPreferences {
   // Negative flags keep AI summary and official assistant enabled by default on upgrade.
   bool disableAiSummary = 72;
   bool disableOfficialAiAssistant = 73;
-  bool showRawAiSummaryModal = 74;
+  reserved 74;
+  reserved "showRawAiSummaryModal";
 }
 
 enum ThemeType{

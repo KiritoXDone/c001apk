@@ -185,12 +185,6 @@ constructor(
         }
     }
 
-    fun setShowRawAiSummaryModal(value: Boolean) {
-        viewModelScope.launch {
-            userPreferencesRepository.setShowRawAiSummaryModal(value)
-        }
-    }
-
     fun setOpenInBrowser(value: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setOpenInBrowser(value)

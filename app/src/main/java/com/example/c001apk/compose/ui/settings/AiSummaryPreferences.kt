@@ -8,16 +8,13 @@ import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
 import com.example.c001apk.compose.ui.component.settings.SwitchListItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Document
-import top.yukonga.miuix.kmp.icon.glass.Layers
 
 @Composable
 internal fun AiSummaryPreferences(
     enableAiSummary: Boolean,
     useOfficialAiAssistant: Boolean,
-    showRawAiSummaryModal: Boolean,
     onEnableAiSummary: (Boolean) -> Unit,
     onUseOfficialAiAssistant: (Boolean) -> Unit,
-    onShowRawAiSummaryModal: (Boolean) -> Unit,
 ) {
     PreferenceGroup(title = stringResource(R.string.settings_group_ai_summary)) {
         SwitchListItem(
@@ -35,15 +32,6 @@ internal fun AiSummaryPreferences(
                 supportingText = stringResource(R.string.settings_ai_summary_official_summary),
                 onValueChanged = onUseOfficialAiAssistant,
             )
-            if (useOfficialAiAssistant) {
-                SwitchListItem(
-                    value = showRawAiSummaryModal,
-                    leadingImageVector = MiuixIcons.Glass.Layers,
-                    headlineText = stringResource(R.string.settings_ai_summary_raw_modal),
-                    supportingText = stringResource(R.string.settings_ai_summary_raw_modal_summary),
-                    onValueChanged = onShowRawAiSummaryModal,
-                )
-            }
         }
     }
 }

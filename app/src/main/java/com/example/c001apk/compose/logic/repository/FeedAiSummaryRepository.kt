@@ -41,21 +41,10 @@ constructor(
     ): Flow<FeedAiSummaryUpdate> = flow {
         when (mode) {
             FeedAiSummaryMode.OfficialConcise ->
-                streamOfficialSummary(
+                streamOfficialConciseSummary(
                     feedId = feedId,
                     aiAccessKey = aiAccessKey.orEmpty(),
                     hasTitle = hasTitle,
-                    isRaw = false,
-                    expectedRevision = expectedRevision,
-                    emitUpdate = { emit(it) },
-                )
-
-            FeedAiSummaryMode.OfficialRaw ->
-                streamOfficialSummary(
-                    feedId = feedId,
-                    aiAccessKey = aiAccessKey.orEmpty(),
-                    hasTitle = hasTitle,
-                    isRaw = true,
                     expectedRevision = expectedRevision,
                     emitUpdate = { emit(it) },
                 )
@@ -69,11 +58,10 @@ constructor(
         }
     }.flowOn(Dispatchers.IO)
 
-    private suspend fun streamOfficialSummary(
+    private suspend fun streamOfficialConciseSummary(
         feedId: String,
         aiAccessKey: String,
         hasTitle: Boolean,
-        isRaw: Boolean,
         expectedRevision: Long,
         emitUpdate: suspend (FeedAiSummaryUpdate) -> Unit,
     ) {
@@ -107,13 +95,12 @@ constructor(
                 )
 
         val lookup = FeedAiSummaryProtocol.inspectHistory(history, prompt)
-        val cached = if (isRaw) lookup.cachedRaw else lookup.cachedConcise
-        if (cached != null) {
-            emitUpdate(FeedAiSummaryUpdate.Completed(cached, modelLabel))
+        if (lookup.cachedConcise != null) {
+            emitUpdate(FeedAiSummaryUpdate.Completed(lookup.cachedConcise, modelLabel))
             return
         }
 
-        if (!isRaw && !lookup.hasPriorAnswer) {
+        if (!lookup.hasPriorAnswer) {
             // 无首轮历史时先以空 prompt 非流式建立上下文，再发起二次追问生成短摘要。
             emitUpdate(FeedAiSummaryUpdate.PreparingContext(modelLabel))
             executeOfficialAsk(
@@ -131,7 +118,7 @@ constructor(
             executeOfficialAsk(
                 feedId = feedId,
                 aiAccessKey = aiAccessKey,
-                prompt = if (isRaw) "" else prompt,
+                prompt = prompt,
                 streamOutput = true,
                 expectedRevision = expectedRevision,
                 onDelta = { emitUpdate(FeedAiSummaryUpdate.Streaming(it, modelLabel)) },

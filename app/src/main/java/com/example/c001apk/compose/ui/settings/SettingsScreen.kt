@@ -431,10 +431,8 @@ fun SettingsScreen(
                                     AiSummaryPreferences(
                                         enableAiSummary = prefs.enableAiSummary,
                                         useOfficialAiAssistant = prefs.useOfficialAiAssistant,
-                                        showRawAiSummaryModal = prefs.showRawAiSummaryModal,
                                         onEnableAiSummary = viewModel::setEnableAiSummary,
                                         onUseOfficialAiAssistant = viewModel::setUseOfficialAiAssistant,
-                                        onShowRawAiSummaryModal = viewModel::setShowRawAiSummaryModal,
                                     )
                                 }
                                 item(key = "publish") {
