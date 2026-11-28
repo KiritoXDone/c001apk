@@ -158,8 +158,9 @@ constructor(
                 isRetry = 0,
                 prompt = prompt,
             )
+        val coroutineContext = currentCoroutineContext()
         val cancelHandle =
-            currentCoroutineContext().job.invokeOnCompletion { cause ->
+            coroutineContext.job.invokeOnCompletion { cause ->
                 if (cause != null) call.cancel()
             }
         try {
@@ -186,14 +187,14 @@ constructor(
                     responseBody = responseBody,
                     emitStream = streamOutput,
                     checkActive = {
-                        currentCoroutineContext().ensureActive()
+                        coroutineContext.ensureActive()
                         ensureActiveAccount(expectedRevision, requireLogin = true)
                     },
                     onDelta = onDelta,
                 )
             }
         } catch (e: IOException) {
-            currentCoroutineContext().ensureActive()
+            coroutineContext.ensureActive()
             ensureActiveAccount(expectedRevision, requireLogin = true)
             throw e
         } finally {
@@ -221,8 +222,9 @@ constructor(
                 .get()
                 .build()
         val call = publicClient.newCall(request)
+        val coroutineContext = currentCoroutineContext()
         val cancelHandle =
-            currentCoroutineContext().job.invokeOnCompletion { cause ->
+            coroutineContext.job.invokeOnCompletion { cause ->
                 if (cause != null) call.cancel()
             }
         try {
@@ -249,7 +251,7 @@ constructor(
                     FeedAiSummaryProtocol.parseCoolapk1sResponse(
                         responseBody = body,
                         checkActive = {
-                            currentCoroutineContext().ensureActive()
+                            coroutineContext.ensureActive()
                             ensureActiveAccount(expectedRevision, requireLogin = false)
                         },
                         onDelta = { text, model ->
@@ -263,7 +265,7 @@ constructor(
                 }
             }
         } catch (e: IOException) {
-            currentCoroutineContext().ensureActive()
+            coroutineContext.ensureActive()
             ensureActiveAccount(expectedRevision, requireLogin = false)
             throw e
         } finally {
