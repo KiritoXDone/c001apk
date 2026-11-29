@@ -6,9 +6,12 @@
 
 基于 Kotlin 与 Jetpack Compose 的第三方酷安客户端，采用 miuix 界面。
 
-[![Release](https://img.shields.io/github/v/release/KiritoXDone/c001apk?style=flat-square)](https://github.com/KiritoXDone/c001apk/releases/latest)
-[![Build](https://github.com/KiritoXDone/c001apk/actions/workflows/build-release.yml/badge.svg)](https://github.com/KiritoXDone/c001apk/actions/workflows/build-release.yml)
+[![Release](https://img.shields.io/github/v/release/KiritoXDone/c001apk?style=flat-square&color=2E7D32)](https://github.com/KiritoXDone/c001apk/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/KiritoXDone/c001apk/total?style=flat-square&color=1E88E5)](https://github.com/KiritoXDone/c001apk/releases)
+[![Stars](https://img.shields.io/github/stars/KiritoXDone/c001apk?style=flat-square&color=F9A825)](https://github.com/KiritoXDone/c001apk/stargazers)
+[![Build](https://img.shields.io/github/actions/workflow/status/KiritoXDone/c001apk/build-release.yml?branch=main&style=flat-square&label=Build)](https://github.com/KiritoXDone/c001apk/actions/workflows/build-release.yml)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#下载)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-607D8B?style=flat-square)](LICENSE)
 
 [下载](https://github.com/KiritoXDone/c001apk/releases/latest) · [更新记录](.github/CHANGELOG.md) · [问题反馈](https://github.com/KiritoXDone/c001apk/issues) · [构建指南](docs/BUILDING.md)
@@ -88,6 +91,7 @@ SDK 组件、Release 签名、测试和发布流程见[构建指南](docs/BUILDI
 - [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix)：界面组件、导航、图标与模糊效果。
 - [YuKongA/Mishka](https://github.com/YuKongA/Mishka)：界面设计参考。
 - [daimiaopeng/coolapk-desktop](https://github.com/daimiaopeng/coolapk-desktop)：协议兼容实现参考。
+- [XiaoMengXinX/MyGoolApk](https://github.com/XiaoMengXinX/MyGoolApk)：第三方酷安客户端交互与接口实现参考。
 
 感谢 [LINUX DO](https://linux.do/) 社区的交流与分享。
 
