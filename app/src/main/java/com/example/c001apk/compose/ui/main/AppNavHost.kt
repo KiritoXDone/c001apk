@@ -5,8 +5,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -22,6 +26,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
@@ -43,6 +48,7 @@ internal fun AppNavHost(
 ) {
     val predictiveBack = LocalUserPreferences.current.predictiveBack
     val childGestures = remember(navigator) { NavigationGestureGate() }
+    val activeEntryBackScopes = remember(navigator) { mutableStateMapOf<String, Boolean>() }
     val currentOnBack by rememberUpdatedState(onBack)
     // WebView owns its internal history; its BackHandler still receives system back first.
     val swipeDismiss = if (
@@ -91,6 +97,18 @@ internal fun AppNavHost(
                 ),
             ) {
                 entry<AppNavEntry>(contentKey = { it.id }, swipeDismiss = swipeDismiss) { entry ->
+                    val transition = LocalNavTransitionScope.current
+                    val isEntryBackActive by remember(entry.id, transition) {
+                        derivedStateOf {
+                            entry.id == navigator.currentEntry.id && transition.relativeDepth <= 0f
+                        }
+                    }
+                    SideEffect {
+                        activeEntryBackScopes[entry.id] = isEntryBackActive
+                    }
+                    DisposableEffect(entry.id) {
+                        onDispose { activeEntryBackScopes.remove(entry.id) }
+                    }
                     // Register once, before the page's own handlers. The native entry dispatcher gates
                     // covered/removing entries; inner WebView/dialog handlers retain higher priority.
                     // Completion-only handling leaves the page still until a system gesture commits.
@@ -109,6 +127,13 @@ internal fun AppNavHost(
                     }
                 }
             }
+            // 退场动画期间所有条目分发器会暂时停用，兜底拦截连续返回，避免回落到原生预测返回。
+            val hasActiveEntryBack = activeEntryBackScopes[navigator.currentEntry.id] == true
+            NavigationBackHandler(
+                state = rememberNavigationEventState(NavigationEventInfo.None),
+                isBackEnabled = !predictiveBack && navigator.canGoBack && !hasActiveEntryBack,
+                onBackCompleted = { currentOnBack() },
+            )
         }
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,8 +44,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.ui.main.BlockParentNavigationGestures
 import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -260,16 +265,28 @@ fun MiuixBottomSheet(
     content: @Composable () -> Unit,
 ) {
     val contentDensity = LocalDensity.current
+    val predictiveBack = LocalUserPreferences.current.predictiveBack
+    val currentOnDismiss by rememberUpdatedState(onDismissRequest)
+    var visible by remember { mutableStateOf(true) }
+    val dismiss = { visible = false }
     GlassBottomSheet(
-        show = true,
+        show = visible,
         modifier = modifier,
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = dismiss,
+        onDismissFinished = { currentOnDismiss() },
         backdrop = null,
         stroke = null,
         containerColor = MiuixTheme.colorScheme.surface.copy(alpha = 1f),
         dragHandleColor = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.2f),
         insideMargin = DpSize(0.dp, 0.dp),
     ) {
+        BlockParentNavigationGestures()
+        // 关闭预测返回时保持弹层静止，仅在系统返回完成时收起。
+        NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = visible && !predictiveBack,
+            onBackCompleted = dismiss,
+        )
         CompositionLocalProvider(LocalDensity provides contentDensity) {
             Box(
                 Modifier.windowInsetsPadding(

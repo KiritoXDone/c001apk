@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
+import com.example.c001apk.compose.ui.component.MiuixBottomSheet
 import com.example.c001apk.compose.ui.component.MiuixNavigationSheet
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -284,5 +285,75 @@ class PredictiveBackPreferenceTest {
         }
         compose.runOnIdle { assertEquals(2, mainPage.selectedIndex); back.backCompleted() }
         compose.runOnIdle { assertEquals(0, mainPage.selectedIndex); assertFalse(navigator.canGoBack) }
+    }
+
+    @Test
+    fun rapidSecondBackDuringExitDoesNotTriggerPredictiveBackWhenDisabled() {
+        showDetail(false)
+        compose.runOnIdle { navigator.navigate(AppDestination.User("second")) }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.runOnIdle {
+                back.backStarted(event(0f))
+                back.backCompleted()
+            }
+            compose.mainClock.advanceTimeByFrame()
+            compose.runOnIdle {
+                back.backStarted(event(0f))
+                back.backProgressed(event(.6f))
+            }
+            compose.mainClock.advanceTimeByFrame()
+            compose.runOnIdle {
+                assertEquals(AppDestination.Feed("test"), navigator.currentDestination)
+                assertEquals(1, backCount)
+                back.backCancelled()
+            }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        compose.waitForIdle()
+        val settled = compose.onNodeWithTag("detail-content").fetchSemanticsNode().boundsInRoot
+        assertEquals(0f, settled.left, 1f)
+        compose.runOnIdle { assertEquals(AppDestination.Feed("test"), navigator.currentDestination) }
+    }
+
+    @Test
+    fun bottomSheetHonorsDisabledPredictiveBack() {
+        enabled.value = false
+        val showing = mutableStateOf(true)
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalUserPreferences provides UserPreferencesCompat.default().copy(predictiveBack = enabled.value),
+            ) {
+                MiuixTheme {
+                    val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
+                    DisposableEffect(dispatcher) {
+                        dispatcher.addInput(back)
+                        onDispose { dispatcher.removeInput(back) }
+                    }
+                    top.yukonga.miuix.kmp.basic.Scaffold(modifier = Modifier.fillMaxSize()) {
+                        if (showing.value) {
+                            MiuixBottomSheet(onDismissRequest = { backCount++; showing.value = false }) {
+                                Box(Modifier.fillMaxSize().testTag("config-sheet")) { Text("参数") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val before = compose.onNodeWithTag("config-sheet").fetchSemanticsNode().boundsInRoot
+        compose.runOnIdle { back.backStarted(event(0f)); back.backProgressed(event(.6f)) }
+        compose.waitForIdle()
+        val during = compose.onNodeWithTag("config-sheet").fetchSemanticsNode().boundsInRoot
+        assertEquals(before.top, during.top, 1f)
+        compose.runOnIdle { back.backCancelled() }
+        compose.waitForIdle()
+        assertEquals(0, backCount)
+        compose.runOnIdle { back.backStarted(event(0f)); back.backProgressed(event(.6f)); back.backCompleted() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("config-sheet").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, backCount) }
     }
 }
