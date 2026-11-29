@@ -17,19 +17,49 @@ fun AppNavigator.onOpenLink(
     onSearch: ((String) -> Unit)? = null,
     onViewFeed: ((String, Boolean, String?) -> Unit)? = null,
 ) {
+    onOpenLinkInternal(context, url, title, onSearch, onViewFeed, allowRedirectUnwrap = true)
+}
+
+private fun AppNavigator.onOpenLinkInternal(
+    context: Context,
+    url: String,
+    title: String?,
+    onSearch: ((String) -> Unit)?,
+    onViewFeed: ((String, Boolean, String?) -> Unit)?,
+    allowRedirectUnwrap: Boolean,
+) {
     val link = com.example.c001apk.compose.util.CoolapkLink.parse(url)
     val parts = link?.segments.orEmpty()
     val target = parts.getOrNull(1).orEmpty()
     fun unsupported() {
         context.makeToast(context.getString(R.string.link_unsupported))
     }
+    fun openExternal(rawUrl: String): Boolean {
+        val normalized = com.example.c001apk.compose.util.CoolapkLink.normalizeExternal(rawUrl)
+        if (normalized != null) {
+            if (openInBrowser) context.openInBrowser(normalized) else navigateToWebView(normalized)
+            return true
+        }
+        val appLink = com.example.c001apk.compose.util.CoolapkLink.normalizeAppLink(rawUrl)
+        if (appLink != null) {
+            context.openInBrowser(appLink)
+            return true
+        }
+        return false
+    }
     when {
         link == null -> {
-            if (com.example.c001apk.compose.util.CoolapkLink.external(url)) {
-                if (openInBrowser) context.openInBrowser(url) else navigateToWebView(url)
-            } else unsupported()
+            if (!openExternal(url)) unsupported()
         }
-        parts.firstOrNull() == "feed" -> {
+        parts.firstOrNull() == "link" -> {
+            val targetUrl = link.query["url"]?.trim()
+            if (allowRedirectUnwrap && !targetUrl.isNullOrEmpty()) {
+                onOpenLinkInternal(context, targetUrl, title, onSearch, onViewFeed, allowRedirectUnwrap = false)
+            } else if (!openExternal(url)) {
+                unsupported()
+            }
+        }
+        parts.firstOrNull() in setOf("feed", "picture", "question", "answer") -> {
             val targetReplyId =
                 (link.query["rid"] ?: link.query["rrid"])
                     ?.trim()
@@ -73,9 +103,7 @@ fun AppNavigator.onOpenLink(
                 navigateToSearchResult(keyword, null, null, null)
             }
         }
-        com.example.c001apk.compose.util.CoolapkLink.external(url) -> {
-            if (openInBrowser) context.openInBrowser(url) else navigateToWebView(url)
-        }
+        openExternal(url) -> Unit
         else -> unsupported()
     }
 }

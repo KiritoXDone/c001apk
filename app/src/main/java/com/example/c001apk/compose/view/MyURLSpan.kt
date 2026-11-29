@@ -3,6 +3,7 @@ package com.example.c001apk.compose.view
 import android.text.TextPaint
 import android.text.style.ClickableSpan
 import android.view.View
+import com.example.c001apk.compose.util.CoolapkLink
 
 /**
  * Created by bggRGjQaUbCoE on 2024/6/4
@@ -17,13 +18,14 @@ class MyURLSpan(
     ClickableSpan() {
 
     override fun onClick(widget: View) {
-        if (mUrl.isNotEmpty()) {
+        val target = mUrl.trim()
+        if (target.isNotEmpty()) {
             when {
-                mUrl.contains("/feed/replyList") -> onShowTotalReply?.let { it() }
+                target.contains("/feed/replyList") -> onShowTotalReply?.let { it() }
 
-                mUrl.contains("image.coolapk.com") -> onShowImages(mUrl)
+                CoolapkLink.isCoolapkImageHost(target) -> onShowImages(target)
 
-                else -> onOpenLink(mUrl, null)
+                else -> onOpenLink(target, null)
             }
         }
     }

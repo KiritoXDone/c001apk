@@ -203,7 +203,7 @@ fun FeedReplyCard(
         LinkText(
             text =
                 if (isReply2Reply)
-                    data.message?.substring(data.message.indexOfFirst { it == ':' } + 1)
+                    stripGeneratedReplyHeader(data.message)
                 else if (isLikeReply) stringResource(R.string.feed_liked_your, data.infoHtml.orEmpty())
                 else if (!isFeedReply) {
                     if (data.ruid == "0") data.message.orEmpty()
@@ -684,4 +684,11 @@ fun ReplyRows(
             )
         }
     }
+}
+
+private fun stripGeneratedReplyHeader(message: String?): String? {
+    if (message.isNullOrEmpty() || !message.startsWith("<a class=\"feed-link-uname\"")) return message
+    val colonIndex = message.indexOf("</a>:")
+    if (colonIndex >= 0) return message.substring(colonIndex + 5).trimStart()
+    return message
 }

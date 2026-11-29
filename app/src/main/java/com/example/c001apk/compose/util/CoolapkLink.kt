@@ -2,6 +2,7 @@ package com.example.c001apk.compose.util
 
 import java.net.URI
 import java.net.URLDecoder
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** Normalize before routing; a host merely containing 'coolapk' is never a first-party link. */
 data class CoolapkLink(
@@ -18,6 +19,10 @@ data class CoolapkLink(
                 "coolapk1s.com",
                 "www.coolapk1s.com",
             )
+
+        private val allowedAppSchemes = setOf("legado", "yuedu")
+        private val plainUrlRegex =
+            Regex("(?:https?://|coolmarket://|legado://|yuedu://)[^\\s<>\"'，。！？；：、（）【】《》]+")
 
         fun parse(value: String): CoolapkLink? = runCatching {
             if (value.length > 8192 || value.any { it.code < 32 || it == '\\' }) return null
@@ -66,14 +71,48 @@ data class CoolapkLink(
         }
             .getOrNull()
 
-        fun external(value: String): Boolean = runCatching {
-            val uri = URI(value)
-            uri.scheme?.lowercase() in setOf("http", "https") &&
-                !uri.host.isNullOrEmpty() &&
-                uri.userInfo == null &&
-                value.none { it.code < 32 || it == '\\' }
+        fun normalizeExternal(value: String): String? {
+            val raw = value.trim()
+            if (raw.isEmpty() || raw.length > 8192 || raw.any { it.code < 32 || it == '\\' }) {
+                return null
+            }
+            val candidate = if (raw.startsWith("//")) "https:$raw" else raw
+            val httpUrl = candidate.toHttpUrlOrNull() ?: return null
+            if (httpUrl.scheme !in setOf("http", "https")) return null
+            if (httpUrl.host.isEmpty()) return null
+            if (httpUrl.username.isNotEmpty() || httpUrl.password.isNotEmpty()) return null
+            return httpUrl.toString()
         }
-            .getOrDefault(false)
+
+        fun external(value: String): Boolean = normalizeExternal(value) != null
+
+        fun normalizeAppLink(value: String): String? {
+            val raw = value.trim()
+            if (raw.isEmpty() || raw.length > 8192 || raw.any { it.code < 32 || it == '\\' }) {
+                return null
+            }
+            val scheme = raw.substringBefore("://", "").lowercase()
+            if (scheme !in allowedAppSchemes) return null
+            return raw.takeIf { it.length > scheme.length + 3 }
+        }
+
+        fun isCoolapkImageHost(value: String): Boolean {
+            val host = normalizeExternal(value)?.toHttpUrlOrNull()?.host?.lowercase() ?: return false
+            return host == "image.coolapk.com" || host.endsWith(".image.coolapk.com")
+        }
+
+        fun findPlainUrls(text: CharSequence): List<Pair<IntRange, String>> =
+            plainUrlRegex.findAll(text).mapNotNull { match ->
+                val trimmed = match.value.trimEnd('.', ',', ';', ')', ']', '}', '>', '。', '，', '）')
+                if (trimmed.isEmpty()) return@mapNotNull null
+                val endExclusive = match.range.first + trimmed.length
+                val valid =
+                    parse(trimmed) != null ||
+                        normalizeExternal(trimmed) != null ||
+                        normalizeAppLink(trimmed) != null
+                if (!valid) return@mapNotNull null
+                (match.range.first until endExclusive) to trimmed
+            }.toList()
 
         fun fromSharedText(text: String): String? =
             Regex("(?:https?://|coolmarket://)[^\\s<>\"']+")

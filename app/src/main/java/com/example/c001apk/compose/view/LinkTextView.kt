@@ -24,6 +24,7 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
 
     private var dontConsumeNonUrlClicks = true
     var linkHit = false
+    private var trackingLink = false
 
     constructor(context: Context) : super(context)
     constructor(context: Context, attrs: AttributeSet?) : super(context, attrs)
@@ -34,7 +35,24 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
     override fun onTouchEvent(event: MotionEvent): Boolean {
         linkHit = false
         val res = super.onTouchEvent(event)
-        return if (dontConsumeNonUrlClicks) linkHit else res
+        if (!dontConsumeNonUrlClicks) return res
+        return when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                trackingLink = linkHit
+                linkHit
+            }
+            MotionEvent.ACTION_MOVE -> trackingLink
+            MotionEvent.ACTION_UP -> {
+                val handled = linkHit || trackingLink
+                trackingLink = false
+                handled
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                trackingLink = false
+                false
+            }
+            else -> linkHit
+        }
     }
 
     class LocalLinkMovementMethod(private val isReply: Boolean) : LinkMovementMethod() {
@@ -46,13 +64,13 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
             if (action == MotionEvent.ACTION_UP ||
                 action == MotionEvent.ACTION_DOWN
             ) {
+                val layout = widget.layout ?: return Touch.onTouchEvent(widget, buffer, event)
                 var x = event.x.toInt()
                 var y = event.y.toInt()
                 x -= widget.totalPaddingLeft
                 y -= widget.totalPaddingTop
                 x += widget.scrollX
                 y += widget.scrollY
-                val layout = widget.layout
                 val isOutOfLineBounds: Boolean = if (y < 0 || y > layout.height) {
                     true
                 } else {

@@ -627,11 +627,9 @@ constructor(
             }
 
         val replyPic =
-            when (reply.pic) {
-                EMPTY_STRING -> EMPTY_STRING
-                else ->
-                    """ <a class=\"feed-forward-pic\" href=${reply.pic}>${AppLanguage.getString(R.string.reply_view_images, reply.picArr?.size ?: 1)}</a>"""
-            }
+            if (reply.pic.isNullOrEmpty()) EMPTY_STRING
+            else
+                """ <a class="feed-forward-pic" href="${reply.pic}">${AppLanguage.getString(R.string.reply_view_images, reply.picArr?.size ?: 1)}</a>"""
 
         """<a class="feed-link-uname" href="/u/${reply.uid}">${reply.username}${replyTag}</a>${AppLanguage.getString(R.string.reply_to_user, rReplyUser)}: ${reply.message}${replyPic}"""
     }

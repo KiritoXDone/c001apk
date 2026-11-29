@@ -3,6 +3,7 @@ package com.example.c001apk.compose.util
 import android.content.Context
 import android.text.Spannable
 import android.text.SpannableStringBuilder
+import android.text.style.ClickableSpan
 import android.text.style.URLSpan
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.DrawableCompat
@@ -42,6 +43,15 @@ object SpannableStringBuilderUtil {
             val flags = builder.getSpanFlags(it)
             builder.setSpan(myURLSpan, start, end, flags)
             builder.removeSpan(it)
+        }
+        CoolapkLink.findPlainUrls(builder).forEach { (range, url) ->
+            val start = range.first
+            val end = range.last + 1
+            if (builder.getSpans(start, end, ClickableSpan::class.java).isEmpty()) {
+                val myURLSpan =
+                    MyURLSpan(url, linkTextColor, onShowTotalReply, onOpenLink, onShowImages)
+                builder.setSpan(myURLSpan, start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
         }
         if (CookieUtil.showEmoji) {
             val pattern = Pattern.compile("\\[[^\\]]+\\]")

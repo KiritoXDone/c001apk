@@ -78,4 +78,33 @@ class CoolapkLinkTest {
         assertFalse(ShareContent.text(ShareType.FEED, "123").contains("www.coolapk.com"))
         assertEquals("https://www.coolapk1s.com/feed/123", ShareContent.link(ShareType.FEED, "123"))
     }
+
+    @Test
+    fun externalLinksAcceptRealWorldCharactersAndRejectUnsafeSchemes() {
+        assertNotNull(CoolapkLink.normalizeExternal("https://raw.githubusercontent.com/u/r/main/书源[452].json"))
+        assertNotNull(CoolapkLink.normalizeExternal(" https://pan.quark.cn/s/abc123#/list/share "))
+        assertNotNull(CoolapkLink.normalizeExternal("https://my_sub.example.com/a b?k=1|2&p=100%"))
+        assertEquals(
+            "https://example.com/a",
+            CoolapkLink.normalizeExternal("//example.com/a"),
+        )
+        assertFalse(CoolapkLink.external("https://user@evil.example/a"))
+        assertFalse(CoolapkLink.external("file:///etc/hosts"))
+        assertFalse(CoolapkLink.external("javascript:alert(1)"))
+    }
+
+    @Test
+    fun findsPlainUrlsAndAppLinksInCommentText() {
+        val text = "老规矩领取 https://pan.quark.cn/s/abc123，导入 legado://import/bookSource?src=https://a.com/s.json。"
+        val found = CoolapkLink.findPlainUrls(text).map { it.second }
+        assertEquals(
+            listOf(
+                "https://pan.quark.cn/s/abc123",
+                "legado://import/bookSource?src=https://a.com/s.json",
+            ),
+            found,
+        )
+        assertTrue(CoolapkLink.isCoolapkImageHost("https://image.coolapk.com/feed/1.jpg"))
+        assertFalse(CoolapkLink.isCoolapkImageHost("https://example.com/?ref=image.coolapk.com"))
+    }
 }
