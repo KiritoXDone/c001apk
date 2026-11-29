@@ -27,6 +27,7 @@ internal fun FeedReplySheet(
             state = viewModel.replyLoadingState,
             rootId = viewModel.replyRootId,
             threadKey = viewModel.replyId,
+            targetReplyId = viewModel.replyFocusId,
             footerState = viewModel.replyFooterState,
             isEnd = viewModel.stopReplyAutomaticLoading,
             onLoadMore = viewModel::loadMoreReply,

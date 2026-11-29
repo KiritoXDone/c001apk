@@ -26,6 +26,7 @@ import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.LinkText
 import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuItem
 import com.example.c001apk.compose.ui.component.MiuixMoreMenu
+import com.example.c001apk.compose.ui.feed.resolveNotificationFeedLink
 import com.example.c001apk.compose.ui.theme.cardBg
 import com.example.c001apk.compose.util.DateUtils
 import com.example.c001apk.compose.util.ReportType
@@ -64,10 +65,12 @@ fun NotificationCard(
                         } else {
                             val doc: Document = Jsoup.parse(data.note.orEmpty())
                             val links: Elements = doc.select("a[href]")
-                            onOpenLink(
-                                links.getOrNull(0)?.attr("href").orEmpty(),
-                                null,
+                            val targetUrl = resolveNotificationFeedLink(
+                                noteLinks = links.map { it.attr("href") },
+                                fallbackUrl = data.url,
+                                rid = data.rid,
                             )
+                            onOpenLink(targetUrl, null)
                         }
                     },
                     onLongClick = {

@@ -44,6 +44,7 @@ import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuIte
 import com.example.c001apk.compose.ui.component.MiuixMoreMenu
 import com.example.c001apk.compose.ui.component.NineImageView
 import com.example.c001apk.compose.ui.component.rememberHapticClick
+import com.example.c001apk.compose.ui.feed.resolveReplyCardLink
 import com.example.c001apk.compose.ui.theme.cardBg
 import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.CookieUtil.isLogin
@@ -136,7 +137,15 @@ fun FeedReplyCard(
                                 }
                             }
                         } else {
-                            onOpenLink(data.url.orEmpty(), null)
+                            onOpenLink(
+                                resolveReplyCardLink(
+                                    url = data.url,
+                                    feedId = data.fid ?: data.feed?.id,
+                                    replyId = data.id,
+                                    parentReplyId = data.rid,
+                                ),
+                                null,
+                            )
                         }
                     },
                     onLongClick = {

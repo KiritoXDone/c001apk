@@ -15,7 +15,7 @@ fun AppNavigator.onOpenLink(
     url: String,
     title: String? = null,
     onSearch: ((String) -> Unit)? = null,
-    onViewFeed: ((String, Boolean) -> Unit)? = null,
+    onViewFeed: ((String, Boolean, String?) -> Unit)? = null,
 ) {
     val link = com.example.c001apk.compose.util.CoolapkLink.parse(url)
     val parts = link?.segments.orEmpty()
@@ -30,9 +30,14 @@ fun AppNavigator.onOpenLink(
             } else unsupported()
         }
         parts.firstOrNull() == "feed" -> {
+            val targetReplyId =
+                (link.query["rid"] ?: link.query["rrid"])
+                    ?.trim()
+                    ?.takeIf { it.matches(Regex("[0-9]+")) && it != "0" }
+            val openReplies = link.query.containsKey("rid") || targetReplyId != null
             if (parts.size != 2 || !target.matches(Regex("[0-9]+"))) unsupported()
-            else if (onViewFeed != null) onViewFeed(target, link.query.containsKey("rid"))
-            else navigateToFeed(target, link.query.containsKey("rid"))
+            else if (onViewFeed != null) onViewFeed(target, openReplies, targetReplyId)
+            else navigateToFeed(target, openReplies, targetReplyId)
         }
         parts.firstOrNull() == "event" -> {
             if (parts.size == 2 && target.matches(Regex("[0-9]+"))) navigateToEvent(target)
@@ -77,8 +82,11 @@ fun AppNavigator.onOpenLink(
 
 
 fun AppNavigator.navigateToCopyText(text: String?) = navigate(AppDestination.CopyText(text))
-fun AppNavigator.navigateToFeed(id: String, isViewReply: Boolean = false) =
-    navigate(AppDestination.Feed(id, isViewReply))
+fun AppNavigator.navigateToFeed(
+    id: String,
+    isViewReply: Boolean = false,
+    replyId: String? = null,
+) = navigate(AppDestination.Feed(id, isViewReply || !replyId.isNullOrBlank(), replyId))
 fun AppNavigator.navigateToUser(uid: String) = navigate(AppDestination.User(uid))
 fun AppNavigator.navigateToTopic(tag: String?, id: String?) = navigate(AppDestination.Topic(tag, id))
 fun AppNavigator.navigateToWebView(url: String, isLogin: Boolean = false) =

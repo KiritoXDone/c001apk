@@ -51,7 +51,8 @@ import kotlinx.coroutines.launch
 class FeedViewModel
 @AssistedInject
 constructor(
-    @Assisted var id: String,
+    @Assisted("id") var id: String,
+    @Assisted("targetReplyId") var targetReplyId: String?,
     networkRepo: NetworkRepo,
     blackListRepo: BlackListRepo,
     contentFilters: ContentFilterStore,
@@ -62,7 +63,10 @@ constructor(
 
     @AssistedFactory
     interface ViewModelFactory {
-        fun create(id: String): FeedViewModel
+        fun create(
+            @Assisted("id") id: String,
+            @Assisted("targetReplyId") targetReplyId: String? = null,
+        ): FeedViewModel
     }
 
     var feedState by mutableStateOf<LoadingState<HomeFeedResponse.Data>>(LoadingState.Loading)
@@ -108,6 +112,7 @@ constructor(
     private var deleteJob: kotlinx.coroutines.Job? = null
     private var voteJob: kotlinx.coroutines.Job? = null
     private var aiSummaryJob: kotlinx.coroutines.Job? = null
+    private var replyAnchorJob: kotlinx.coroutines.Job? = null
     private var aiSummaryPlanKey: String? = null
     private var isVoteFeed = false
     private var localFavoriteBusy = false
@@ -338,12 +343,14 @@ constructor(
 
     private fun fetchFeedData(verifyCaptcha: Boolean = false) {
         val requestedId = id
+        val requestedReplyId = targetReplyId
         val revision = CookieUtil.accountSession.revision
         feedJob?.cancel()
+        replyAnchorJob?.cancel()
         feedJob =
             viewModelScope.launch(Dispatchers.IO) {
                 networkRepo
-                    .getFeedContent("/v6/feed/detail?id=$requestedId", verifyCaptcha)
+                    .getFeedContent(feedDetailUrl(requestedId, requestedReplyId), verifyCaptcha)
                     .collect { state ->
                         if (requestedId != id || revision != CookieUtil.accountSession.revision) return@collect
                         if (state is LoadingState.Success) {
@@ -355,6 +362,8 @@ constructor(
                             replyCount = response.vote?.totalCommentNum?.toString() ?: response.replynum.orEmpty()
                             feedTypeName = response.feedTypeName.orEmpty()
                             feedType = response.feedType.orEmpty()
+                            topId = null
+                            meId = null
 
                             articleList =
                                 runCatching {
@@ -388,37 +397,16 @@ constructor(
                                             else -> EMPTY_STRING
                                         }
                                     reply.username = "${reply.username}$unameTag [置顶]"
-                                    if (!reply.replyRows.isNullOrEmpty()) {
-                                        reply.replyRows =
-                                            reply.replyRows?.map {
-                                                it.copy(
-                                                    message =
-                                                        generateMess(
-                                                            it,
-                                                            feedUid,
-                                                            reply.uid,
-                                                        ),
-                                                )
-                                            }
-                                    }
+                                    formatNestedReplyRows(reply)
                                 }
                             }
                             if (!response.replyMeRows.isNullOrEmpty()) {
                                 response.replyMeRows?.getOrNull(0)?.let { reply ->
                                     meId = reply.id
-                                    if (!reply.replyRows.isNullOrEmpty()) {
-                                        reply.replyRows =
-                                            reply.replyRows?.map {
-                                                it.copy(
-                                                    message =
-                                                        generateMess(
-                                                            it,
-                                                            feedUid,
-                                                            reply.uid,
-                                                        ),
-                                                )
-                                            }
+                                    if (reply.uid == feedUid && reply.username?.endsWith(" [楼主]") != true) {
+                                        reply.username = "${reply.username} [楼主]"
                                     }
+                                    formatNestedReplyRows(reply)
                                 }
                             }
                             guestReplyGate.start(
@@ -443,11 +431,79 @@ constructor(
                             isAccountCollected = response.userAction?.collect == 1
                             isFav = historyFavoriteRepo.checkFavorite(id)
                             isBlocked = blackListRepo.checkUid(feedUid)
+                            feedState = state
+                            isRefreshing = false
+                            val topReply = response.topReplyRows?.firstOrNull()
+                            val matchedInTop = requestedReplyId != null && topReply != null &&
+                                (topReply.id == requestedReplyId || topReply.replyRows.orEmpty().any { it.id == requestedReplyId })
+                            if (!requestedReplyId.isNullOrBlank() && response.replyMeRows.isNullOrEmpty() && !matchedInTop && !state.isPublic) {
+                                fetchReplyAnchorFallback(requestedId, requestedReplyId, revision)
+                            }
+                        } else {
+                            feedState = state
+                            isRefreshing = false
                         }
-                        feedState = state
-                        isRefreshing = false
                     }
             }
+    }
+
+    private fun formatNestedReplyRows(reply: HomeFeedResponse.Data) {
+        if (!reply.replyRows.isNullOrEmpty()) {
+            reply.replyRows =
+                reply.replyRows?.map {
+                    it.copy(
+                        message = generateMess(it, feedUid, reply.uid),
+                    )
+                }
+        }
+    }
+
+    private fun fetchReplyAnchorFallback(
+        requestedId: String,
+        requestedReplyId: String,
+        revision: Long,
+    ) {
+        replyAnchorJob?.cancel()
+        replyAnchorJob = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val targetReply =
+                    (networkRepo.getFeedContent("/v6/feed/replyDetail?id=$requestedReplyId")
+                        .first { it !is LoadingState.Loading } as? LoadingState.Success)?.response
+                        ?: return@launch
+                if (requestedId != id || requestedReplyId != targetReplyId || revision != CookieUtil.accountSession.revision) return@launch
+                val parentId = targetReply.rid?.takeIf { it > 0L }?.toString()
+                val rootReply = if (parentId != null && parentId != targetReply.id) {
+                    (networkRepo.getFeedContent("/v6/feed/replyDetail?id=$parentId")
+                        .first { it !is LoadingState.Loading } as? LoadingState.Success)?.response
+                        ?: targetReply
+                } else targetReply
+                if (requestedId != id || requestedReplyId != targetReplyId || revision != CookieUtil.accountSession.revision) return@launch
+                val currentFeedState = feedState as? LoadingState.Success ?: return@launch
+                if (!currentFeedState.response.replyMeRows.isNullOrEmpty()) return@launch
+                val anchorReply = rootReply.copy(
+                    username = "${rootReply.username}${if (rootReply.uid == feedUid) " [楼主]" else EMPTY_STRING}",
+                    replyRows = rootReply.replyRows?.map {
+                        it.copy(message = generateMess(it, feedUid, rootReply.uid))
+                    },
+                )
+                meId = anchorReply.id
+                feedState = currentFeedState.copy(
+                    response = currentFeedState.response.copy(replyMeRows = listOf(anchorReply)),
+                )
+                if (listType == "lastupdate_desc" && meId != null) {
+                    (loadingState as? LoadingState.Success)?.let { listState ->
+                        val deduped = listState.response.filterNot { it.id == meId }
+                        if (deduped.size != listState.response.size) {
+                            loadingState = LoadingState.Success(deduped)
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // 评论详情不可用时退回评论区默认位置。
+            }
+        }
     }
 
     lateinit var feedUid: String
@@ -594,6 +650,7 @@ constructor(
     private var replyFetchGeneration = 0
     var replyRootId by mutableStateOf<String?>(null)
         private set
+    var replyFocusId by mutableStateOf<String?>(null)
 
     private var isLoadMoreReply = false
     var replyLoadingState by
@@ -718,6 +775,7 @@ constructor(
         replyFetchJob?.cancel()
         replyAutomaticPaused = false
         replyRootId = null
+        replyFocusId = null
         replyPage = 1
         isLoadMoreReply = false
         isEndReply = false
@@ -1070,8 +1128,9 @@ constructor(
         }
     }
 
-    fun refresh(id: String) {
+    fun refresh(id: String, targetReplyId: String? = null) {
         this.id = id
+        this.targetReplyId = targetReplyId
         resetParams()
         isRefreshing = false
         articleList = null
@@ -1094,6 +1153,7 @@ constructor(
         deleteJob?.cancel()
         voteJob?.cancel()
         aiSummaryJob?.cancel()
+        replyAnchorJob?.cancel()
         aiSummaryPlanKey = null
         aiSummaryState = FeedAiSummaryState.Hidden
         submittingVote = false
@@ -1103,6 +1163,8 @@ constructor(
         deletedFeedId = null
         isAccountCollected = false
         isFav = false
+        topId = null
+        meId = null
         feedJob?.cancel()
         cancelFetch()
         feedTypeName = EMPTY_STRING

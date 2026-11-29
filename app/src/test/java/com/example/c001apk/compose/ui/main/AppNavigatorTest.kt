@@ -1,6 +1,11 @@
 package com.example.c001apk.compose.ui.main
 
+import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.UpdateCheckItem
+import com.example.c001apk.compose.ui.feed.feedDetailUrl
+import com.example.c001apk.compose.ui.feed.resolveNotificationFeedLink
+import com.example.c001apk.compose.ui.feed.resolveReplyCardLink
+import com.example.c001apk.compose.ui.feed.resolveReplyScrollAnchor
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
@@ -21,7 +26,7 @@ class AppNavigatorTest {
             AppDestination.DeviceImport, AppDestination.Params, AppDestination.About, AppDestination.License,
             AppDestination.ContentFilters, AppDestination.ContentRule(null), AppDestination.ContentRule(special),
             AppDestination.TwilightRules,
-            AppDestination.Feed("123", true), AppDestination.User("456"),
+            AppDestination.Feed("123", true, "987654"), AppDestination.User("456"),
             AppDestination.Search(null, special, "null"), AppDestination.SearchResult(special, null, "null", special),
             AppDestination.CopyText(special), AppDestination.Topic(special, null),
             AppDestination.WebView("https://example.com/a/b?q=$special", true), AppDestination.App("com.example.test"),
@@ -141,5 +146,56 @@ class AppNavigatorTest {
         nav.reset()
         nav.updateSearchInput(resultId, "已过期的回调")
         assertEquals(AppDestination.Main, nav.currentDestination)
+    }
+
+    @Test
+    fun notificationLinksAndFeedDetailAnchorPreserveReplyId() {
+        assertEquals("/v6/feed/detail?id=100&rid=200", feedDetailUrl("100", "200"))
+        assertEquals("/v6/feed/detail?id=100", feedDetailUrl("100", null))
+        assertEquals(
+            "/feed/100?rid=200",
+            resolveNotificationFeedLink(
+                noteLinks = listOf("/u/1", "/feed/100?rid=200"),
+                fallbackUrl = "/feed/100",
+                rid = null,
+            ),
+        )
+        assertEquals(
+            "/feed/100?rid=200",
+            resolveNotificationFeedLink(
+                noteLinks = listOf("/feed/100"),
+                fallbackUrl = "/feed/100",
+                rid = 200L,
+            ),
+        )
+        assertEquals(
+            "/feed/100?rid=300",
+            resolveReplyCardLink(url = "/feed/100", feedId = "100", replyId = "300", parentReplyId = 200L),
+        )
+
+        val stub = com.google.gson.Gson().fromJson("""{"id":"200","replyRowsMore":3,"replyRows":[{"id":"201"}]}""", HomeFeedResponse.Data::class.java)
+        val anchorVisible = resolveReplyScrollAnchor(
+            itemSize = 2,
+            isViewReply = true,
+            targetReplyId = "201",
+            listType = "lastupdate_desc",
+            topReply = stub.copy(id = "100"),
+            replyMe = stub,
+            replies = emptyList(),
+        )!!
+        assertEquals(4, anchorVisible.listIndex)
+        assertNull(anchorVisible.threadToExpand)
+
+        val anchorHidden = resolveReplyScrollAnchor(
+            itemSize = 2,
+            isViewReply = true,
+            targetReplyId = "209",
+            listType = "lastupdate_desc",
+            topReply = null,
+            replyMe = stub,
+            replies = emptyList(),
+        )!!
+        assertEquals(3, anchorHidden.listIndex)
+        assertEquals("200", anchorHidden.threadToExpand?.id)
     }
 }

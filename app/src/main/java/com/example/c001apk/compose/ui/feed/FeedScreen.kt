@@ -102,6 +102,7 @@ fun FeedScreen(
     onBackClick: () -> Unit,
     id: String,
     isViewReply: Boolean,
+    targetReplyId: String? = null,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     onOpenLink: (String, String?) -> Unit,
@@ -115,7 +116,7 @@ fun FeedScreen(
         hiltViewModel<FeedViewModel, FeedViewModel.ViewModelFactory>(
             key = if (isCompat) id else "KEY",
         ) { factory ->
-            factory.create(id)
+            factory.create(id, targetReplyId)
         }
 
     var rawMarkdown by rememberSaveable(id) { mutableStateOf(false) }
@@ -124,7 +125,8 @@ fun FeedScreen(
     val layoutDirection = LocalLayoutDirection.current
     val showEntrySkeletons = !LocalNavTransitionScope.current.isRunning
     val lazyListState = key(id) { rememberLazyListState() }
-    var initialScrollApplied by rememberSaveable(id) { mutableStateOf(false) }
+    var initialScrollApplied by rememberSaveable(id, targetReplyId) { mutableStateOf(false) }
+    var replyAnchorApplied by rememberSaveable(id, targetReplyId) { mutableStateOf(false) }
     var dropdownMenuExpanded by remember(id) { mutableStateOf(false) }
     var menuHeld by remember(id) { mutableStateOf(false) }
     var confirmDelete by remember(id) { mutableStateOf(false) }
@@ -150,13 +152,18 @@ fun FeedScreen(
         derivedStateOf { lazyListState.firstVisibleItemIndex > viewModel.itemSize - 1 }
     }
 
-    fun onShowTotalReply(id: String, uid: String, frid: String?) {
+    fun openReplyThread(id: String, uid: String, frid: String?, focusReplyId: String? = null) {
         openBottomSheet = true
         viewModel.replyId = id
         viewModel.replyUid = uid
         viewModel.frid = frid
         viewModel.resetReplyState()
+        viewModel.replyFocusId = focusReplyId
         viewModel.fetchTotalReply()
+    }
+
+    fun onShowTotalReply(id: String, uid: String, frid: String?) {
+        openReplyThread(id, uid, frid)
     }
 
     fun setReplyType(index: Int) {
@@ -171,11 +178,11 @@ fun FeedScreen(
         viewModel.fromFeedAuthor = if (index == 3) 1 else 0
     }
 
-    LaunchedEffect(id) {
-        if (id != viewModel.id) {
+    LaunchedEffect(id, targetReplyId) {
+        if (id != viewModel.id || targetReplyId != viewModel.targetReplyId) {
             viewReply = false
             setReplyType(0)
-            viewModel.refresh(id)
+            viewModel.refresh(id, targetReplyId)
         }
     }
 
@@ -246,12 +253,65 @@ fun FeedScreen(
         return
     }
 
-    val feedReady = filterData != null && viewModel.id == id
-    LaunchedEffect(id, feedReady, showEntrySkeletons) {
+    val feedReady = filterData != null && viewModel.id == id && viewModel.targetReplyId == targetReplyId
+    val loadedReplies = (viewModel.loadingState as? LoadingState.Success)?.response.orEmpty()
+    val replyAnchor = remember(
+        viewModel.itemSize,
+        isViewReply,
+        targetReplyId,
+        viewModel.listType,
+        filterData?.topReplyRows,
+        filterData?.replyMeRows,
+        loadedReplies,
+    ) {
+        resolveReplyScrollAnchor(
+            itemSize = viewModel.itemSize,
+            isViewReply = isViewReply,
+            targetReplyId = targetReplyId,
+            listType = viewModel.listType,
+            topReply = filterData?.topReplyRows?.firstOrNull(),
+            replyMe = filterData?.replyMeRows?.firstOrNull(),
+            replies = loadedReplies,
+        )
+    }
+    LaunchedEffect(id, targetReplyId, feedReady, showEntrySkeletons) {
         if (feedReady && showEntrySkeletons && !initialScrollApplied) {
             // 评论占位先覆盖可视高度，首次定位不受短列表的滚动上限影响。
-            lazyListState.requestScrollToItem(if (isViewReply) viewModel.itemSize else 0)
+            val targetIndex = replyAnchor?.listIndex ?: if (isViewReply) viewModel.itemSize else 0
+            lazyListState.requestScrollToItem(targetIndex)
             initialScrollApplied = true
+            if (!targetReplyId.isNullOrBlank() && replyAnchor != null) {
+                replyAnchorApplied = true
+                replyAnchor.threadToExpand?.let { root ->
+                    openReplyThread(
+                        id = root.id.orEmpty(),
+                        uid = root.uid.orEmpty(),
+                        frid = null,
+                        focusReplyId = targetReplyId,
+                    )
+                }
+            }
+        }
+    }
+    LaunchedEffect(id, targetReplyId, feedReady, showEntrySkeletons, replyAnchor) {
+        if (
+            !targetReplyId.isNullOrBlank() &&
+            feedReady &&
+            showEntrySkeletons &&
+            initialScrollApplied &&
+            !replyAnchorApplied &&
+            replyAnchor != null
+        ) {
+            lazyListState.requestScrollToItem(replyAnchor.listIndex)
+            replyAnchorApplied = true
+            replyAnchor.threadToExpand?.let { root ->
+                openReplyThread(
+                    id = root.id.orEmpty(),
+                    uid = root.uid.orEmpty(),
+                    frid = null,
+                    focusReplyId = targetReplyId,
+                )
+            }
         }
     }
 

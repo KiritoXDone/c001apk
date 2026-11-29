@@ -29,7 +29,11 @@ sealed interface AppDestination {
     @Serializable data object Params : AppDestination
     @Serializable data object About : AppDestination
     @Serializable data object License : AppDestination
-    @Serializable data class Feed(val id: String, val isViewReply: Boolean = false) : AppDestination
+    @Serializable data class Feed(
+        val id: String,
+        val isViewReply: Boolean = false,
+        val replyId: String? = null,
+    ) : AppDestination
     @Serializable data class User(val uid: String) : AppDestination
     @Serializable data class Search(
         val title: String?, val pageType: String?, val pageParam: String?,

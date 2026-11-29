@@ -29,6 +29,7 @@ fun ReplyThreadContent(
     state: LoadingState<List<HomeFeedResponse.Data>>,
     rootId: String?,
     threadKey: String,
+    targetReplyId: String? = null,
     footerState: FooterState,
     isEnd: Boolean,
     onLoadMore: () -> Unit,
@@ -37,10 +38,21 @@ fun ReplyThreadContent(
     replyContent: @Composable (HomeFeedResponse.Data, Int) -> Unit,
 ) {
     val listState = rememberLazyListState()
+    var targetReplyScrolled by remember(threadKey, targetReplyId) { mutableStateOf(false) }
     LaunchedEffect(threadKey) { listState.scrollToItem(0) }
     val all = (state as? LoadingState.Success)?.response.orEmpty()
     val original = all.firstOrNull { rootId != null && it.id == rootId }
     val replies = if (original == null) all else all.filterNot { it.id == rootId }
+    LaunchedEffect(threadKey, targetReplyId, original?.id, replies) {
+        if (!targetReplyId.isNullOrBlank() && !targetReplyScrolled) {
+            val matchedIndex = replies.indexOfFirst { it.id == targetReplyId }
+            if (matchedIndex >= 0) {
+                val offset = (if (original != null) 2 else 0) + 1
+                listState.scrollToItem(offset + matchedIndex)
+                targetReplyScrolled = true
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {

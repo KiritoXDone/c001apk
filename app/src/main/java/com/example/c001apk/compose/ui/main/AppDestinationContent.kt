@@ -179,6 +179,7 @@ internal fun AppDestinationContent(
                 onBackClick = navigator::popBackStack,
                 id = id,
                 isViewReply = isViewReply,
+                targetReplyId = route.replyId,
                 onViewUser = navigator::navigateToUser,
                 onViewFeed = onViewFeed,
                 onOpenLink = onOpenLink,

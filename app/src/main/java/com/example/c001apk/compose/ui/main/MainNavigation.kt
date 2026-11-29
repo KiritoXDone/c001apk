@@ -91,17 +91,18 @@ fun MainNavigation(
         navigator.navigateToWebView(getReportUrl(id, type))
     }
 
-    fun onViewFeed(id: String, isViewReply: Boolean) {
+    fun onViewFeed(id: String, isViewReply: Boolean, replyId: String? = null) {
+        val openReplies = isViewReply || !replyId.isNullOrBlank()
         if (canSplit || paneVisible) {
             if (detailParent != navigator.currentEntry.id) {
                 detailNavigator.reset(AppDestination.DetailPlaceholder)
             }
             detailParent = navigator.currentEntry.id
             detailExiting = false
-            val destination = AppDestination.Feed(id, isViewReply)
+            val destination = AppDestination.Feed(id, openReplies, replyId)
             detailNavigator.navigateReading(destination)
         } else {
-            navigator.navigateToFeed(id, isViewReply)
+            navigator.navigateToFeed(id, openReplies, replyId)
         }
     }
 
@@ -151,7 +152,7 @@ fun MainNavigation(
                     onMainPageSelected = onMainPageSelected,
                     badge = badge,
                     widthSizeClass = widthSizeClass,
-                    onViewFeed = ::onViewFeed,
+                    onViewFeed = { id, isViewReply -> onViewFeed(id, isViewReply) },
                     onOpenLink = ::onOpenLink,
                     onReport = ::onReport,
                 )
@@ -183,8 +184,9 @@ fun MainNavigation(
                         onBackClick = ::closeDetail,
                         id = feed.id,
                         isViewReply = feed.isViewReply,
+                        targetReplyId = feed.replyId,
                         onViewUser = navigator::navigateToUser,
-                        onViewFeed = ::onViewFeed,
+                        onViewFeed = { id, isViewReply -> onViewFeed(id, isViewReply) },
                         onOpenLink = ::onOpenLink,
                         onCopyText = navigator::navigateToCopyText,
                         onReport = ::onReport,
