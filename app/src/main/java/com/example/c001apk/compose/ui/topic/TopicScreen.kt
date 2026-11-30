@@ -199,41 +199,16 @@ fun TopicScreen(
                                         title = viewModel.title,
                                         dismiss = { dropdownMenuExpanded = false },
                                     )
-                                    if (isLogin) {
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    if (viewModel.isFollowed) {
-                                                        stringResource(
-                                                            id = R.string.menu_unfollow,
-                                                        )
-                                                    } else {
-                                                        stringResource(
-                                                            id = R.string.menu_follow,
-                                                        )
-                                                    },
-                                                )
-                                            },
-                                            onClick = {
-                                                dropdownMenuExpanded = false
-                                                viewModel.toggleAccountFollow()
-                                            },
-                                        )
-                                    }
                                     val target = viewModel.localFollowTarget
-                                    if (target != null && (!prefs.isLogin || prefs.quietFollow)) {
+                                    if (target != null && prefs.isLogin && prefs.quietFollow) {
                                         val isFollowed = prefs.localFollowTargets.any { it.key == target.key }
                                         DropdownMenuItem(
                                             modifier = Modifier.testTag("topic_local_follow"),
                                             text = {
                                                 Text(
                                                     stringResource(
-                                                        when {
-                                                            prefs.isLogin && isFollowed -> R.string.user_quietly_followed
-                                                            prefs.isLogin -> R.string.user_quiet_follow
-                                                            isFollowed -> R.string.user_locally_followed
-                                                            else -> R.string.user_local_follow
-                                                        },
+                                                        if (isFollowed) R.string.user_quietly_followed
+                                                        else R.string.user_quiet_follow,
                                                     ),
                                                 )
                                             },
@@ -285,24 +260,25 @@ fun TopicScreen(
 
                 is LoadingState.Success -> {
                     val target = viewModel.localFollowTarget
-                    val isFollowed = if (prefs.isLogin) viewModel.isFollowed
-                        else target != null && prefs.localFollowTargets.any { it.key == target.key }
-                    val followAction = target?.let {
-                        TopicDescriptionFollowAction(
+                    val followAction = when {
+                        prefs.isLogin -> TopicDescriptionFollowAction(
                             label = stringResource(
-                                when {
-                                    prefs.isLogin && isFollowed -> R.string.user_following
-                                    prefs.isLogin -> R.string.menu_follow
-                                    isFollowed -> R.string.user_locally_followed
-                                    else -> R.string.user_local_follow
-                                },
+                                if (viewModel.isFollowed) R.string.user_following else R.string.menu_follow,
                             ),
-                            isFollowed = isFollowed,
-                            onClick = {
-                                if (prefs.isLogin) viewModel.toggleAccountFollow()
-                                else viewModel.setLocalFollow(target, !isFollowed)
-                            },
+                            isFollowed = viewModel.isFollowed,
+                            onClick = viewModel::toggleAccountFollow,
                         )
+                        target != null -> {
+                            val isFollowed = prefs.localFollowTargets.any { it.key == target.key }
+                            TopicDescriptionFollowAction(
+                                label = stringResource(
+                                    if (isFollowed) R.string.user_locally_followed else R.string.user_local_follow,
+                                ),
+                                isFollowed = isFollowed,
+                                onClick = { viewModel.setLocalFollow(target, !isFollowed) },
+                            )
+                        }
+                        else -> null
                     }
                     val listPadding = PaddingValues(bottom = paddingValues.calculateBottomPadding())
                     TopicDetailLayout(
