@@ -24,12 +24,18 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.doOnPreDraw
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import java.lang.ref.WeakReference
@@ -60,8 +66,15 @@ class ImageViewerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val pending = lastCustomNonConfigurationInstance as? ImageViewer.Request
-            ?: ImageViewer.takeRequest(intent.getStringExtra(ImageViewer.EXTRA_REQUEST))
+        val viewModel = ViewModelProvider(
+            this,
+            viewModelFactory {
+                initializer {
+                    ImageViewerViewModel(ImageViewer.takeRequest(intent.getStringExtra(ImageViewer.EXTRA_REQUEST)))
+                }
+            },
+        )[ImageViewerViewModel::class.java]
+        val pending = viewModel.request
         if (pending == null) {
             finish()
             return
@@ -71,18 +84,13 @@ class ImageViewerActivity : AppCompatActivity() {
             .coerceIn(request.images.indices)
 
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         if (request.enableHdr && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             window.colorMode = ActivityInfo.COLOR_MODE_HDR
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-            window.isStatusBarContrastEnforced = false
-        }
-        @Suppress("DEPRECATION")
-        window.statusBarColor = Color.TRANSPARENT
-        @Suppress("DEPRECATION")
-        window.navigationBarColor = Color.TRANSPARENT
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
@@ -163,10 +171,6 @@ class ImageViewerActivity : AppCompatActivity() {
         outState.putInt(STATE_PAGE, selectedPage)
         super.onSaveInstanceState(outState)
     }
-
-    @Suppress("DEPRECATION")
-    override fun onRetainCustomNonConfigurationInstance(): Any? =
-        if (::request.isInitialized) request else null
 
     override fun onResume() {
         super.onResume()
@@ -470,3 +474,5 @@ class ImageViewerActivity : AppCompatActivity() {
         fun lerp(start: Float, end: Float, fraction: Float) = start + (end - start) * fraction
     }
 }
+
+private class ImageViewerViewModel(val request: ImageViewer.Request?) : ViewModel()
