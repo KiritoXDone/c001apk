@@ -90,6 +90,7 @@ data class UserPreferencesCompat(
     val enableAiSummary: Boolean = true,
     val useOfficialAiAssistant: Boolean = true,
     val localFollowTargets: List<LocalFollowTarget> = emptyList(),
+    val useLargeFeedDetailImages: Boolean = false,
 ) {
     val hasLocalFollows: Boolean get() = localFollows.isNotEmpty() || localFollowTargets.isNotEmpty()
 
@@ -170,6 +171,7 @@ data class UserPreferencesCompat(
         autoClearImageCache = original.autoClearImageCache,
         enableAiSummary = !original.disableAiSummary,
         useOfficialAiAssistant = !original.disableOfficialAiAssistant,
+        useLargeFeedDetailImages = original.useLargeFeedDetailImages,
         followSelection =
             if (original.followSelectionConfigured) original.followSelection.coerceIn(0, 5)
             else original.followTypeValue.takeIf { it in 1..4 } ?: 1,
@@ -271,6 +273,7 @@ data class UserPreferencesCompat(
             .setAutoClearImageCache(autoClearImageCache)
             .setDisableAiSummary(!enableAiSummary)
             .setDisableOfficialAiAssistant(!useOfficialAiAssistant)
+            .setUseLargeFeedDetailImages(useLargeFeedDetailImages)
             .build()
 
     companion object {

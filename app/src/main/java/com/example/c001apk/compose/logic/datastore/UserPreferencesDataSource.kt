@@ -65,6 +65,10 @@ constructor(
         it.copy(collapseTabsOnScroll = value)
     }
 
+    suspend fun setUseLargeFeedDetailImages(value: Boolean) = userPreferences.updateData {
+        it.copy(useLargeFeedDetailImages = value)
+    }
+
     suspend fun setHideTradeLinkHint(value: Boolean) = userPreferences.updateData {
         it.copy(hideTradeLinkHint = value)
     }

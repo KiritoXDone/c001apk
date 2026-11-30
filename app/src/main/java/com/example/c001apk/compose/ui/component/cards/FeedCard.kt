@@ -44,6 +44,7 @@ import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.feedPriceDisplay
 import com.example.c001apk.compose.logic.model.tradeLink
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.util.openInBrowser
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
@@ -297,7 +298,9 @@ fun FeedMessage(
             onOpenLink = onOpenLink,
         )
     }
-    val largeImages = if (isFeedContent && data.isLargeImageFeed) {
+    val largeImages = if (
+        isFeedContent && data.isLargeImageFeed && LocalUserPreferences.current.useLargeFeedDetailImages
+    ) {
         remember(data.picArr, data.pic) {
             data.picArr.orEmpty().filter(String::isNotBlank)
                 .ifEmpty { listOfNotNull(data.pic?.takeIf(String::isNotBlank)) }

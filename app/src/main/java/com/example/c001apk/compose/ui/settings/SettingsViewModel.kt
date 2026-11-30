@@ -90,6 +90,10 @@ constructor(
         viewModelScope.launch { userPreferencesRepository.setCollapseTabsOnScroll(value) }
     }
 
+    fun setUseLargeFeedDetailImages(value: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setUseLargeFeedDetailImages(value) }
+    }
+
     var generatingId by mutableStateOf(false)
         private set
 

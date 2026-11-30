@@ -18,6 +18,7 @@ import com.example.c001apk.compose.ui.theme.paletteStyleOptions
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Background
+import top.yukonga.miuix.kmp.icon.extended.Photos
 import top.yukonga.miuix.kmp.icon.extended.Rename
 import top.yukonga.miuix.kmp.icon.extended.RotateLeft
 import top.yukonga.miuix.kmp.icon.extended.Sort
@@ -146,6 +147,16 @@ internal fun LazyListScope.appearancePreferences(
     }
     item(key = "Appearance_scale") {
         PreferenceGroup {
+            SelectionListItem(
+                leadingImageVector = MiuixIcons.Photos,
+                title = stringResource(R.string.settings_feed_photo_layout),
+                value = prefs.useLargeFeedDetailImages,
+                selections = listOf(
+                    SelectionItem(stringResource(R.string.settings_feed_photo_layout_original), false),
+                    SelectionItem(stringResource(R.string.settings_feed_photo_layout_large), true),
+                ),
+                onSelected = viewModel::setUseLargeFeedDetailImages,
+            )
             BasicListItem(headlineText = stringResource(R.string.settings_font_size), leadingImageVector = MiuixIcons.Rename, onClick = onFontSize)
             BasicListItem(headlineText = stringResource(R.string.settings_content_size), leadingImageVector = MiuixIcons.Glass.ScreenSize, onClick = onContentScale)
             SelectionListItem(

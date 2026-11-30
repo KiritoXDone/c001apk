@@ -30,6 +30,7 @@ python .codex/skills/app-debug/scripts/run.py prefs.set --key themeMode --value 
 | `topBarStyle` | `classic`、`classic_contour`、`os4` |
 | `bottomBarStyle` | `classic`、`floating`、`os4` |
 | `showHomeCarousel`、`showHomeChannels`、`showSquare`、`recordHistory`、`checkUpdate`、`collapseTabsOnScroll` | `true`、`false` |
+| `useLargeFeedDetailImages` | `true` 使用大图布局，`false` 使用原布局 |
 | `imageQuality` | `1`～`100` |
 
 写入通过 `UserPreferencesRepository` 的现有 setter 完成，走真实的 DataStore 与界面刷新；未知键或非法值返回错误，不做静默兜底。改过主题、字号等可见项后，用 `screenshot.take` 或 `control.list` 核对界面已按新值渲染，再按需要恢复原值。
