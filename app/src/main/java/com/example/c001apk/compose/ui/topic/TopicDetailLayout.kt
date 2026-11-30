@@ -21,7 +21,7 @@ import me.onebone.toolbar.rememberCollapsingToolbarScaffoldState
 @Composable
 internal fun TopicDetailLayout(
     modifier: Modifier,
-    descriptionCard: @Composable (Modifier) -> Unit,
+    descriptionHeader: @Composable (Modifier) -> Unit,
     tabs: @Composable () -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
@@ -34,9 +34,9 @@ internal fun TopicDetailLayout(
         state = state,
         scrollStrategy = ScrollStrategy.ExitUntilCollapsed,
         toolbar = {
-            // 标题栏由外层 Scaffold 管理，卡片可收起至零高度。
+            // 标题栏由外层 Scaffold 管理，简介区可收起至零高度。
             Spacer(Modifier)
-            descriptionCard(
+            descriptionHeader(
                 Modifier.parallax(0.5f).scrollable(state.toolbarState, Orientation.Vertical),
             )
         },

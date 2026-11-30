@@ -307,8 +307,8 @@ fun TopicScreen(
                     val listPadding = PaddingValues(bottom = paddingValues.calculateBottomPadding())
                     TopicDetailLayout(
                         modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
-                        descriptionCard = { modifier ->
-                            TopicDescriptionCard(topicState.response, followAction, modifier)
+                        descriptionHeader = { modifier ->
+                            TopicDescriptionHeader(topicState.response, followAction, modifier)
                         },
                         tabs = {
                             if (pagerState != null && tabList.size > 1) {
