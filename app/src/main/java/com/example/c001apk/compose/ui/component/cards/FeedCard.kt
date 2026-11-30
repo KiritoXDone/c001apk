@@ -308,7 +308,7 @@ fun FeedMessage(
     } else emptyList()
     if (largeImages.isNotEmpty()) {
         key(data.id) {
-            FeedPhotoPager(largeImages, largeImageModifier.padding(top = 10.dp))
+            FeedPhotoPager(largeImages, largeImageModifier.padding(start = 6.dp, top = 10.dp, end = 6.dp))
         }
     }
     if (isFeedContent && afterTitle != null) {
