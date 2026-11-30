@@ -69,14 +69,14 @@ internal fun resolveReplyScrollAnchor(
         return if (isViewReply) ReplyScrollAnchor(itemSize) else null
     }
 
-    if (hasReplyMe && replyMe != null) {
+    if (hasReplyMe) {
         return ReplyScrollAnchor(
             listIndex = replyMeIndex!!,
             threadToExpand = threadToExpandFor(replyMe, normalizedTarget),
         )
     }
 
-    if (hasTopReply && topReply != null && replyContainsTarget(topReply, normalizedTarget)) {
+    if (hasTopReply && replyContainsTarget(topReply, normalizedTarget)) {
         return ReplyScrollAnchor(
             listIndex = topReplyIndex!!,
             threadToExpand = threadToExpandFor(topReply, normalizedTarget),

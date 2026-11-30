@@ -61,7 +61,7 @@ class NestedScrollableHost : FrameLayout {
             while (v != null && v !is ViewPager2) {
                 v = v.parent as? View
             }
-            return v as? ViewPager2
+            return v
         }
 
     private val child: View? get() = if (childCount > 0) getChildAt(0) else null

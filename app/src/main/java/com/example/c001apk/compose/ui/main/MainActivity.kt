@@ -129,18 +129,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             navigator = rememberAppNavigator()
 
-            val userPreferences by
+            val preferences by
                 userPreferencesRepository.data.collectAsStateWithLifecycle(
                     initialValue = initialPreferences,
                     lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current,
                 )
-
-            val preferences =
-                if (userPreferences == null) {
-                    return@setContent
-                } else {
-                    checkNotNull(userPreferences)
-                }
 
             val currentId by rememberUpdatedState(preferences.szlmId)
             LaunchedEffect(viewModel) {

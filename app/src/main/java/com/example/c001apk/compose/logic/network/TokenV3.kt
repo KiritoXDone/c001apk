@@ -33,7 +33,7 @@ object TokenV3 {
     ): String {
         for (offset in 0..15) {
             val time = timestamp + offset
-            val index = Math.floorMod(time + appCode, 100).toInt() * 4 + 0x80
+            val index = Math.floorMod(time + appCode, 100) * 4 + 0x80
             val segment =
                 String(
                     Base64.getDecoder().decode(lookup.copyOfRange(index, index + 0x80)),

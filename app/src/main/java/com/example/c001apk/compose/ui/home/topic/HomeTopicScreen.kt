@@ -106,19 +106,13 @@ fun HomeTopicScreen(
                 }
 
                 tabList =
-                    when (type) {
-                        TabType.TOPIC ->
-                            (viewModel.loadingState
-                                    as LoadingState.Success<List<HomeFeedResponse.Data>>)
-                                .response
-                                .getOrNull(0)
-                                ?.entities
-                                ?.map {
-                                    TopicBean(it.url.orEmpty(), it.title.orEmpty())
-                                }
-
-                        else -> throw IllegalArgumentException("invalid type: $type")
-                    }
+                    (viewModel.loadingState as LoadingState.Success<List<HomeFeedResponse.Data>>)
+                        .response
+                        .getOrNull(0)
+                        ?.entities
+                        ?.map {
+                            TopicBean(it.url.orEmpty(), it.title.orEmpty())
+                        }
 
                 tabList?.let {
                     pageState =
