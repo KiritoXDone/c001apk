@@ -646,9 +646,27 @@ constructor(
     val stopReplyAutomaticLoading get() = isEndReply || replyAutomaticPaused
     private var replyFetchJob: kotlinx.coroutines.Job? = null
     private var replyFetchGeneration = 0
+    var replyThreadId by mutableStateOf<String?>(null)
+        private set
     var replyRootId by mutableStateOf<String?>(null)
         private set
     var replyFocusId by mutableStateOf<String?>(null)
+        private set
+
+    fun openReplyThread(id: String, uid: String, frid: String?, focusReplyId: String? = null) {
+        resetReplyState()
+        replyId = id
+        replyUid = uid
+        this.frid = frid
+        replyFocusId = focusReplyId
+        replyThreadId = id
+        fetchTotalReply()
+    }
+
+    fun closeReplyThread() {
+        replyThreadId = null
+        resetReplyState()
+    }
 
     private var isLoadMoreReply = false
     var replyLoadingState by
@@ -768,7 +786,7 @@ constructor(
         }
     }
 
-    fun resetReplyState() {
+    private fun resetReplyState() {
         replyFetchGeneration++
         replyFetchJob?.cancel()
         replyAutomaticPaused = false
@@ -1127,6 +1145,7 @@ constructor(
     }
 
     fun refresh(id: String, targetReplyId: String? = null) {
+        closeReplyThread()
         this.id = id
         this.targetReplyId = targetReplyId
         resetParams()

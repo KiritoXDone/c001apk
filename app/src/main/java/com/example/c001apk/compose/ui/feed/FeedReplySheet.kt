@@ -13,6 +13,7 @@ import com.example.c001apk.compose.util.getAllLinkAndText
 @Composable
 internal fun FeedReplySheet(
     viewModel: FeedViewModel,
+    threadId: String,
     onDismiss: () -> Unit,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
@@ -26,7 +27,7 @@ internal fun FeedReplySheet(
         ReplyThreadContent(
             state = viewModel.replyLoadingState,
             rootId = viewModel.replyRootId,
-            threadKey = viewModel.replyId,
+            threadKey = threadId,
             targetReplyId = viewModel.replyFocusId,
             footerState = viewModel.replyFooterState,
             isEnd = viewModel.stopReplyAutomaticLoading,
@@ -37,10 +38,7 @@ internal fun FeedReplySheet(
             FeedListEntry(
                 item = reply,
                 index = index,
-                onViewUser = { uid ->
-                    onDismiss()
-                    onViewUser(uid)
-                },
+                onViewUser = onViewUser,
                 onViewFeed = { id, isViewReply ->
                     onDismiss()
                     onViewFeed(id, isViewReply)
@@ -67,13 +65,7 @@ internal fun FeedReplySheet(
                     viewModel.onBlockReplyUser(uid)
                 },
                 isReply2Reply = index == 0 && !viewModel.frid.isNullOrEmpty(),
-                onShowTotalReply = { id, uid, frid ->
-                    viewModel.resetReplyState()
-                    viewModel.replyId = id
-                    viewModel.replyUid = uid
-                    viewModel.frid = frid
-                    viewModel.fetchTotalReply()
-                },
+                onShowTotalReply = { id, uid, frid -> viewModel.openReplyThread(id, uid, frid) },
                 onReply = { rid, uid, username, _ ->
                     viewModel.isSheet = true
                     viewModel.replyId = rid

@@ -145,25 +145,14 @@ fun FeedScreen(
     }
 
     val scope = rememberCoroutineScope()
-    var openBottomSheet by remember { mutableStateOf(false) }
     var viewReply by remember { mutableStateOf(false) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val shouldShowSortCard by remember {
         derivedStateOf { lazyListState.firstVisibleItemIndex > viewModel.itemSize - 1 }
     }
 
-    fun openReplyThread(id: String, uid: String, frid: String?, focusReplyId: String? = null) {
-        openBottomSheet = true
-        viewModel.replyId = id
-        viewModel.replyUid = uid
-        viewModel.frid = frid
-        viewModel.resetReplyState()
-        viewModel.replyFocusId = focusReplyId
-        viewModel.fetchTotalReply()
-    }
-
     fun onShowTotalReply(id: String, uid: String, frid: String?) {
-        openReplyThread(id, uid, frid)
+        viewModel.openReplyThread(id, uid, frid)
     }
 
     fun setReplyType(index: Int) {
@@ -283,7 +272,7 @@ fun FeedScreen(
             if (!targetReplyId.isNullOrBlank() && replyAnchor != null) {
                 replyAnchorApplied = true
                 replyAnchor.threadToExpand?.let { root ->
-                    openReplyThread(
+                    viewModel.openReplyThread(
                         id = root.id.orEmpty(),
                         uid = root.uid.orEmpty(),
                         frid = null,
@@ -305,7 +294,7 @@ fun FeedScreen(
             lazyListState.requestScrollToItem(replyAnchor.listIndex)
             replyAnchorApplied = true
             replyAnchor.threadToExpand?.let { root ->
-                openReplyThread(
+                viewModel.openReplyThread(
                     id = root.id.orEmpty(),
                     uid = root.uid.orEmpty(),
                     frid = null,
@@ -814,10 +803,11 @@ fun FeedScreen(
                 }
             }
 
-            if (openBottomSheet) {
+            viewModel.replyThreadId?.let { threadId ->
                 FeedReplySheet(
                     viewModel = viewModel,
-                    onDismiss = { openBottomSheet = false; viewModel.resetReplyState() },
+                    threadId = threadId,
+                    onDismiss = viewModel::closeReplyThread,
                     onViewUser = onViewUser,
                     onViewFeed = onViewFeed,
                     onOpenLink = onOpenLink,

@@ -43,6 +43,8 @@ Native in-content right swipes are enabled on ordinary routes when this switch i
 
 “更多评论”使用 `MiuixNavigationSheet` 的原生子导航栈，弹层为 `NavTransitions.Modal` 路由，拖拽关闭使用 `NavSwipeDirection.TopToBottom`，不再创建 `WindowBottomSheet`。回复数据仍由所属详情页的 ViewModel 持有，原生退出动画完成后才清理回复状态。
 
+从楼中楼点击头像进入用户主页时，详情页保留当前回复会话。返回时恢复同一组回复和滚动位置；关闭弹层或切换动态后清理该会话。
+
 系统预测返回遵循设置：关闭时使用仅处理完成事件的返回处理器，取消手势保留弹层；普通向下拖拽仍由 miuix-nav 处理。`NavigationGestureGate` 仅协调父子导航优先级，在弹层存在和退出期间暂停底层页面侧滑，退出后恢复；弹层内容自己的返回处理器保持优先。其他尚未迁移的组件窗口仍遵循其现有行为。
 
 ## Build and verification

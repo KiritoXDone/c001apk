@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.R
@@ -37,9 +38,8 @@ fun ReplyThreadContent(
     detailHorizontalPadding: Dp? = null,
     replyContent: @Composable (HomeFeedResponse.Data, Int) -> Unit,
 ) {
-    val listState = rememberLazyListState()
-    var targetReplyScrolled by remember(threadKey, targetReplyId) { mutableStateOf(false) }
-    LaunchedEffect(threadKey) { listState.scrollToItem(0) }
+    val listState = key(threadKey) { rememberLazyListState() }
+    var targetReplyScrolled by rememberSaveable(threadKey, targetReplyId) { mutableStateOf(false) }
     val all = (state as? LoadingState.Success)?.response.orEmpty()
     val original = all.firstOrNull { rootId != null && it.id == rootId }
     val replies = if (original == null) all else all.filterNot { it.id == rootId }
