@@ -35,7 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
@@ -183,7 +182,7 @@ fun TopicScreen(
                                                 R.anim.anim_bottom_sheet_slide_up,
                                                 R.anim.anim_bottom_sheet_slide_down,
                                             ).toBundle()
-                                        ContextCompat.startActivity(context, intent, animationBundle)
+                                        context.startActivity(intent, animationBundle)
                                     },
                                 ) {
                                     Icon(MiuixIcons.Glass.Edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))

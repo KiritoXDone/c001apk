@@ -109,7 +109,7 @@ fun ChatEditText(
                         as InputMethodManager
                 inputMethodManager.hideSoftInputFromWindow(
                     editText.windowToken,
-                    InputMethodManager.HIDE_NOT_ALWAYS,
+                    0,
                 )
             }
             clickedEmoji?.let {

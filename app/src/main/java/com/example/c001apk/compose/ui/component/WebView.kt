@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.example.c001apk.compose.constant.Constants.APP_ID
@@ -206,7 +205,7 @@ fun WebView(
                                                     0,
                                                 )
                                             if (resolves.size > 0) {
-                                                ContextCompat.startActivity(context, intent, null)
+                                                context.startActivity(intent)
                                             }
                                             return true
                                         } catch (e: URISyntaxException) {

@@ -32,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.R
@@ -294,7 +293,7 @@ fun HomeScreen(
                                                 R.anim.anim_bottom_sheet_slide_up,
                                                 R.anim.anim_bottom_sheet_slide_down,
                                             ).toBundle()
-                                        ContextCompat.startActivity(context, intent, animationBundle)
+                                        context.startActivity(intent, animationBundle)
                                     },
                                 ) {
                                     Icon(MiuixIcons.Glass.Edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))

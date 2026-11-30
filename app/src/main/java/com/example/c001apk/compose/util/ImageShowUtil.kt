@@ -8,7 +8,6 @@ import android.os.Environment
 import android.util.Log
 import android.widget.ImageView
 import androidx.annotation.StringRes
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
@@ -377,7 +376,7 @@ object ImageShowUtil {
             intent.type = "image/*"
             intent.putExtra(Intent.EXTRA_STREAM, contentUri)
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            ContextCompat.startActivity(context, Intent.createChooser(intent, title), null)
+            context.startActivity(Intent.createChooser(intent, title))
         } catch (e: ActivityNotFoundException) {
             context.makeToast("failed to share image")
             e.printStackTrace()
