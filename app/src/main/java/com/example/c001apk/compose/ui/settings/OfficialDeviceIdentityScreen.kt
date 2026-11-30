@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -84,11 +87,20 @@ constructor(
 fun OfficialDeviceIdentityScreen(onBack: () -> Unit) {
     val model = hiltViewModel<OfficialDeviceIdentityViewModel>()
     val context = LocalContext.current
-    var input by remember { mutableStateOf("") }
+    val input = remember { TextFieldState() }
+    var recognizedInput by remember { mutableStateOf("") }
     val openFailedMessage = stringResource(R.string.settings_device_import_error)
     val clipboardEmptyMessage = stringResource(R.string.settings_device_clipboard_empty)
     fun recognize(text: String) {
-        input = if (model.recognize(text)) "" else text.take(32768)
+        recognizedInput = if (model.recognize(text)) "" else text.take(32768)
+        if (input.text.toString() != recognizedInput) {
+            input.setTextAndPlaceCursorAtEnd(recognizedInput)
+        }
+    }
+    LaunchedEffect(input) {
+        snapshotFlow { input.text.toString() }.collect { text ->
+            if (text != recognizedInput) recognize(text)
+        }
     }
     MiuixScaffold(
         topBar = { MiuixTopBar(
@@ -123,13 +135,11 @@ fun OfficialDeviceIdentityScreen(onBack: () -> Unit) {
             }
             Text(stringResource(R.string.settings_device_import_note))
             TextField(
-                value = input,
-                onValueChange = { recognize(it) },
+                state = input,
                 label = stringResource(R.string.settings_device_import_label),
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !model.saving,
-                minLines = 2,
-                maxLines = 4,
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
             )
             if (model.pending != null) Text(stringResource(R.string.settings_device_import_recognized))
             if (model.saved) Text(stringResource(R.string.settings_device_import_saved))

@@ -175,6 +175,8 @@
     <string name="login_web">网页登录</string>
     <string name="login_account">账号</string>
     <string name="login_password">密码</string>
+    <string name="login_show_password">显示密码</string>
+    <string name="login_hide_password">隐藏密码</string>
     <string name="login_progress">登录中…</string>
     <string name="login_empty">请输入用户名和密码</string>
     <string name="app_version">版本：%1$s（%2$s）</string>

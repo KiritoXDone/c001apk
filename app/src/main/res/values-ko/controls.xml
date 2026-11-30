@@ -175,6 +175,8 @@
     <string name="login_web">웹으로 로그인</string>
     <string name="login_account">계정</string>
     <string name="login_password">비밀번호</string>
+    <string name="login_show_password">비밀번호 표시</string>
+    <string name="login_hide_password">비밀번호 숨기기</string>
     <string name="login_progress">로그인 중…</string>
     <string name="login_empty">사용자 이름과 비밀번호를 입력하세요</string>
     <string name="app_version">버전: %1$s (%2$s)</string>

@@ -175,6 +175,8 @@
     <string name="login_web">Log in on the web</string>
     <string name="login_account">Account</string>
     <string name="login_password">Password</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_hide_password">Hide password</string>
     <string name="login_progress">Logging in…</string>
     <string name="login_empty">Enter your username and password</string>
     <string name="app_version">Version: %1$s (%2$s)</string>

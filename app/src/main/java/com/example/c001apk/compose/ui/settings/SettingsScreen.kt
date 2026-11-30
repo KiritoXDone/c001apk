@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,8 +48,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -746,17 +747,10 @@ fun EditTextDialog(
     hint: String? = null,
     maxLength: Int? = null,
 ) {
-    var text by remember {
-        mutableStateOf(
-            TextFieldValue(
-                text = data,
-                selection = TextRange(data.length),
-            ),
-        )
-    }
+    val text = rememberTextFieldState(data)
     val canSave = text.text.isNotBlank() && (maxLength == null || text.text.length == maxLength)
     fun submit(close: (() -> Unit) -> Unit) {
-        if (canSave) close { onDismiss(); setData(text.text) }
+        if (canSave) close { onDismiss(); setData(text.text.toString()) }
     }
     AlertDialog(
         onDismissRequest = { onDismiss() },
@@ -792,19 +786,18 @@ fun EditTextDialog(
             }
             TextField(
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequest).onGloballyPositioned { laidOut = true },
-                value = text,
-                onValueChange = {
-                    if (maxLength != null) {
-                        if (it.text.matches(Regex("^[0-9a-fA-F]{0,6}$"))) text = it
-                    } else {
-                        text = it
+                state = text,
+                inputTransformation = if (maxLength != null) InputTransformation {
+                    val isHex = asCharSequence().all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
+                    if (length > maxLength || !isHex) {
+                        revertAllChanges()
                     }
-                },
+                } else null,
                 label = hint.orEmpty(),
                 useLabelAsPlaceholder = true,
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit(close) }),
+                onKeyboardAction = { submit(close) },
             )
         },
     )

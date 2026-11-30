@@ -19,8 +19,10 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.squircle.squircleClip
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.text.input.ImeAction
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -30,7 +32,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun FeedCollectionDialog(collections: FeedCollections) {
     var closing by remember { mutableStateOf(false) }
     var create by remember { mutableStateOf(false) }
-    var title by remember { mutableStateOf("") }
+    val title = rememberTextFieldState()
     var isOpen by remember { mutableStateOf(false) }
     WindowDialog(
         show = collections.visible && !closing,
@@ -46,7 +48,7 @@ fun FeedCollectionDialog(collections: FeedCollections) {
                 actions = {
                     IconButton(
                         onClick = {
-                            title = ""
+                            title.clearText()
                             isOpen = false
                             create = true
                         },
@@ -127,8 +129,8 @@ fun FeedCollectionDialog(collections: FeedCollections) {
     }
     LaunchedEffect(collections.visible) { if (!collections.visible) create = false }
     fun submit(close: (() -> Unit) -> Unit) {
-        if (!collections.busy && title.isNotBlank()) {
-            collections.create(title, isOpen) { close { create = false } }
+        if (!collections.busy && title.text.isNotBlank()) {
+            collections.create(title.text.toString(), isOpen) { close { create = false } }
         }
     }
     if (create) {
@@ -140,13 +142,12 @@ fun FeedCollectionDialog(collections: FeedCollections) {
                 val close = checkNotNull(LocalDialogClose.current)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextField(
-                        value = title,
-                        onValueChange = { title = it },
+                        state = title,
                         label = stringResource(R.string.collection_name),
                         useLabelAsPlaceholder = true,
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { submit(close) }),
+                        onKeyboardAction = { submit(close) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     SwitchPreference(
@@ -170,7 +171,7 @@ fun FeedCollectionDialog(collections: FeedCollections) {
                 MiuixDialogButton(
                     onClick = { submit(close) },
                     dismissOnClick = false,
-                    enabled = !collections.busy && title.isNotBlank(),
+                    enabled = !collections.busy && title.text.isNotBlank(),
                 ) {
                     Text(stringResource(if (collections.creating) R.string.status_creating else R.string.action_create))
                 }

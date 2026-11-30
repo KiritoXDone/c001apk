@@ -2,6 +2,8 @@ package com.example.c001apk.compose.ui.contentfilter
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,9 +29,9 @@ fun ContentRuleScreen(id: String?, onBack: () -> Unit) {
     val prefs = ContentFilterPreferences.decode(LocalUserPreferences.current.contentFilterJson)
     val original = remember(id) { prefs.rules.find { it.id == id } }
     val ruleId = rememberSaveable { id ?: UUID.randomUUID().toString() }
-    var title by rememberSaveable { mutableStateOf(original?.title.orEmpty()) }
-    var terms by rememberSaveable { mutableStateOf(original?.terms?.joinToString("\n").orEmpty()) }
-    var exceptions by rememberSaveable { mutableStateOf(original?.exceptions?.joinToString("\n").orEmpty()) }
+    val title = rememberTextFieldState(original?.title.orEmpty())
+    val terms = rememberTextFieldState(original?.terms?.joinToString("\n").orEmpty())
+    val exceptions = rememberTextFieldState(original?.exceptions?.joinToString("\n").orEmpty())
     var kind by rememberSaveable { mutableStateOf(original?.kind ?: FilterKind.TEXT) }
     var enabled by rememberSaveable { mutableStateOf(original?.enabled ?: true) }
     var feed by rememberSaveable { mutableStateOf(original?.scopes?.contains(FilterScope.FEED) ?: true) }
@@ -39,20 +41,32 @@ fun ContentRuleScreen(id: String?, onBack: () -> Unit) {
     fun lines(value: String) = value.lineSequence().map(String::trim).filter(String::isNotBlank).distinct().toList()
     MiuixScaffold(topBar = { MiuixTopBar(title = stringResource(if (id == null) R.string.filter_add else R.string.filter_edit), navigationIcon = { BackButton(onBack) }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextField(value = title, onValueChange = { title = it.take(80) }, label = stringResource(R.string.filter_rule_name))
+            TextField(
+                state = title,
+                inputTransformation = InputTransformation { if (length > 80) replace(80, length, "") },
+                label = stringResource(R.string.filter_rule_name),
+            )
             PreferenceGroup(title = stringResource(R.string.filter_matching)) {
                 SelectionListItem(leadingImageVector = kind.icon, title = stringResource(R.string.filter_rule_type), value = kind.ordinal,
                     selections = FilterKind.entries.map { SelectionItem(stringResource(it.titleRes), it.ordinal) },
                     onSelected = { value -> kind = FilterKind.entries[value] })
             }
-            TextField(value = terms, onValueChange = { terms = it.take(6500) }, label = when (kind) {
-                FilterKind.TEXT -> stringResource(R.string.filter_terms_hint)
-                FilterKind.AUTHOR -> stringResource(R.string.filter_authors_hint)
-                FilterKind.TOPIC -> stringResource(R.string.filter_topics_hint)
-            })
+            TextField(
+                state = terms,
+                inputTransformation = InputTransformation { if (length > 6500) replace(6500, length, "") },
+                label = when (kind) {
+                    FilterKind.TEXT -> stringResource(R.string.filter_terms_hint)
+                    FilterKind.AUTHOR -> stringResource(R.string.filter_authors_hint)
+                    FilterKind.TOPIC -> stringResource(R.string.filter_topics_hint)
+                },
+            )
             Text(stringResource(R.string.filter_matching_hint), color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             if (kind == FilterKind.TEXT) {
-                TextField(value = exceptions, onValueChange = { exceptions = it.take(6500) }, label = stringResource(R.string.filter_exception_hint))
+                TextField(
+                    state = exceptions,
+                    inputTransformation = InputTransformation { if (length > 6500) replace(6500, length, "") },
+                    label = stringResource(R.string.filter_exception_hint),
+                )
                 Text(stringResource(R.string.filter_exception_summary), color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             }
             PreferenceGroup(title = stringResource(R.string.filter_scopes)) {
@@ -63,7 +77,7 @@ fun ContentRuleScreen(id: String?, onBack: () -> Unit) {
             }
             model.error?.let { Text(it, color = MiuixTheme.colorScheme.error) }
             top.yukonga.miuix.kmp.basic.Button(enabled = !model.saving, onClick = {
-                model.saveRule(ContentRule(ruleId, title.trim(), kind, lines(terms), if (kind == FilterKind.TEXT) lines(exceptions) else emptyList(),
+                model.saveRule(ContentRule(ruleId, title.text.toString().trim(), kind, lines(terms.text.toString()), if (kind == FilterKind.TEXT) lines(exceptions.text.toString()) else emptyList(),
                     buildSet { if (feed) add(FilterScope.FEED); if (comment) add(FilterScope.COMMENT); if (user) add(FilterScope.USER) }, enabled), onBack)
             }) { Text(stringResource(if (model.saving) R.string.status_saving else R.string.filter_save_rule)) }
             if (original != null) MiuixDialogButton(enabled = !model.saving, onClick = { deleting = true }) { Text(stringResource(R.string.filter_delete_rule)) }

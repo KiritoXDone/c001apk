@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,8 +33,6 @@ import com.example.c001apk.compose.R
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
@@ -53,8 +53,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Hide
-import top.yukonga.miuix.kmp.icon.glass.Show
 
 /** Created by bggRGjQaUbCoE on 2024/6/10 */
 @Composable
@@ -70,20 +68,20 @@ fun LoginScreen(
     val layoutDirection = LocalLayoutDirection.current
     val prefs = LocalUserPreferences.current
     val initialAccountRevision = remember { prefs.accountRevision }
-    var account by remember { mutableStateOf(EMPTY_STRING) }
-    var password by remember { mutableStateOf(EMPTY_STRING) }
-    var captcha by remember { mutableStateOf(EMPTY_STRING) }
+    val account = remember { TextFieldState() }
+    val password = remember { TextFieldState() }
+    val captcha = remember { TextFieldState() }
     var passwordHidden by remember { mutableStateOf(true) }
 
     fun onLogin() {
-        if (account.isNotEmpty() && password.isNotEmpty()) {
+        if (account.text.isNotEmpty() && password.text.isNotEmpty()) {
             context.makeToast(resources.getString(R.string.login_progress))
             viewModel.loginData["submit"] = "1"
             viewModel.loginData["randomNumber"] = createRandomNumber()
             viewModel.loginData["requestHash"] = viewModel.requestHash
-            viewModel.loginData["login"] = account
-            viewModel.loginData["password"] = password
-            viewModel.loginData["captcha"] = captcha
+            viewModel.loginData["login"] = account.text.toString()
+            viewModel.loginData["password"] = password.text.toString()
+            viewModel.loginData["captcha"] = captcha.text.toString()
             viewModel.loginData["code"] = EMPTY_STRING
             viewModel.onLogin()
         } else {
@@ -122,9 +120,8 @@ fun LoginScreen(
             HorizontalDivider()
 
             TextField(
-                value = account,
-                onValueChange = { account = it },
-                singleLine = true,
+                state = account,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 label = stringResource(R.string.login_account),
                 modifier = Modifier.fillMaxWidth().padding(top = 20.dp).padding(horizontal = 20.dp),
                 keyboardOptions =
@@ -134,49 +131,28 @@ fun LoginScreen(
                     ),
                 trailingIcon = {
                     AnimatedVisibility(
-                        visible = account.isNotEmpty(),
+                        visible = account.text.isNotEmpty(),
                         enter = fadeIn(),
                         exit = fadeOut(),
                     ) {
                         IconButton(
                             onClick = {
-                                account = EMPTY_STRING
+                                account.clearText()
                             },
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Glass.Close,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.action_clear),
                             )
                         }
                     }
                 },
             )
-            TextField(
-                value = password,
-                onValueChange = { password = it },
-                singleLine = true,
-                label = stringResource(R.string.login_password),
-                visualTransformation =
-                    if (passwordHidden) PasswordVisualTransformation()
-                    else VisualTransformation.None,
-                keyboardOptions =
-                    KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
-                    ),
-                keyboardActions =
-                    KeyboardActions(
-                        onDone = {
-                            onLogin()
-                        },
-                    ),
-                trailingIcon = {
-                    IconButton(onClick = { passwordHidden = !passwordHidden }) {
-                        val visibilityIcon =
-                            if (passwordHidden) MiuixIcons.Glass.Show else MiuixIcons.Glass.Hide
-                        Icon(imageVector = visibilityIcon, contentDescription = null)
-                    }
-                },
+            LoginPasswordField(
+                state = password,
+                isPasswordHidden = passwordHidden,
+                onTogglePasswordVisibility = { passwordHidden = !passwordHidden },
+                onLogin = ::onLogin,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 5.dp),
             )
             AnimatedVisibility(
@@ -205,24 +181,23 @@ fun LoginScreen(
                             },
                     )
                     TextField(
-                        value = captcha,
-                        onValueChange = { captcha = it },
+                        state = captcha,
                         modifier = Modifier.weight(1f),
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         trailingIcon = {
                             AnimatedVisibility(
-                                visible = captcha.isNotEmpty(),
+                                visible = captcha.text.isNotEmpty(),
                                 enter = fadeIn(),
                                 exit = fadeOut(),
                             ) {
                                 IconButton(
                                     onClick = {
-                                        captcha = EMPTY_STRING
+                                        captcha.clearText()
                                     },
                                 ) {
                                     Icon(
                                         imageVector = MiuixIcons.Glass.Close,
-                                        contentDescription = null,
+                                        contentDescription = stringResource(R.string.action_clear),
                                     )
                                 }
                             }
