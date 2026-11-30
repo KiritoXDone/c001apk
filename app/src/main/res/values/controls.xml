@@ -88,6 +88,7 @@
     <string name="image_retry">图片加载失败，重试</string>
     <string name="image_loading">图片加载中</string>
     <string name="image_view">查看图片</string>
+    <string name="image_view_position">查看第 %1$d 张图片，共 %2$d 张</string>
     <string name="image_retry_tap">图片加载失败，点按重试</string>
     <string name="image_placeholder">[图片]</string>
     <string name="image_pending">待发送图片</string>

@@ -88,6 +88,7 @@
     <string name="image_retry">圖片載入失敗，重試</string>
     <string name="image_loading">圖片載入中</string>
     <string name="image_view">檢視圖片</string>
+    <string name="image_view_position">檢視第 %1$d 張圖片，共 %2$d 張</string>
     <string name="image_retry_tap">圖片載入失敗，點按重試</string>
     <string name="image_placeholder">[圖片]</string>
     <string name="image_pending">待傳送圖片</string>

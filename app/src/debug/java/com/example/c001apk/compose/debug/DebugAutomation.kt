@@ -307,7 +307,6 @@ internal class DebugAutomation(
             .put("recordHistory", preferences.recordHistory)
             .put("checkUpdate", preferences.checkUpdate)
             .put("collapseTabsOnScroll", preferences.collapseTabsOnScroll)
-            .put("compactFeedLayout", preferences.compactFeedLayout)
             .put("imageQuality", preferences.imageQuality)
     }
 
@@ -350,7 +349,6 @@ internal class DebugAutomation(
             "recordHistory" -> repository.setRecordHistory(value.toFlag())
             "checkUpdate" -> repository.setCheckUpdate(value.toFlag())
             "collapseTabsOnScroll" -> repository.setCollapseTabsOnScroll(value.toFlag())
-            "compactFeedLayout" -> repository.setCompactFeedLayout(value.toFlag())
             "imageQuality" -> repository.setImageQuality(value.toInt("imageQuality").coerceIn(1, 100))
             else -> throw IllegalArgumentException("Unsupported preference '$key'")
         }

@@ -143,7 +143,6 @@
     <string name="settings_collapse_tabs">スクロール中にタブを折りたたむ</string>
     <string name="settings_font_size">文字サイズ</string>
     <string name="settings_content_size">コンテンツサイズ</string>
-    <string name="settings_compact_feed_layout">コンパクトな投稿レイアウト</string>
     <string name="settings_split_reading">分割表示</string>
     <string name="settings_predictive_back">予測型「戻る」ジェスチャー</string>
     <string name="settings_haptic_feedback">振動フィードバック</string>

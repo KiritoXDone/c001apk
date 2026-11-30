@@ -143,7 +143,6 @@
     <string name="settings_collapse_tabs">스크롤 시 탭 접기</string>
     <string name="settings_font_size">글꼴 크기</string>
     <string name="settings_content_size">콘텐츠 크기</string>
-    <string name="settings_compact_feed_layout">간결한 게시물 레이아웃</string>
     <string name="settings_split_reading">분할 보기</string>
     <string name="settings_predictive_back">예측 뒤로 가기 동작</string>
     <string name="settings_haptic_feedback">진동 피드백</string>

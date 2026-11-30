@@ -88,6 +88,7 @@
     <string name="image_retry">画像を読み込めません。再試行</string>
     <string name="image_loading">画像を読み込み中</string>
     <string name="image_view">画像を見る</string>
+    <string name="image_view_position">画像を表示（%1$d / %2$d）</string>
     <string name="image_retry_tap">画像を読み込めません。タップして再試行</string>
     <string name="image_placeholder">[画像]</string>
     <string name="image_pending">送信待ちの画像</string>

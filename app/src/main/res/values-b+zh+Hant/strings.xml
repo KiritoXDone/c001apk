@@ -143,7 +143,6 @@
     <string name="settings_collapse_tabs">滾動時收起標籤欄</string>
     <string name="settings_font_size">字型大小</string>
     <string name="settings_content_size">內容大小</string>
-    <string name="settings_compact_feed_layout">緊湊動態版面</string>
     <string name="settings_split_reading">分欄閱讀</string>
     <string name="settings_predictive_back">預測返回手勢</string>
     <string name="settings_haptic_feedback">觸感反饋</string>

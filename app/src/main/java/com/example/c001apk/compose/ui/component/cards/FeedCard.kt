@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,7 +44,6 @@ import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.feedPriceDisplay
 import com.example.c001apk.compose.logic.model.tradeLink
-import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.util.openInBrowser
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
@@ -98,7 +98,6 @@ fun FeedCard(
     afterTitle: (@Composable () -> Unit)? = null,
     afterMessage: (@Composable () -> Unit)? = null,
 ) {
-    val compact = !isFeedContent && LocalUserPreferences.current.compactFeedLayout
     val horizontal = FEED_CONTENT_HORIZONTAL_PADDING
     Card(
         modifier =
@@ -108,29 +107,14 @@ fun FeedCard(
                     if (isFeedContent) Modifier.squircleClip(0.dp, 0.dp, 20.dp, 20.dp)
                     else Modifier,
                 ),
-        cornerRadius = when {
-            isFeedContent -> 0.dp
-            compact -> 8.dp
-            else -> 16.dp
-        },
+        cornerRadius = if (isFeedContent) 0.dp else 16.dp,
         onClick = if (isFeedContent) null else ({ onViewFeed(data.id.orEmpty(), false) }),
         onLongPress = { onCopyText(data.message) },
         showIndication = !isFeedContent,
     ) {
         if (!isFeedContent) {
             FeedVisibilityNotice(data.publishStatus)
-            if (compact) {
-                CompactFeedHeader(data, onViewUser) {
-                    FeedOverflowMenu(
-                        data = data,
-                        onReport = onReport,
-                        onRemoveFromCollection = onRemoveFromCollection,
-                        removingFromCollection = removingFromCollection,
-                        onDelete = onDelete,
-                        onBlockUser = onBlockUser,
-                    )
-                }
-            } else FeedHeader(
+            FeedHeader(
                 modifier = Modifier.padding(start = horizontal),
                 data = data,
                 onViewUser = onViewUser,
@@ -153,6 +137,7 @@ fun FeedCard(
             showTradeLinkHint = showTradeLinkHint,
             onDismissTradeLinkHint = onDismissTradeLinkHint,
             afterTitle = afterTitle,
+            largeImageModifier = Modifier.fillMaxWidth(),
         )
         if (afterMessage != null) {
             Column(Modifier.fillMaxWidth().padding(horizontal = horizontal)) { afterMessage() }
@@ -162,9 +147,8 @@ fun FeedCard(
                 Modifier.padding(horizontal = horizontal)
                     .padding(
                         bottom =
-                            if (data.targetRow == null && data.relationRows.isNullOrEmpty()) {
-                                if (compact) 8.dp else 12.dp
-                            } else 0.dp,
+                            if (data.targetRow == null && data.relationRows.isNullOrEmpty()) 12.dp
+                            else 0.dp,
                     ),
             isFeedContent = isFeedContent,
             ip = data.ipLocation.orEmpty(),
@@ -182,7 +166,6 @@ fun FeedCard(
                 }
             },
             like = data.userAction?.like,
-            showTime = !compact,
         )
         FeedRows(
             modifier = Modifier.padding(bottom = if (isFeedContent) 6.dp else 10.dp),
@@ -248,14 +231,12 @@ fun FeedBottomInfo(
     onViewFeed: () -> Unit,
     onLike: () -> Unit,
     like: Int?,
-    showTime: Boolean = true,
 ) {
 
     Row(
-        modifier = modifier.fillMaxWidth().padding(top = if (showTime) 10.dp else 6.dp),
-        horizontalArrangement = Arrangement.End,
+        modifier = modifier.fillMaxWidth().padding(top = 10.dp),
     ) {
-        if (showTime) Text(
+        Text(
             modifier = Modifier.weight(1f),
             text =
                 if (isFeedContent) {
@@ -293,6 +274,7 @@ fun FeedMessage(
     showTradeLinkHint: Boolean = false,
     onDismissTradeLinkHint: () -> Unit = {},
     afterTitle: (@Composable () -> Unit)? = null,
+    largeImageModifier: Modifier = modifier,
 ) {
     val price = remember(data.subTabId, data.purchasePrice, data.secondHandInfo, data.feedType) {
         data.feedPriceDisplay()
@@ -329,7 +311,17 @@ fun FeedMessage(
         )
     }
 
-    if (!data.picArr.isNullOrEmpty()) {
+    val largeImages = if (isFeedContent && data.isLargeImageFeed) {
+        remember(data.picArr, data.pic) {
+            data.picArr.orEmpty().filter(String::isNotBlank)
+                .ifEmpty { listOfNotNull(data.pic?.takeIf(String::isNotBlank)) }
+        }
+    } else emptyList()
+    if (largeImages.isNotEmpty()) {
+        key(data.id) {
+            FeedPhotoPager(largeImages, largeImageModifier.padding(top = 10.dp))
+        }
+    } else if (!data.picArr.isNullOrEmpty()) {
         NineImageView(
             modifier = modifier.padding(top = 10.dp),
             pic = data.pic,

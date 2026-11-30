@@ -48,8 +48,6 @@ constructor(
     suspend fun setCollapseTabsOnScroll(value: Boolean) =
         userPreferencesDataSource.setCollapseTabsOnScroll(value)
 
-    suspend fun setCompactFeedLayout(value: Boolean) = userPreferencesDataSource.setCompactFeedLayout(value)
-
     suspend fun setHideTradeLinkHint(value: Boolean) =
         userPreferencesDataSource.setHideTradeLinkHint(value)
 

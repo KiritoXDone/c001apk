@@ -216,7 +216,12 @@ data class HomeFeedResponse(
         val aiAccessKey: String? = null,
         @SerializedName(value = "isShowAiAssistant", alternate = ["is_show_ai_assistant"])
         val isShowAiAssistant: Int? = null,
+        @SerializedName("is_html_article")
+        val htmlArticleType: Int? = null,
     ) : Parcelable {
+        val isLargeImageFeed: Boolean
+            get() = htmlArticleType == 2
+
         val isVoteFeed: Boolean
             get() = vote != null || feedType == "vote"
 

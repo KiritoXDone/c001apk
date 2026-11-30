@@ -90,10 +90,6 @@ constructor(
         viewModelScope.launch { userPreferencesRepository.setCollapseTabsOnScroll(value) }
     }
 
-    fun setCompactFeedLayout(value: Boolean) {
-        viewModelScope.launch { userPreferencesRepository.setCompactFeedLayout(value) }
-    }
-
     var generatingId by mutableStateOf(false)
         private set
 

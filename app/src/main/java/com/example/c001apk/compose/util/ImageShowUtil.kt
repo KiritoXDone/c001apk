@@ -72,6 +72,7 @@ object ImageShowUtil {
         urlList: List<String>,
         cookie: String? = null,
         userAgent: String? = null,
+        startingPage: Int = 0,
     ) {
         val originList = urlList.map { it.viewerOriginalUrl() }
         val autoLoadOriginal = shouldAutoLoadTarget()
@@ -90,6 +91,7 @@ object ImageShowUtil {
             context = context,
             previewUrls = thumbnailList,
             originalUrls = originList,
+            startingPage = startingPage,
             autoLoadOriginal = autoLoadOriginal,
             userAgent = userAgent,
         )

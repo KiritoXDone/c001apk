@@ -88,6 +88,7 @@
     <string name="image_retry">Image failed to load, retry</string>
     <string name="image_loading">Loading image</string>
     <string name="image_view">View image</string>
+    <string name="image_view_position">View image %1$d of %2$d</string>
     <string name="image_retry_tap">Image failed to load, tap to retry</string>
     <string name="image_placeholder">[Image]</string>
     <string name="image_pending">Pending image</string>
