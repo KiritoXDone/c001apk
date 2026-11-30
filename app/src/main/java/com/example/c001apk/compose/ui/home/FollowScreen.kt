@@ -1,27 +1,52 @@
 package com.example.c001apk.compose.ui.home
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
-import com.example.c001apk.compose.R
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.FollowType
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
-import com.example.c001apk.compose.ui.component.*
+import com.example.c001apk.compose.logic.state.LoadingState
+import com.example.c001apk.compose.ui.component.CommonScreen
+import com.example.c001apk.compose.ui.component.MiuixHeader
+import com.example.c001apk.compose.ui.component.MiuixMenu
+import com.example.c001apk.compose.ui.component.MiuixMenuItem
+import com.example.c001apk.compose.ui.component.MiuixScaffold
+import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
+import com.example.c001apk.compose.ui.component.rememberTopBarScrollState
 import com.example.c001apk.compose.ui.follow.FollowSettingsViewModel
+import com.example.c001apk.compose.ui.follow.LocalFollowSourceFilter
+import com.example.c001apk.compose.ui.follow.LocalFollowSourceTabs
 import com.example.c001apk.compose.ui.follow.LocalFollowViewModel
-import com.example.c001apk.compose.ui.follow.LocalFollowHeader
+import com.example.c001apk.compose.ui.follow.LocalFollowWarning
 import com.example.c001apk.compose.ui.home.feed.HomeFeedScreen
 import com.example.c001apk.compose.util.ReportType
-import top.yukonga.miuix.kmp.basic.*
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.Search
 import top.yukonga.miuix.kmp.icon.glass.ChevronForward
@@ -34,7 +59,6 @@ fun FollowScreen(
     resetRefreshState: () -> Unit,
     onSearch: () -> Unit,
     onLogin: () -> Unit,
-    onManage: () -> Unit,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     onOpenLink: (String, String?) -> Unit,
@@ -43,75 +67,42 @@ fun FollowScreen(
 ) {
     val prefs = LocalUserPreferences.current
     val settings = hiltViewModel<FollowSettingsViewModel>()
-    val labels = mapOf(
-        1 to R.string.follow_users,
-        2 to R.string.follow_topics,
-        3 to R.string.follow_products,
-        4 to R.string.follow_apps,
-        0 to R.string.follow_all,
-        5 to R.string.user_quiet_follow,
-    )
-    val local = !prefs.isLogin || prefs.followSelection == 5
-    val label = stringResource(if (!prefs.isLogin) R.string.follow_local_title else labels[prefs.followSelection] ?: R.string.follow_users)
-    var menu by remember { mutableStateOf(false) }
+    val localModel = if (!prefs.isLogin || prefs.followSelection == 5) hiltViewModel<LocalFollowViewModel>() else null
     MiuixScaffold(
         topBar = {
-            MiuixHeader(
-                centerTitle = true,
-                title = {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Box {
-                            Row(
-                                Modifier.clickable(enabled = prefs.isLogin, role = Role.Button) { menu = true }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Text(label)
-                                if (prefs.isLogin) Icon(MiuixIcons.Glass.ChevronForward, null,
-                                    Modifier.size(12.dp).rotate(90f))
-                            }
-                            MiuixMenu(
-                                expanded = menu,
-                                onDismissRequest = { menu = false },
-                                alignment = PopupPositionProvider.Align.Start,
-                                enableWindowDim = false,
-                            ) {
-                                labels.forEach { (value, title) ->
-                                    MiuixMenuItem(
-                                        isSelected = prefs.followSelection == value,
-                                        text = {
-                                            Column {
-                                                Text(stringResource(title))
-                                                if (prefs.followSelection == value) {
-                                                    Text(
-                                                        stringResource(R.string.follow_current_category),
-                                                        style = MiuixTheme.textStyles.body2,
-                                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                                    )
-                                                }
-                                            }
-                                        },
-                                        onClick = {
-                                            menu = false
-                                            settings.select(value)
-                                        },
-                                    )
-                                }
-                            }
+            Column {
+                MiuixHeader(
+                    centerTitle = true,
+                    title = {
+                        FollowTitle(
+                            isLoggedIn = prefs.isLogin,
+                            selectedCategory = prefs.followSelection,
+                            onSelectCategory = settings::select,
+                        )
+                    },
+                    actions = {
+                        MiuixToolbarIconButton(onClick = onSearch) {
+                            Icon(MiuixIcons.Basic.Search, stringResource(R.string.search_hint))
                         }
-                    }
-                },
-                actions = { MiuixToolbarIconButton(onClick = onSearch) { Icon(MiuixIcons.Basic.Search, stringResource(R.string.search_hint)) } },
-            )
+                    },
+                )
+                if (localModel != null) {
+                    LocalFollowSourceTabs(localModel.sourceFilter, localModel::selectSourceFilter)
+                }
+            }
         },
     ) { padding ->
-        if (local) {
-            val model = hiltViewModel<LocalFollowViewModel>()
-            val localHeader: @Composable () -> Unit = {
-                LocalFollowHeader(warning = model.warning, onManage = onManage, onRetry = model::loadMore)
-            }
-            if (!prefs.hasLocalFollows) {
+        if (localModel != null) {
+            if (!localModel.hasSelectedSubscriptions && localModel.loadingState == LoadingState.Empty) {
+                LaunchedEffect(refreshState) {
+                    if (refreshState) resetRefreshState()
+                }
+                val hint = when (localModel.sourceFilter) {
+                    LocalFollowSourceFilter.ALL -> if (prefs.isLogin) R.string.follow_quiet_hint else R.string.follow_local_hint
+                    LocalFollowSourceFilter.USER -> R.string.follow_local_users_empty
+                    LocalFollowSourceFilter.TOPIC -> R.string.follow_local_topics_empty
+                    LocalFollowSourceFilter.DEVICE -> R.string.follow_local_devices_empty
+                }
                 Column(
                     Modifier.fillMaxSize()
                         .verticalScroll(rememberTopBarScrollState())
@@ -120,32 +111,35 @@ fun FollowScreen(
                             bottom = bottomPadding + padding.calculateBottomPadding(),
                         ),
                 ) {
-                    localHeader()
                     Text(
-                        stringResource(if (prefs.isLogin) R.string.follow_quiet_hint else R.string.follow_local_hint),
+                        stringResource(hint),
                         Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
-                        style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.body2,
-                        color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
             } else {
-                CommonScreen(
-                    viewModel = model,
-                    refreshState = refreshState,
-                    resetRefreshState = resetRefreshState,
-                    paddingValues =
-                        PaddingValues(
+                key(localModel.sourceFilter) {
+                    val warning = localModel.warning
+                    CommonScreen(
+                        viewModel = localModel,
+                        refreshState = refreshState,
+                        resetRefreshState = resetRefreshState,
+                        paddingValues = PaddingValues(
                             top = padding.calculateTopPadding(),
                             bottom = bottomPadding + padding.calculateBottomPadding(),
                         ),
-                    needTopPadding = true,
-                    listHeader = localHeader,
-                    onViewUser = onViewUser,
-                    onViewFeed = onViewFeed,
-                    onOpenLink = onOpenLink,
-                    onCopyText = onCopyText,
-                    onReport = onReport,
-                )
+                        needTopPadding = true,
+                        listHeader = if (warning != null) {
+                            { LocalFollowWarning(warning, localModel::loadMore) }
+                        } else null,
+                        onViewUser = onViewUser,
+                        onViewFeed = onViewFeed,
+                        onOpenLink = onOpenLink,
+                        onCopyText = onCopyText,
+                        onReport = onReport,
+                    )
+                }
             }
         } else
             key(prefs.followSelection) {
@@ -166,5 +160,70 @@ fun FollowScreen(
                     onReport = onReport,
                 )
             }
+    }
+}
+
+@Composable
+internal fun FollowTitle(
+    isLoggedIn: Boolean,
+    selectedCategory: Int,
+    onSelectCategory: (Int) -> Unit,
+) {
+    if (!isLoggedIn) {
+        Text(stringResource(R.string.follow_local_title), modifier = Modifier.padding(vertical = 8.dp))
+        return
+    }
+
+    val labels = mapOf(
+        1 to R.string.follow_users,
+        2 to R.string.follow_topics,
+        3 to R.string.follow_products,
+        4 to R.string.follow_apps,
+        0 to R.string.follow_all,
+        5 to R.string.user_quiet_follow,
+    )
+    val title = labels[selectedCategory] ?: R.string.follow_users
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box {
+            Row(
+                modifier = Modifier.clickable(role = Role.Button) { expanded = true }
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(stringResource(title))
+                Icon(MiuixIcons.Glass.ChevronForward, null, Modifier.size(12.dp).rotate(90f))
+            }
+            MiuixMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                alignment = PopupPositionProvider.Align.Start,
+                enableWindowDim = false,
+            ) {
+                labels.forEach { (value, label) ->
+                    MiuixMenuItem(
+                        isSelected = selectedCategory == value,
+                        text = {
+                            Column {
+                                Text(stringResource(label))
+                                if (selectedCategory == value) {
+                                    Text(
+                                        stringResource(R.string.follow_current_category),
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
+                            }
+                        },
+                        onClick = {
+                            expanded = false
+                            onSelectCategory(value)
+                        },
+                    )
+                }
+            }
+        }
     }
 }

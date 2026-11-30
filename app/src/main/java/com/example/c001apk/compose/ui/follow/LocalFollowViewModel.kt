@@ -3,20 +3,39 @@ package com.example.c001apk.compose.ui.follow
 import com.example.c001apk.compose.logic.filter.loadFilteredPages
 import com.example.c001apk.compose.logic.filter.ContentFilterStore
 import com.example.c001apk.compose.logic.filter.ContentFilterEngine
-import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.settings.AppLanguage
 import androidx.lifecycle.viewModelScope
-import com.example.c001apk.compose.logic.follow.*
+import com.example.c001apk.compose.logic.follow.LocalFollowPager
+import com.example.c001apk.compose.logic.follow.LocalFollowStore
+import com.example.c001apk.compose.logic.follow.LocalFollowTarget
+import com.example.c001apk.compose.logic.follow.LocalFollowTargetType
+import com.example.c001apk.compose.logic.follow.LocalFollowUser
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
-import com.example.c001apk.compose.logic.repository.*
-import com.example.c001apk.compose.logic.state.*
+import com.example.c001apk.compose.logic.repository.BlackListRepo
+import com.example.c001apk.compose.logic.repository.NetworkRepo
+import com.example.c001apk.compose.logic.repository.getLocalFollowTargetFeed
+import com.example.c001apk.compose.logic.state.FooterState
+import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.base.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+internal enum class LocalFollowSourceFilter { ALL, USER, TOPIC, DEVICE }
 
 @HiltViewModel
 class LocalFollowViewModel
@@ -29,11 +48,16 @@ constructor(
 ) : BaseViewModel(networkRepo, blackListRepo, contentFilters) {
     private var pager: LocalFollowPager? = null
     private var work: Job? = null
+    private var loadGeneration = 0
     var warning by mutableStateOf<String?>(null)
         private set
 
-    private var users = emptyList<LocalFollowUser>()
-    private var targets = emptyList<LocalFollowTarget>()
+    internal var sourceFilter by mutableStateOf(LocalFollowSourceFilter.ALL)
+        private set
+    var hasSelectedSubscriptions by mutableStateOf(false)
+        private set
+
+    private var subscriptions: Pair<List<LocalFollowUser>, List<LocalFollowTarget>>? = null
 
     init {
         viewModelScope.launch {
@@ -44,9 +68,8 @@ constructor(
                 ) { list, _, _ ->
                     list
                 }
-                .collect { (followedUsers, followedTargets) ->
-                    users = followedUsers
-                    targets = followedTargets
+                .collect { follows ->
+                    subscriptions = follows
                     refresh()
                 }
         }
@@ -55,27 +78,56 @@ constructor(
     override suspend fun customFetchData(): Flow<LoadingState<List<HomeFeedResponse.Data>>> =
         flowOf(LoadingState.Empty)
 
+    internal fun selectSourceFilter(filter: LocalFollowSourceFilter) {
+        if (sourceFilter == filter) return
+        sourceFilter = filter
+        refresh()
+    }
+
     override fun refresh() {
+        val (users, targets) = subscriptions ?: return
+        val selectedUsers = when (sourceFilter) {
+            LocalFollowSourceFilter.ALL, LocalFollowSourceFilter.USER -> users
+            LocalFollowSourceFilter.TOPIC, LocalFollowSourceFilter.DEVICE -> emptyList()
+        }
+        val selectedTargets = when (sourceFilter) {
+            LocalFollowSourceFilter.ALL -> targets
+            LocalFollowSourceFilter.USER -> emptyList()
+            LocalFollowSourceFilter.TOPIC -> targets.filter { it.type == LocalFollowTargetType.TOPIC }
+            LocalFollowSourceFilter.DEVICE -> targets.filter { it.type == LocalFollowTargetType.PRODUCT }
+        }
+        hasSelectedSubscriptions = selectedUsers.isNotEmpty() || selectedTargets.isNotEmpty()
+
+        val generation = ++loadGeneration
         work?.cancel()
+        pager = null
+        warning = null
+        automaticLoadPaused = false
+        isEnd = !hasSelectedSubscriptions
+        isLoadMore = false
+        isRefreshing = hasSelectedSubscriptions
+        footerState = FooterState.Success
+        loadingState = if (hasSelectedSubscriptions) LoadingState.Loading else LoadingState.Empty
+        if (!hasSelectedSubscriptions) return
+
         work = viewModelScope.launch {
-            isRefreshing = true
-            loadingState = LoadingState.Loading
-            val userSources = users.filterNot { blackListRepo.checkUid(it.uid) }.map { user ->
-                LocalFollowPager.Source(user.uid) { page, last ->
-                    networkRepo.getUserFeed(user.uid, page, last, includeTop = false).first()
-                }
-            }
-            val targetSources = targets.filterNot { blackListRepo.checkTopic(it.title) }.map { target ->
-                LocalFollowPager.Source { page, last ->
-                    networkRepo.getLocalFollowTargetFeed(target, page, last).first()
-                }
-            }
-            val current = LocalFollowPager(userSources + targetSources)
-            pager = current
             try {
+                val userSources = selectedUsers.filterNot { blackListRepo.checkUid(it.uid) }.map { user ->
+                    LocalFollowPager.Source(user.uid) { page, last ->
+                        networkRepo.getUserFeed(user.uid, page, last, includeTop = false).first()
+                    }
+                }
+                val targetSources = selectedTargets.filterNot { blackListRepo.checkTopic(it.title) }.map { target ->
+                    LocalFollowPager.Source { page, last ->
+                        networkRepo.getLocalFollowTargetFeed(target, page, last).first()
+                    }
+                }
+                currentCoroutineContext().ensureActive()
+                val current = LocalFollowPager(userSources + targetSources)
+                pager = current
                 append(current, reset = true)
             } finally {
-                isRefreshing = false
+                if (generation == loadGeneration) isRefreshing = false
             }
         }
     }
@@ -84,19 +136,19 @@ constructor(
         if (work?.isActive == true) return
         val current = pager ?: return
         if (current.isEnd) return
+        val generation = loadGeneration
         work = viewModelScope.launch {
             isLoadMore = true
             footerState = FooterState.Loading
             try {
                 append(current, reset = false)
             } finally {
-                isLoadMore = false
+                if (generation == loadGeneration) isLoadMore = false
             }
         }
     }
 
     private suspend fun append(current: LocalFollowPager, reset: Boolean) {
-        automaticLoadPaused = false
         val filters = ContentFilterEngine(contentFilters.data.first())
         var combined = if (reset) emptyList() else (loadingState as? LoadingState.Success)?.response.orEmpty()
         val paused = loadFilteredPages(
@@ -107,23 +159,28 @@ constructor(
                         blackListRepo.checkTopic(it.tags.orEmpty() + it.ttitle.orEmpty())
                 }
                 combined = (combined + added).distinctBy { it.id }
-                warning = when {
-                    current.failedSources > 0 -> AppLanguage.getString(R.string.follow_sources_failed, current.failedSources)
-                    current.warning != null -> AppLanguage.getString(R.string.filter_batch_paused)
-                    else -> null
-                }
-                current.isEnd || warning != null || added.any { filters.match(it) == null }
+                current.isEnd || current.warning != null || added.any { filters.match(it) == null }
             },
         )
-        automaticLoadPaused = paused || warning != null
+        currentCoroutineContext().ensureActive()
+        val message = when {
+            current.failedSources > 0 -> AppLanguage.getString(R.string.follow_sources_failed, current.failedSources)
+            paused || current.warning != null -> AppLanguage.getString(R.string.filter_batch_paused)
+            else -> null
+        }
+        warning = message
+        automaticLoadPaused = message != null
         isEnd = current.isEnd
-        if (paused) warning = AppLanguage.getString(R.string.filter_batch_paused)
-        loadingState =
-            if (combined.isNotEmpty() || paused) LoadingState.Success(combined)
-            else if (warning != null) LoadingState.Error(warning!!) else LoadingState.Empty
-        footerState =
-            if (warning != null) FooterState.Error(warning!!)
-            else if (current.isEnd) FooterState.End else FooterState.Success
+        loadingState = when {
+            combined.isNotEmpty() || paused -> LoadingState.Success(combined.sortedByDescending { it.dateline ?: 0L })
+            message != null -> LoadingState.Error(message)
+            else -> LoadingState.Empty
+        }
+        footerState = when {
+            message != null -> FooterState.Error(message)
+            isEnd -> FooterState.End
+            else -> FooterState.Success
+        }
     }
 }
 

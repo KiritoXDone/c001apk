@@ -30,7 +30,6 @@ internal fun MainScreen(
     badge: Int,
     onSettingsClick: () -> Unit,
     onAccountsClick: () -> Unit,
-    onLocalFollowsClick: () -> Unit,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     onSearch: () -> Unit,
@@ -104,7 +103,6 @@ internal fun MainScreen(
 
                         1 ->
                             FollowScreen(
-                                onManage = onLocalFollowsClick,
                                 bottomPadding = mainPadding.calculateBottomPadding(),
                                 refreshState = pageState.followRefreshing,
                                 resetRefreshState = { pageState.followRefreshing = false },

@@ -10,15 +10,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.follow.LocalFollowUser
 import com.example.c001apk.compose.logic.model.StringEntity
 import com.example.c001apk.compose.ui.blacklist.BlackListContent
 import com.example.c001apk.compose.ui.blacklist.BlackListType
 import com.example.c001apk.compose.ui.component.GroupedListItem
+import com.example.c001apk.compose.ui.component.MiuixHeader
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.MiuixTopBar
-import com.example.c001apk.compose.ui.follow.LocalFollowHeader
 import com.example.c001apk.compose.ui.follow.LocalFollowUserRow
+import com.example.c001apk.compose.ui.follow.LocalFollowWarning
+import com.example.c001apk.compose.ui.home.FollowTitle
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import java.io.File
 import org.junit.Assert.*
@@ -114,17 +117,34 @@ class ManagementPagesTest {
         capture("local-follow-large-name.png")
     }
 
-    @Test fun localFeedManagementAndRetryAreIndependentActions() {
-        var managed = 0
+    @Test fun guestFollowTitleIsStaticAndWarningCanRetry() {
         var retried = 0
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent {
             C001apkComposeTheme(materialYou = false) {
-                LocalFollowHeader("部分用户加载失败", onManage = { managed++ }, onRetry = { retried++ })
+                MiuixScaffold(
+                    topBar = {
+                        MiuixHeader(
+                            centerTitle = true,
+                            title = {
+                                FollowTitle(
+                                    isLoggedIn = false,
+                                    selectedCategory = 0,
+                                    onSelectCategory = {},
+                                )
+                            },
+                        )
+                    },
+                ) { padding ->
+                    Column(Modifier.padding(padding)) {
+                        LocalFollowWarning("部分用户加载失败", onRetry = { retried++ })
+                    }
+                }
             }
         }
-        compose.onNodeWithText("管理").performClick()
-        compose.onNodeWithText("重试").performClick()
-        compose.runOnIdle { assertEquals(1, managed); assertEquals(1, retried) }
+        compose.onNodeWithText(context.getString(R.string.follow_local_title)).assertHasNoClickAction()
+        compose.onNodeWithText(context.getString(R.string.action_retry)).performClick()
+        compose.runOnIdle { assertEquals(1, retried) }
     }
 
     private fun capture(name: String) {

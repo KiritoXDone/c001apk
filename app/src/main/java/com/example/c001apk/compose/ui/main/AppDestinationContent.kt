@@ -65,7 +65,6 @@ internal fun AppDestinationContent(
                 widthSizeClass = widthSizeClass,
                 onSettingsClick = { navigator.navigate(AppDestination.Settings()) },
                 onAccountsClick = { navigator.navigate(AppDestination.Accounts) },
-                onLocalFollowsClick = { navigator.navigate(AppDestination.LocalFollows) },
                 onViewUser = navigator::navigateToUser,
                 onViewFeed = onViewFeed,
                 onSearch = {

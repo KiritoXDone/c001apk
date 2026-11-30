@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.component.pullToRefreshTexts
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.FooterCard
 import com.example.c001apk.compose.ui.component.ItemCard
@@ -74,6 +75,7 @@ import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Blocklist
 import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.icon.extended.ExpandMore
+import top.yukonga.miuix.kmp.icon.extended.Hide
 import top.yukonga.miuix.kmp.icon.extended.Info
 import top.yukonga.miuix.kmp.icon.extended.Report
 import top.yukonga.miuix.kmp.icon.extended.Share
@@ -98,6 +100,7 @@ fun UserScreen(
     val layoutDirection = LocalLayoutDirection.current
 
     val context = LocalContext.current
+    val prefs = LocalUserPreferences.current
     val viewModel =
         hiltViewModel<UserViewModel, UserViewModel.ViewModelFactory>(key = uid) { factory ->
             factory.create(uid)
@@ -138,7 +141,7 @@ fun UserScreen(
     val foreground = if (topBarProgress < 0.5f) Color.White else colors.onSurface
     val buttonBackground = if (topBarProgress < 0.5f) Color.Black.copy(alpha = 0.24f) else Color.Unspecified
     val view = LocalView.current
-    val darkTheme = com.example.c001apk.compose.logic.providable.LocalUserPreferences.current.isDarkMode()
+    val darkTheme = prefs.isDarkMode()
     androidx.lifecycle.compose.LifecycleResumeEffect(topBarProgress < 0.5f, darkTheme) {
         val window = (context as? android.app.Activity)?.window
         val controller = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
@@ -175,7 +178,7 @@ fun UserScreen(
                     }
                 },
                 actions = {
-                    if (viewModel.userState is LoadingState.Success) {
+                    if (profile != null) {
                         Row(Modifier.wrapContentSize(Alignment.TopEnd)) {
                             IconButton(
                                 onClick = {
@@ -232,6 +235,19 @@ fun UserScreen(
 
                                                     2 -> showUserInfoDialog = true
                                                 }
+                                            },
+                                        )
+                                    }
+                                    if (prefs.isLogin && prefs.quietFollow && prefs.uid != profile.uid) {
+                                        val isLocallyFollowed = prefs.localFollows.any { it.uid == profile.uid }
+                                        val label = if (isLocallyFollowed) R.string.user_quietly_followed else R.string.user_quiet_follow
+                                        DropdownMenuItem(
+                                            modifier = Modifier.testTag("user_quiet_follow"),
+                                            leadingIcon = { Icon(MiuixIcons.Hide, null, Modifier.size(26.dp)) },
+                                            text = { Text(stringResource(label)) },
+                                            onClick = {
+                                                dropdownMenuExpanded = false
+                                                viewModel.toggleLocalFollow()
                                             },
                                         )
                                     }

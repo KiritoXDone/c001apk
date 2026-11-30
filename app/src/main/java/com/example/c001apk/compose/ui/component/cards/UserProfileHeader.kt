@@ -42,7 +42,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
 import top.yukonga.miuix.kmp.icon.glass.Email
@@ -211,14 +210,6 @@ fun UserProfileHeader(
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.label_private_message), fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     }
-                }
-                if (prefs.isLogin && prefs.quietFollow) {
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(
-                        text = stringResource(if (locallyFollowed) R.string.user_quietly_followed else R.string.user_quiet_follow),
-                        onClick = onLocalFollow,
-                        modifier = Modifier.fillMaxWidth().testTag("user_quiet_follow"),
-                    )
                 }
             }
         }

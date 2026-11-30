@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
+import com.example.c001apk.compose.ui.component.rememberCollapsingHeaderScrollConnection
 import me.onebone.toolbar.CollapsingToolbarScaffold
 import me.onebone.toolbar.CollapsingToolbarState
 import me.onebone.toolbar.ScrollStrategy
@@ -48,7 +49,7 @@ class AppDetailInteractionTest {
                 val scaffold = rememberCollapsingToolbarScaffoldState()
                 header = scaffold.toolbarState
                 refresh = rememberPullToRefreshState()
-                val connection = rememberAppHeaderScrollConnection(header)
+                val connection = rememberCollapsingHeaderScrollConnection(header)
                 CollapsingToolbarScaffold(
                     modifier = Modifier.fillMaxSize(),
                     state = scaffold,
