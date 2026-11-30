@@ -15,7 +15,7 @@ import com.example.c001apk.compose.ui.component.*
 import com.example.c001apk.compose.ui.component.settings.*
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Blocklist
+import top.yukonga.miuix.kmp.icon.glass.Filter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -27,11 +27,11 @@ fun ContentFilterScreen(onBack: () -> Unit, onEdit: (String?) -> Unit, onRemoteR
         LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp)) {
             item {
                 PreferenceGroup(title = stringResource(R.string.filter_local)) {
-                    SwitchListItem(prefs.enabled, MiuixIcons.Blocklist, stringResource(R.string.filter_enable), stringResource(R.string.filter_enable_summary), enabled = !model.saving) {
+                    SwitchListItem(prefs.enabled, MiuixIcons.Glass.Filter, stringResource(R.string.filter_enable), stringResource(R.string.filter_enable_summary), enabled = !model.saving) {
                         enabled -> model.update { it.copy(enabled = enabled) }
                     }
                     FilterScope.entries.forEach { scope ->
-                        SwitchListItem(scope in prefs.scopes, MiuixIcons.Blocklist, stringResource(scope.titleRes), enabled = !model.saving) { enabled ->
+                        SwitchListItem(scope in prefs.scopes, scope.icon, stringResource(scope.titleRes), enabled = !model.saving) { enabled ->
                             model.update { it.copy(scopes = if (enabled) it.scopes + scope else it.scopes - scope) }
                         }
                     }
@@ -52,6 +52,7 @@ fun ContentFilterScreen(onBack: () -> Unit, onEdit: (String?) -> Unit, onRemoteR
                 items(rules, key = { it.id }) { rule ->
                     BasicListItem(
                         headlineText = rule.title,
+                        leadingImageVector = rule.kind.icon,
                         supportingText = listOf(
                             stringResource(if (rule.enabled) R.string.filter_enabled else R.string.filter_disabled),
                             rule.scopes.map { stringResource(it.titleRes) }.joinToString(", "),

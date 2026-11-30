@@ -51,12 +51,12 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Alarm
-import top.yukonga.miuix.kmp.icon.extended.Contacts
-import top.yukonga.miuix.kmp.icon.extended.Help
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Promotions
 import top.yukonga.miuix.kmp.icon.glass.ChevronForward
+import top.yukonga.miuix.kmp.icon.glass.Document
+import top.yukonga.miuix.kmp.icon.glass.Gift
+import top.yukonga.miuix.kmp.icon.glass.Help
+import top.yukonga.miuix.kmp.icon.glass.Schedule
+import top.yukonga.miuix.kmp.icon.glass.SharedMembers
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val EVENT_RULE_URL = "/page?url=V8_GOODS_ZHONGCE_README"
@@ -172,7 +172,7 @@ private fun EventContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Alarm,
+                            imageVector = MiuixIcons.Glass.Schedule,
                             contentDescription = null,
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.size(20.dp),
@@ -215,7 +215,7 @@ private fun EventContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Help,
+                            imageVector = MiuixIcons.Glass.Help,
                             contentDescription = null,
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.size(20.dp),
@@ -234,7 +234,7 @@ private fun EventContent(
             ?.takeIf { it.isNotBlank() }
             ?.let { notice ->
                 item(key = "notice") {
-                    EventSection(title = stringResource(R.string.event_registration_rules), icon = MiuixIcons.Info) {
+                    EventSection(title = stringResource(R.string.event_registration_rules), icon = MiuixIcons.Glass.Document) {
                         Text(
                             text = notice.trim(),
                             style = MiuixTheme.textStyles.main,
@@ -248,7 +248,7 @@ private fun EventContent(
             ?.takeIf { it.isNotEmpty() }
             ?.let { sponsors ->
                 item(key = "sponsors") {
-                    EventSection(title = stringResource(R.string.event_host), icon = MiuixIcons.Contacts) {
+                    EventSection(title = stringResource(R.string.event_host), icon = MiuixIcons.Glass.SharedMembers) {
                         sponsors.forEachIndexed { index, sponsor ->
                             SponsorRow(sponsor = sponsor, onViewUser = onViewUser)
                             if (index != sponsors.lastIndex) HorizontalDivider()
@@ -261,7 +261,7 @@ private fun EventContent(
             ?.takeIf { it.isNotEmpty() }
             ?.let { prizes ->
                 item(key = "prizes") {
-                    EventSection(title = stringResource(R.string.event_prizes), icon = MiuixIcons.Promotions) {
+                    EventSection(title = stringResource(R.string.event_prizes), icon = MiuixIcons.Glass.Gift) {
                         prizes.forEachIndexed { index, prize ->
                             PrizeRow(prize)
                             if (index != prizes.lastIndex) HorizontalDivider()

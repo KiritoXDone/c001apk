@@ -48,8 +48,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Search
 import top.yukonga.miuix.kmp.icon.glass.ChevronForward
+import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -82,7 +82,7 @@ fun FollowScreen(
                     },
                     actions = {
                         MiuixToolbarIconButton(onClick = onSearch) {
-                            Icon(MiuixIcons.Basic.Search, stringResource(R.string.search_hint))
+                            Icon(MiuixIcons.Glass.Search, stringResource(R.string.search_hint))
                         }
                     },
                 )

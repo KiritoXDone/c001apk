@@ -21,7 +21,7 @@ fun SwitchListItem(
             title = headlineText,
             summary = supportingText,
             startAction = leadingImageVector?.let { icon ->
-                { PreferenceLeadingIcon(icon) }
+                { PreferenceLeadingIcon(icon, enabled) }
             },
         )
     }

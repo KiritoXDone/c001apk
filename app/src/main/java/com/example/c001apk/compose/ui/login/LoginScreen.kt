@@ -52,9 +52,9 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Close
-import top.yukonga.miuix.kmp.icon.extended.Hide
-import top.yukonga.miuix.kmp.icon.extended.Show
+import top.yukonga.miuix.kmp.icon.glass.Close
+import top.yukonga.miuix.kmp.icon.glass.Hide
+import top.yukonga.miuix.kmp.icon.glass.Show
 
 /** Created by bggRGjQaUbCoE on 2024/6/10 */
 @Composable
@@ -144,7 +144,7 @@ fun LoginScreen(
                             },
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Basic.Close,
+                                imageVector = MiuixIcons.Glass.Close,
                                 contentDescription = null,
                             )
                         }
@@ -173,7 +173,7 @@ fun LoginScreen(
                 trailingIcon = {
                     IconButton(onClick = { passwordHidden = !passwordHidden }) {
                         val visibilityIcon =
-                            if (passwordHidden) MiuixIcons.Show else MiuixIcons.Hide
+                            if (passwordHidden) MiuixIcons.Glass.Show else MiuixIcons.Glass.Hide
                         Icon(imageVector = visibilityIcon, contentDescription = null)
                     }
                 },
@@ -221,7 +221,7 @@ fun LoginScreen(
                                     },
                                 ) {
                                     Icon(
-                                        imageVector = MiuixIcons.Basic.Close,
+                                        imageVector = MiuixIcons.Glass.Close,
                                         contentDescription = null,
                                     )
                                 }

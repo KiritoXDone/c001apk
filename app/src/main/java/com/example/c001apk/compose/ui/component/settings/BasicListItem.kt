@@ -1,6 +1,7 @@
 package com.example.c001apk.compose.ui.component.settings
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -33,12 +34,13 @@ fun BasicListItem(
         if (leadingImageVector != null || leadingPainter != null) {
             {
                 if (leadingImageVector != null)
-                    PreferenceLeadingIcon(leadingImageVector)
+                    PreferenceLeadingIcon(leadingImageVector, enabled)
                 else if (leadingPainter != null)
                     Image(
                         leadingPainter,
                         null,
-                        modifier = Modifier.size(24.dp).squircleClip(6.dp),
+                        modifier = Modifier.padding(end = 8.dp).size(28.dp).squircleClip(6.dp),
+                        alpha = if (enabled) 1f else 0.38f,
                     )
             }
         } else null

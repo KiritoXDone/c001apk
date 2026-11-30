@@ -11,13 +11,11 @@ import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.R
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.logic.model.HapticStrength
-import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.util.performConfiguredHapticFeedback
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.glass.More as GlassMore
+import top.yukonga.miuix.kmp.icon.glass.More
 
 @Composable
 fun rememberHapticClick(
@@ -61,8 +59,7 @@ fun MoreMenuButton(holdDownState: Boolean = false, onClick: () -> Unit) {
         holdDownState = holdDownState,
     ) {
         Icon(
-            imageVector = if (LocalUserPreferences.current.topBarStyle == TopBarStyle.OS4)
-                MiuixIcons.Glass.GlassMore else MiuixIcons.More,
+            imageVector = MiuixIcons.Glass.More,
             contentDescription = stringResource(R.string.update_more),
             modifier = Modifier.size(21.dp),
         )

@@ -30,10 +30,10 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Check
-import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
+import top.yukonga.miuix.kmp.icon.glass.Ok
+import top.yukonga.miuix.kmp.icon.glass.SettingsFill
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -139,7 +139,7 @@ private fun ProductConfigRow(
                     onClick = { onViewConfig(config) },
                 ) {
                     Icon(
-                        MiuixIcons.Glass.SettingsOutline,
+                        MiuixIcons.Glass.SettingsFill,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
@@ -154,7 +154,7 @@ private fun ProductConfigRow(
                     onClick = { onToggleCompare(config) },
                 ) {
                     Icon(
-                        if (selectedForCompare) MiuixIcons.Basic.Check else MiuixIcons.Add,
+                        if (selectedForCompare) MiuixIcons.Glass.Ok else MiuixIcons.Glass.Add,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
@@ -270,7 +270,7 @@ private fun ProductListRow(
                         insideMargin = PaddingValues(horizontal = 9.dp),
                     ) {
                         Icon(
-                            if (selectedForCompare) MiuixIcons.Basic.Check else MiuixIcons.Add,
+                            if (selectedForCompare) MiuixIcons.Glass.Ok else MiuixIcons.Glass.Add,
                             contentDescription = null,
                             modifier = Modifier.size(15.dp),
                         )

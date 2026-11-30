@@ -4,11 +4,10 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.c001apk.compose.R
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
+import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
 import top.yukonga.miuix.kmp.icon.glass.FavoriteFill
 import top.yukonga.miuix.kmp.icon.glass.HomeFill
 import top.yukonga.miuix.kmp.icon.glass.SettingsFill
-import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
 
 /** Created by bggRGjQaUbCoE on 2024/5/30 */
 sealed class Router(
@@ -43,15 +42,15 @@ sealed class Router(
         Router(
             name = "PROFILE",
             stringId = R.string.profile,
-            unselectedIcon = MiuixIcons.ContactsCircle,
-            selectedIcon = MiuixIcons.ContactsCircle,
+            unselectedIcon = MiuixIcons.Glass.ContactsCircle,
+            selectedIcon = MiuixIcons.Glass.ContactsCircle,
         )
 
     data object SETTINGS :
         Router(
             name = "SETTINGS",
             stringId = R.string.settings,
-            unselectedIcon = MiuixIcons.Glass.SettingsOutline,
+            unselectedIcon = MiuixIcons.Glass.SettingsFill,
             selectedIcon = MiuixIcons.Glass.SettingsFill,
         )
 

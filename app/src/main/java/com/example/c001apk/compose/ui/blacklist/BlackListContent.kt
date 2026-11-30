@@ -24,8 +24,8 @@ import com.example.c001apk.compose.ui.component.cards.LoadingCard
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Remove
 import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
+import top.yukonga.miuix.kmp.icon.glass.Remove
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -109,7 +109,7 @@ internal fun BlackListContent(
                         },
                         endActions = {
                             IconButton(onClick = { onRemove(entry.data) }) {
-                                Icon(MiuixIcons.Remove, stringResource(if (users) R.string.blocklist_remove_user else R.string.blocklist_remove_topic, entry.data),
+                                Icon(MiuixIcons.Glass.Remove, stringResource(if (users) R.string.blocklist_remove_user else R.string.blocklist_remove_topic, entry.data),
                                     Modifier.size(22.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                             }
                         },

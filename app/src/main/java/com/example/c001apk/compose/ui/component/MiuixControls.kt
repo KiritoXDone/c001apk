@@ -58,8 +58,8 @@ import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Check
-import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.icon.glass.Ok
+import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixIndication
@@ -134,7 +134,7 @@ fun MiuixMoreMenu(
                 backgroundColor = Color.Transparent,
             ) {
                 Icon(
-                    imageVector = MiuixIcons.More,
+                    imageVector = MiuixIcons.Glass.More,
                     contentDescription = stringResource(R.string.update_more),
                     modifier = Modifier.size(17.5.dp),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -246,7 +246,7 @@ fun MiuixMenuItem(
                 when {
                     trailingIcon != null -> trailingIcon()
                     isSelected == true -> Icon(
-                        imageVector = MiuixIcons.Basic.Check,
+                        imageVector = MiuixIcons.Glass.Ok,
                         contentDescription = null,
                         modifier = Modifier.size(checkSize),
                         tint = if (enabled) colors.selectedIndicatorColor else color,

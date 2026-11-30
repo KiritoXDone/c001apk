@@ -53,10 +53,10 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.File
-import top.yukonga.miuix.kmp.icon.extended.Photos
-import top.yukonga.miuix.kmp.icon.extended.Send
+import top.yukonga.miuix.kmp.icon.glass.Album
 import top.yukonga.miuix.kmp.icon.glass.Delete
+import top.yukonga.miuix.kmp.icon.glass.File
+import top.yukonga.miuix.kmp.icon.glass.Send
 import top.yukonga.miuix.kmp.icon.glass.Smile
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -154,14 +154,14 @@ internal fun ChatComposerContent(
             )
             if (!shouldShowSendBtn) {
                 Row {
-                    ChatComposerIcon(MiuixIcons.Photos, stringResource(R.string.image_pick), onClick = onPickImage)
+                    ChatComposerIcon(MiuixIcons.Glass.Album, stringResource(R.string.image_pick), onClick = onPickImage)
                     IconButton(
                         onClick = onPickOtherImage,
                         modifier = Modifier.size(44.dp),
                         backgroundColor = Color.Transparent,
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.File,
+                            imageVector = MiuixIcons.Glass.File,
                             contentDescription = stringResource(R.string.image_pick_file),
                             modifier = Modifier.size(22.dp),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -170,7 +170,7 @@ internal fun ChatComposerContent(
                 }
             } else {
                 ChatComposerIcon(
-                    icon = MiuixIcons.Send,
+                    icon = MiuixIcons.Glass.Send,
                     description = stringResource(R.string.action_send),
                     primary = true,
                     onClick = { onSendMessage(textInput) },

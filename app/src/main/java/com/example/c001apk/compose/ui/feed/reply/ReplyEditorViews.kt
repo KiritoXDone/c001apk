@@ -52,10 +52,10 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Close
-import top.yukonga.miuix.kmp.icon.extended.Share
-import top.yukonga.miuix.kmp.icon.glass.LockOutline
+import top.yukonga.miuix.kmp.icon.glass.Close
+import top.yukonga.miuix.kmp.icon.glass.LockFill
 import top.yukonga.miuix.kmp.icon.glass.Send
+import top.yukonga.miuix.kmp.icon.glass.Share
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -146,7 +146,7 @@ class ReplyVisibilityChipView @JvmOverloads constructor(context: Context, attrs:
                     horizontalArrangement = Arrangement.spacedBy(ReplyEditorDefaults.ChipSpacing),
                 ) {
                     Icon(
-                        if (isReply) MiuixIcons.Share else MiuixIcons.Glass.LockOutline,
+                        if (isReply) MiuixIcons.Glass.Share else MiuixIcons.Glass.LockFill,
                         null,
                         Modifier.size(ReplyEditorDefaults.ChipIconSize),
                     )
@@ -240,7 +240,7 @@ class ReplyAttachmentDeleteView @JvmOverloads constructor(context: Context, attr
                 minHeight = 24.dp,
             ) {
                 Icon(
-                    MiuixIcons.Basic.Close,
+                    MiuixIcons.Glass.Close,
                     stringResource(R.string.image_remove),
                     Modifier.size(14.dp),
                     tint = Color.White,

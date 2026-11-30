@@ -82,7 +82,7 @@ fun NavigationBarOrderScreen(
                     val page = pages[pageId]
                     BasicComponent(
                         title = stringResource(page.stringId!!),
-                        startAction = { PreferenceLeadingIcon(page.unselectedIcon!!) },
+                        startAction = { PreferenceLeadingIcon(page.unselectedIcon!!, !viewModel.savingNavigationOrder) },
                         endActions = { dragHandle() },
                         holdDownState = dragging,
                         enabled = !viewModel.savingNavigationOrder,

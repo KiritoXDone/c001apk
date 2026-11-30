@@ -5,12 +5,13 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PixelFormat
-import com.example.c001apk.compose.R
 import android.graphics.drawable.Drawable
+import androidx.core.content.ContextCompat
+import com.example.c001apk.compose.R
+import kotlin.math.roundToInt
 
-/** A bounded placeholder, including a retry hint when there is room for text. */
+// 空间足够时，在原生 Miuix 重试图标下显示操作提示。
 class ImageFailureDrawable(context: Context) : Drawable() {
     private val retryLabel = context.getString(R.string.image_tap_retry)
     private val density = context.resources.displayMetrics.density
@@ -20,40 +21,38 @@ class ImageFailureDrawable(context: Context) : Drawable() {
                 context.obtainStyledAttributes(intArrayOf(android.R.attr.textColorSecondary))
             color = attributes.getColor(0, Color.GRAY)
             attributes.recycle()
-            strokeWidth = 2 * density
-            strokeCap = Paint.Cap.ROUND
             textAlign = Paint.Align.CENTER
             textSize = 12 * density
         }
+    private val retryIcon = checkNotNull(ContextCompat.getDrawable(context, R.drawable.miuix_refresh))
+        .mutate().apply { setTint(paint.color) }
 
     override fun draw(canvas: Canvas) {
         val showText = bounds.width() >= 80 * density && bounds.height() >= 64 * density
         val x = bounds.exactCenterX()
         val y = bounds.exactCenterY() - if (showText) 9 * density else 0f
-        val radius = minOf(10 * density, bounds.width() / 5f, bounds.height() / 5f)
-        paint.style = Paint.Style.STROKE
-        canvas.drawArc(x - radius, y - radius, x + radius, y + radius, 40f, 280f, false, paint)
-        canvas.drawPath(
-            Path().apply {
-                moveTo(x + radius, y - radius)
-                lineTo(x + radius, y - radius / 3)
-                lineTo(x + radius / 3, y - radius / 3)
-            },
-            paint,
+        val radius = minOf(14 * density, bounds.width() / 2f, bounds.height() / 2f)
+        retryIcon.setBounds(
+            (x - radius).roundToInt(),
+            (y - radius).roundToInt(),
+            (x + radius).roundToInt(),
+            (y + radius).roundToInt(),
         )
+        retryIcon.draw(canvas)
         if (showText) {
-            paint.style = Paint.Style.FILL
             canvas.drawText(retryLabel, x, y + 28 * density, paint)
         }
     }
 
     override fun setAlpha(alpha: Int) {
         paint.alpha = alpha
+        retryIcon.alpha = alpha
         invalidateSelf()
     }
 
     override fun setColorFilter(colorFilter: ColorFilter?) {
         paint.colorFilter = colorFilter
+        retryIcon.colorFilter = colorFilter
         invalidateSelf()
     }
 

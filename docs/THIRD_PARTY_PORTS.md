@@ -26,6 +26,14 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 应用侧保留带标题内容和自定义 inset 的紧凑顶栏、搜索选区及访问 ID 焦点保护、可滚动的 OS4 标签轨道和底栏回退颜色。启用的搜索清除动作使用 `SearchClearButton`，禁用时使用支持禁用语义的 `IconButton`。菜单使用支持关闭完成回调的原生窗口弹层，菜单行通过 `MiuixIndication` 提供按压反馈。
 
+应用动作与设置图标统一使用该固定版本的 `MiuixIcons.Glass`，搜索清除按钮沿用组件原生的 `Basic.SearchCleanup`。更多菜单使用 `More` 三点；点赞、收藏、合集、私信和阅读分栏分别使用拇指、书签、文件夹、信封和分栏图标，同一操作跨页面保持一致。评论数、回复操作及评论筛选统一使用 `Reply` 线框气泡，私信使用 `Email` 信封，与评论区分。AI 摘要使用 `AiWriting`，官方 AI 助手使用 `Ai`；品牌、头像和内容表情沿用各自资源。
+
+图标统一使用 Regular 字重，按入口、操作与选中状态选择线框或填充造型。“我的”页关注和我的赞使用线框图标；点赞操作未选中时使用同版本 Miuix `Regular.LikeSelected` 路径改为描边的 `OutlineLike`，选中时使用原生填充拇指并以主题色突出。常去使用 Miuix `MapAlbum`。通知、设置、收藏、历史和合集使用 Outline，私信使用线框信封，回复使用线框气泡。主导航我的为 `ContactsCircle` 人物，选中状态通过颜色与原生指示器表达。设置前置图标参照同版本 example 的 `ArrowSection`：使用前景色 `onBackground`、尾部 8 dp 留白与 Glass 原生 28 dp 尺寸，禁用时跟随 `disabledOnSecondaryVariant`；普通项、开关、单选和排序项共用此规则。
+
+传统图片占位 Drawable 使用 `res/drawable/miuix_refresh.xml`，路径与变换直接转换自同一固定版本的 `Glass.Regular.Refresh`，保留上游版权与 Apache-2.0 声明。排序手柄与投票勾号分别使用原生 `Menu` 和 `Ok`，交互和选择语义仍由所在控件提供。
+
+回复工具栏的 `outline_image_24.xml` 和正文图片占位的 `ic_photo.xml` 均转换自该版本的 `Glass.Regular.ImageFill`，保留原有资源名和上游版权声明，与 Compose 图片图标保持一致。
+
 ## BoxProxy 界面适配
 
 分段标签轨道的尺寸、选中项居中与玻璃材质组合、顶栏渐进模糊和紧凑顶栏按钮的外层阴影参考并改编自 [BoxProxy 的固定提交 `bf0b1d5`](https://github.com/boxproxy/com.boxproxy.box/tree/bf0b1d502b52d5f6065cb1e37db94a081f810b4c)，对应上游 `MiuixSegmentedTabRow.kt`、`MiuixGlassTopBarBackground.kt`、`MiuixTopBar.kt` 和 `MiuixBlur.kt`。这些适配遵循 GPL-3.0；上游完整许可证随应用收录于 [BoxProxy-GPL-3.0.txt](../app/src/main/assets/licenses/BoxProxy-GPL-3.0.txt)。Miuix 的版本与许可见上一节。

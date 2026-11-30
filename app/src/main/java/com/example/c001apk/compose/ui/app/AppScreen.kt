@@ -67,9 +67,9 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Search
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
+import top.yukonga.miuix.kmp.icon.glass.Edit
+import top.yukonga.miuix.kmp.icon.glass.More
+import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
@@ -153,7 +153,7 @@ fun AppScreen(
                                         onSearch(viewModel.title, "apk", viewModel.id)
                                     },
                                 ) {
-                                    Icon(MiuixIcons.Basic.Search, contentDescription = stringResource(R.string.search_app_feeds), modifier = Modifier.size(24.dp))
+                                    Icon(MiuixIcons.Glass.Search, contentDescription = stringResource(R.string.search_app_feeds), modifier = Modifier.size(24.dp))
                                 }
                                 if (isLogin) {
                                     MiuixToolbarIconButton(
@@ -174,7 +174,7 @@ fun AppScreen(
                                             ContextCompat.startActivity(context, intent, animationBundle)
                                         },
                                     ) {
-                                        Icon(MiuixIcons.Edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
+                                        Icon(MiuixIcons.Glass.Edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
                                     }
                                 }
                                 Box {
@@ -185,7 +185,7 @@ fun AppScreen(
                                         },
                                         holdDownState = menuHeld,
                                     ) {
-                                        Icon(MiuixIcons.ExpandMore, contentDescription = stringResource(R.string.update_more), modifier = Modifier.size(24.dp))
+                                        Icon(MiuixIcons.Glass.More, contentDescription = stringResource(R.string.update_more), modifier = Modifier.size(24.dp))
                                     }
                                     DropdownMenu(
                                         expanded = dropdownMenuExpanded,
