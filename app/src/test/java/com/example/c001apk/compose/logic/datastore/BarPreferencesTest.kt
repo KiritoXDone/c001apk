@@ -83,7 +83,10 @@ class BarPreferencesTest {
         assertEquals(TopBarStyle.Classic, TopBarStyle.fromStoredId("classic"))
         assertEquals(TopBarStyle.ClassicContour, TopBarStyle.fromStoredId("classic_contour"))
         assertEquals(TopBarStyle.OS4, TopBarStyle.fromStoredId("os4"))
-        assertEquals(listOf("classic", "floating", "os4"), BottomBarStyle.entries.map { it.storedId })
+        assertEquals(
+            listOf("classic", "floating", "os4", "liquid_glass"),
+            BottomBarStyle.entries.map { it.storedId },
+        )
         for (topStyle in TopBarStyle.entries) {
             for (bottomStyle in BottomBarStyle.entries) {
                 val original = UserPreferencesCompat.default().copy(
@@ -156,6 +159,7 @@ class BarPreferencesTest {
                     assertEquals(bottomStyle, onDisk.bottomBarStyle)
                 }
             }
+            repository.setBottomBarStyle(BottomBarStyle.OS4)
             repository.setTopBarStyle(TopBarStyle.Classic)
             var saved = repository.data.first()
             assertEquals(BottomBarStyle.OS4, saved.bottomBarStyle)
