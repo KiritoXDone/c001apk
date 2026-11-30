@@ -20,8 +20,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.ui.component.CoilLoader
@@ -70,81 +72,76 @@ internal fun TopicDescriptionHeader(
 
     val colors = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 20.dp, vertical = 14.dp)
             .testTag("topic_description_card"),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        logo?.let {
-            CoilLoader(
-                url = it,
-                contentScale = if (data.entityType == "product") ContentScale.Fit else ContentScale.Crop,
-                modifier = Modifier.size(52.dp).squircleClip(13.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            logo?.let {
+                CoilLoader(
+                    url = it,
+                    contentScale = if (data.entityType == "product") ContentScale.Fit else ContentScale.Crop,
+                    modifier = Modifier.size(46.dp).squircleClip(12.dp),
+                )
+            }
+            Text(
+                text = data.title.orEmpty(),
+                modifier = Modifier.weight(1f),
+                style = textStyles.title1.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            followAction?.let { action ->
+                Button(
+                    onClick = action.onClick,
+                    modifier = Modifier.testTag("topic_description_follow"),
+                    minHeight = 36.dp,
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    colors = if (action.isFollowed) ButtonDefaults.buttonColors()
+                        else ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Text(action.label, style = textStyles.footnote1)
+                }
+            }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = data.title.orEmpty(),
-                    modifier = Modifier.weight(1f),
-                    style = textStyles.headline1,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+        if (description != null) {
+            var showDescription by rememberSaveable(data.id, description) { mutableStateOf(false) }
+            var hasOverflow by remember(description) { mutableStateOf(false) }
+            Text(
+                text = description,
+                style = textStyles.body2,
+                color = colors.onSurfaceVariantSummary,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { hasOverflow = it.hasVisualOverflow },
+            )
+            if (hasOverflow) {
+                TextButton(
+                    text = stringResource(R.string.topic_expand_description),
+                    onClick = { showDescription = true },
                 )
-                followAction?.let { action ->
-                    Button(
-                        onClick = action.onClick,
-                        modifier = Modifier.testTag("topic_description_follow"),
-                        minHeight = 36.dp,
-                        insideMargin = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        colors = if (action.isFollowed) ButtonDefaults.buttonColors()
-                            else ButtonDefaults.buttonColors(
-                                color = colors.primaryContainer,
-                                contentColor = colors.onPrimaryContainer,
-                            ),
-                    ) {
-                        Text(action.label, style = textStyles.footnote1)
-                    }
-                }
             }
-            if (stats.isNotEmpty()) {
-                Text(stats, style = textStyles.footnote1, color = colors.onSurfaceVariantSummary)
-            }
-            if (description != null) {
-                var showDescription by rememberSaveable(data.id, description) { mutableStateOf(false) }
-                var hasOverflow by remember(description) { mutableStateOf(false) }
-                Text(
-                    text = description,
-                    style = textStyles.body2,
-                    color = colors.onSurfaceVariantSummary,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { hasOverflow = it.hasVisualOverflow },
+            if (showDescription) {
+                MiuixAlertDialog(
+                    onDismissRequest = { showDescription = false },
+                    title = { Text(data.title.orEmpty()) },
+                    text = { Text(description) },
+                    confirmButton = {
+                        MiuixDialogButton(onClick = { showDescription = false }) {
+                            Text(stringResource(R.string.action_close))
+                        }
+                    },
                 )
-                if (hasOverflow) {
-                    TextButton(
-                        text = stringResource(R.string.topic_expand_description),
-                        onClick = { showDescription = true },
-                    )
-                }
-                if (showDescription) {
-                    MiuixAlertDialog(
-                        onDismissRequest = { showDescription = false },
-                        title = { Text(data.title.orEmpty()) },
-                        text = { Text(description) },
-                        confirmButton = {
-                            MiuixDialogButton(onClick = { showDescription = false }) {
-                                Text(stringResource(R.string.action_close))
-                            }
-                        },
-                    )
-                }
             }
+        }
+        if (stats.isNotEmpty()) {
+            Text(stats, style = textStyles.footnote1, color = colors.onSurfaceVariantSummary)
         }
     }
 }

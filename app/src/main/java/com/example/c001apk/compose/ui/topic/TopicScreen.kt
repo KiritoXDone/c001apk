@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -35,7 +38,6 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
-import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.BackButton
@@ -54,12 +56,15 @@ import com.example.c001apk.compose.util.CookieUtil.isLogin
 import com.example.c001apk.compose.util.ReportType
 import com.example.c001apk.compose.util.ShareType
 import com.example.c001apk.compose.util.makeToast
+import me.onebone.toolbar.rememberCollapsingToolbarScaffoldState
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.Search
 import top.yukonga.miuix.kmp.icon.extended.Edit
 import top.yukonga.miuix.kmp.icon.extended.ExpandMore
+
+private const val TOP_BAR_TITLE_REVEAL_PROGRESS = 0.25f
 
 /** Created by bggRGjQaUbCoE on 2024/6/9 */
 @Composable
@@ -92,6 +97,11 @@ fun TopicScreen(
     val context = LocalContext.current
     val density = LocalDensity.current
     val prefs = LocalUserPreferences.current
+    val topicData = (viewModel.topicState as? LoadingState.Success)?.response
+    val detailState = key(topicData != null) { rememberCollapsingToolbarScaffoldState() }
+    val showTopBarTitle by remember(detailState) {
+        derivedStateOf { detailState.toolbarState.progress < TOP_BAR_TITLE_REVEAL_PROGRESS }
+    }
     var titleBarHeight by remember { mutableIntStateOf(0) }
     var dropdownMenuExpanded by remember { mutableStateOf(false) }
     var menuHeld by remember { mutableStateOf(false) }
@@ -119,13 +129,19 @@ fun TopicScreen(
                     BackButton { onBackClick() }
                 },
                 title = {
-                    Text(
-                        text =
-                            (viewModel.topicState as? LoadingState.Success)?.response?.title
-                                ?: EMPTY_STRING,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (showTopBarTitle) {
+                        Text(
+                            text = topicData?.title.orEmpty(),
+                            modifier = Modifier.graphicsLayer {
+                                val reveal = (1f - detailState.toolbarState.progress / TOP_BAR_TITLE_REVEAL_PROGRESS)
+                                    .coerceIn(0f, 1f)
+                                alpha = reveal
+                                translationY = 6.dp.toPx() * (1f - reveal)
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 },
                 actions = {
                     if (viewModel.topicState is LoadingState.Success) {
@@ -282,6 +298,7 @@ fun TopicScreen(
                     }
                     val listPadding = PaddingValues(bottom = paddingValues.calculateBottomPadding())
                     TopicDetailLayout(
+                        state = detailState,
                         modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
                         descriptionHeader = { modifier ->
                             TopicDescriptionHeader(topicState.response, followAction, modifier)

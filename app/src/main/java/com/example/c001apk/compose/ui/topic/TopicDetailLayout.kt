@@ -13,19 +13,19 @@ import com.example.c001apk.compose.ui.component.CompactBar
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
 import com.example.c001apk.compose.ui.component.rememberCollapsingHeaderScrollConnection
 import me.onebone.toolbar.CollapsingToolbarScaffold
+import me.onebone.toolbar.CollapsingToolbarScaffoldState
 import me.onebone.toolbar.ExperimentalToolbarApi
 import me.onebone.toolbar.ScrollStrategy
-import me.onebone.toolbar.rememberCollapsingToolbarScaffoldState
 
 @OptIn(ExperimentalToolbarApi::class)
 @Composable
 internal fun TopicDetailLayout(
+    state: CollapsingToolbarScaffoldState,
     modifier: Modifier,
     descriptionHeader: @Composable (Modifier) -> Unit,
     tabs: @Composable () -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
-    val state = rememberCollapsingToolbarScaffoldState()
     val headerScrollConnection = rememberCollapsingHeaderScrollConnection(state.toolbarState)
     TopBarScrollEffect { state.toolbarState.expand() }
 
