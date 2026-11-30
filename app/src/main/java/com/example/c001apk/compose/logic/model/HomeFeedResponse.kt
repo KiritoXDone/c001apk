@@ -76,7 +76,7 @@ data class HomeFeedResponse(
         val isOpenTitle: String?,
         @SerializedName("item_num")
         val itemNum: String?,
-        @SerializedName("follow_num")
+        @SerializedName(value = "follow_num", alternate = ["follownum"])
         val followNum: String?,
         var description: String?,
         val subTitle: String?,

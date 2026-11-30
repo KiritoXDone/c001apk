@@ -121,14 +121,19 @@ class TopicViewModel @AssistedInject constructor(
 
     private var followJob: kotlinx.coroutines.Job? = null
 
-    fun onGetFollow() {
+    fun toggleAccountFollow() {
+        if (topicState !is LoadingState.Success) return
+        if (entityType == "topic") followTopic() else followProduct()
+    }
+
+    private fun followTopic() {
         if (!::title.isInitialized) return
         changeFollow { desired ->
             networkRepo.getFollow(if (desired) "/v6/feed/followTag" else "/v6/feed/unFollowTag", title, null)
         }
     }
 
-    fun onPostFollow() {
+    private fun followProduct() {
         if (id.isNullOrBlank()) return
         changeFollow { desired ->
             networkRepo.postFollow(hashMapOf("id" to id.orEmpty(), "status" to if (desired) "1" else "0"))

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,7 @@ fun TopicContentScreen(
     productConfigRows: List<HomeFeedResponse.ProductConfig>,
     productSheetTopPadding: Dp,
     paddingValues: PaddingValues,
+    listModifier: Modifier,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     onOpenLink: (String, String?) -> Unit,
@@ -67,12 +69,12 @@ fun TopicContentScreen(
             refreshState = refreshState,
             resetRefreshState = resetRefreshState,
             paddingValues = paddingValues,
-            needTopPadding = true,
             listTopSpacing = if (sortable) 4.dp else 12.dp,
             listHeader =
                 if (sortable) {
                     { TopicSortOptions(sortOptions, sortType) { sortType = it } }
                 } else null,
+            listModifier = listModifier,
             onViewUser = onViewUser,
             onViewFeed = onViewFeed,
             onOpenLink = onOpenLink,

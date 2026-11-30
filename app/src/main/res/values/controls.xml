@@ -122,6 +122,7 @@
     <string name="chat_resend_summary">上次发送结果未确认，重试可能重复发送。请先查看聊天记录。</string>
     <string name="chat_resend">再次发送</string>
     <string name="chat_delete">删除此对话</string>
+    <string name="topic_expand_description">展开简介</string>
     <string name="stat_discussions">%1$s 讨论</string>
     <string name="stat_popularity">%1$s 热度</string>
     <string name="stat_following">%1$s 关注</string>

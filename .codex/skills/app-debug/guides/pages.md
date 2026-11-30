@@ -41,6 +41,8 @@ python .codex/skills/app-debug/scripts/run.py page.back --wait settled
 
 验证本地关注时，从话题或设备详情页的更多菜单添加，再打开 `local-follows` 检查分组、详情跳转和移除操作。回到关注页检查该来源的动态是否显示。登录时先在本地关注页开启悄悄关注。
 
+验证描述卡时，打开话题和设备详情，检查标题栏与分类标签之间的 `topic_description_card` 与服务端已提供的简介和统计。向上滚动确认卡片逐步收起，分类标签移到标题栏下。返回列表顶部后下拉确认卡片重新展开，再切换分类检查列表与排序。
+
 ## 结构说明
 
 主 Activity 持有单个 `navigator` 字段（手机布局）；宽屏分栏由 `detailNavigator` 承担详情，本通道只操作主导航。需要验证详情栏时，用控件点击进入 feed，不使用 `page.open`。

@@ -122,6 +122,7 @@
     <string name="chat_resend_summary">The previous delivery is unconfirmed. Check the conversation before retrying to avoid sending a duplicate.</string>
     <string name="chat_resend">Send again</string>
     <string name="chat_delete">Delete conversation</string>
+    <string name="topic_expand_description">Show full description</string>
     <string name="stat_discussions">Discussions: %1$s</string>
     <string name="stat_popularity">Popularity: %1$s</string>
     <string name="stat_following">Following: %1$s</string>

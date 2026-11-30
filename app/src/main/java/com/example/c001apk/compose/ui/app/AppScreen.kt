@@ -40,6 +40,7 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.BackButton
+import com.example.c001apk.compose.ui.component.rememberCollapsingHeaderScrollConnection
 import com.example.c001apk.compose.ui.component.LocalTopBarScroll
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
 import com.example.c001apk.compose.ui.component.MiuixHeader as TopAppBar
@@ -108,7 +109,7 @@ fun AppScreen(
     var refreshState by remember { mutableStateOf(false) }
 
     val state = rememberCollapsingToolbarScaffoldState()
-    val headerScrollConnection = rememberAppHeaderScrollConnection(state.toolbarState)
+    val headerScrollConnection = rememberCollapsingHeaderScrollConnection(state.toolbarState)
 
     val windowInsets = WindowInsets.systemBars
 

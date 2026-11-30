@@ -1,4 +1,4 @@
-package com.example.c001apk.compose.ui.app
+package com.example.c001apk.compose.ui.component
 
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.runtime.Composable
@@ -9,9 +9,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
 import me.onebone.toolbar.CollapsingToolbarState
 
-/** Attach inside PullToRefresh so the header can expand before refresh consumes the remainder. */
+// 放在下拉刷新内部，先展开头部，再用剩余的滚动距离触发刷新。
 @Composable
-internal fun rememberAppHeaderScrollConnection(
+internal fun rememberCollapsingHeaderScrollConnection(
     toolbarState: CollapsingToolbarState,
 ): NestedScrollConnection {
     val flingBehavior = ScrollableDefaults.flingBehavior()

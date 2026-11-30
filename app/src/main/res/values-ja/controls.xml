@@ -122,6 +122,7 @@
     <string name="chat_resend_summary">前回の送信結果は未確認です。重複を避けるため、会話を確認してから再送信してください。</string>
     <string name="chat_resend">再送信</string>
     <string name="chat_delete">会話を削除</string>
+    <string name="topic_expand_description">紹介をすべて表示</string>
     <string name="stat_discussions">ディスカッション：%1$s</string>
     <string name="stat_popularity">人気度：%1$s</string>
     <string name="stat_following">フォロー中：%1$s</string>
