@@ -36,6 +36,7 @@ import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.MiuixHeader as TopAppBar
 import com.example.c001apk.compose.ui.component.MiuixMenu as DropdownMenu
+import com.example.c001apk.compose.ui.component.MiuixMenuBox
 import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuItem
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
 import com.example.c001apk.compose.ui.component.MoreMenuButton
@@ -110,7 +111,7 @@ fun WebViewScreen(
                     )
                 },
                 actions = {
-                    Box {
+                    MiuixMenuBox {
                         MoreMenuButton(holdDownState = isMenuHeldDown) {
                             isMenuHeldDown = true
                             dropdownMenuExpanded = true

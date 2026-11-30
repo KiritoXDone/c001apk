@@ -47,6 +47,7 @@ import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.FooterCard
 import com.example.c001apk.compose.ui.component.ItemCard
 import com.example.c001apk.compose.ui.component.MiuixHeader
+import com.example.c001apk.compose.ui.component.MiuixMenuBox
 import com.example.c001apk.compose.ui.component.MiuixDialogButton as TextButton
 import com.example.c001apk.compose.ui.component.MiuixAlertDialog as AlertDialog
 import com.example.c001apk.compose.ui.component.MiuixMenu as DropdownMenu
@@ -189,7 +190,7 @@ fun UserScreen(
                             ) {
                                 Icon(MiuixIcons.Glass.Search, stringResource(R.string.search_user_feeds), Modifier.size(24.dp), tint = foreground)
                             }
-                            Box {
+                            MiuixMenuBox {
                                 IconButton(
                                     onClick = { dropdownMenuExpanded = true; menuHeldDown = true },
                                     holdDownState = menuHeldDown,

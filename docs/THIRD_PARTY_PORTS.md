@@ -26,6 +26,8 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 应用侧保留带标题内容和自定义 inset 的紧凑顶栏、搜索选区及访问 ID 焦点保护、可滚动的 OS4 标签轨道和底栏回退颜色。启用的搜索清除动作使用 `SearchClearButton`，禁用时使用支持禁用语义的 `IconButton`。单选设置使用原生 `GlassDropdownPreference`；Glass 菜单在根 Scaffold 上使用原生弹层、材质、图标变形与级联菜单，独立 Dialog 中的菜单保留窗口宿主。菜单行通过 `MiuixIndication` 提供按压反馈。
 
+顶部三点菜单的锚点接线对照同版本 example 的 `MainPage.kt`：按钮使用 `glassPopupAnchor`，图标使用 `glassPopupAnchorContent`，弹层复用同一个 `rememberGlassPopupAnchor`。动态详情、应用、话题、用户资料、聊天与网页页的触发按钮和菜单分别位于同一 `MiuixMenuBox` 内；OS4 展开和关闭期间保留玻璃按钮，定位与变形交给原生 `GlassTransformPopup`，不把外侧间距计入按钮锚点。搜索页沿用已有级联菜单锚点。
+
 应用动作与设置图标统一使用该固定版本的 `MiuixIcons.Glass`，搜索清除按钮沿用组件原生的 `Basic.SearchCleanup`。更多菜单使用 `More` 三点；点赞、收藏、合集、私信和阅读分栏分别使用拇指、书签、文件夹、信封和分栏图标，同一操作跨页面保持一致。评论数、回复操作及评论筛选统一使用 `Reply` 线框气泡，私信使用 `Email` 信封，与评论区分。AI 摘要使用 `AiWriting`，官方 AI 助手使用 `Ai`；品牌、头像和内容表情沿用各自资源。
 
 图标统一使用 Regular 字重，按入口、操作与选中状态选择线框或填充造型。“我的”页关注和我的赞使用线框图标；点赞操作未选中时使用同版本 Miuix `Regular.LikeSelected` 路径改为描边的 `OutlineLike`，选中时使用原生填充拇指并以主题色突出。常去使用 Miuix `MapAlbum`。通知、设置、收藏、历史和合集使用 Outline，私信使用线框信封，回复使用线框气泡。主导航我的为 `ContactsCircle` 人物，选中状态通过颜色与原生指示器表达。设置前置图标参照同版本 example 的 `ArrowSection`：使用前景色 `onBackground`、尾部 8 dp 留白与 Glass 原生 28 dp 尺寸，禁用时跟随 `disabledOnSecondaryVariant`；普通项、开关、单选和排序项共用此规则。

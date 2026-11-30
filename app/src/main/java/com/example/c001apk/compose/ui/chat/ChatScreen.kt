@@ -37,6 +37,7 @@ import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.MiuixMenu as DropdownMenu
+import com.example.c001apk.compose.ui.component.MiuixMenuBox
 import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuItem
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
 import com.example.c001apk.compose.ui.component.MiuixScaffoldDefaults as ScaffoldDefaults
@@ -127,7 +128,7 @@ fun ChatScreen(
                 },
                 title = username,
                 actions = {
-                    Box {
+                    MiuixMenuBox {
                         MoreMenuButton(holdDownState = isMenuHeldDown) {
                             isMenuHeldDown = true
                             dropdownMenuExpanded = true

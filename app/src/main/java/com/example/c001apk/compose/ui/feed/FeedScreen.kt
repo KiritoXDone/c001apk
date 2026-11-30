@@ -64,6 +64,7 @@ import com.example.c001apk.compose.ui.component.pullToRefreshTexts
 import com.example.c001apk.compose.ui.component.MiuixAlertDialog
 import com.example.c001apk.compose.ui.component.MiuixDialogButton
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
+import com.example.c001apk.compose.ui.component.MiuixMenuBox
 import com.example.c001apk.compose.ui.component.MiuixMenu as DropdownMenu
 import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuItem
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
@@ -386,7 +387,7 @@ fun FeedScreen(
                                 val exportModel = hiltViewModel<FeedExportViewModel>(key = "export-${feed.id}")
                                 var chooseExport by remember(feed.id) { mutableStateOf(false) }
                                 FeedExportDialogs(feed, articleList, exportModel, chooseExport) { chooseExport = it }
-                                Box(Modifier.wrapContentSize(Alignment.TopEnd)) {
+                                MiuixMenuBox(Modifier.wrapContentSize(Alignment.TopEnd)) {
                                     MiuixToolbarIconButton(
                                         onClick = {
                                             menuHeld = true
