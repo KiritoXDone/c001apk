@@ -23,13 +23,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
 import com.example.c001apk.compose.ui.component.MiuixPagerTabRow
+import com.example.c001apk.compose.ui.component.MiuixCascadingMenu
 import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.More
-import top.yukonga.miuix.kmp.menu.WindowIconCascadingDropdownMenu
 
 /** Created by bggRGjQaUbCoE on 2024/6/9 */
 enum class SearchType {
@@ -181,7 +181,7 @@ fun SearchResultScreen(
                             enter = fadeIn(),
                             exit = fadeOut(),
                         ) {
-                            WindowIconCascadingDropdownMenu(entry = filterMenu) {
+                            MiuixCascadingMenu(entries = listOf(filterMenu)) {
                                 Icon(
                                     imageVector = MiuixIcons.Glass.More,
                                     contentDescription = stringResource(R.string.search_filter),

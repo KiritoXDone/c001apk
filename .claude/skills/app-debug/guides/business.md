@@ -35,6 +35,16 @@ python .codex/skills/app-debug/scripts/run.py prefs.set --key themeMode --value 
 
 写入通过 `UserPreferencesRepository` 的现有 setter 完成，走真实的 DataStore 与界面刷新；未知键或非法值返回错误，不做静默兜底。改过主题、字号等可见项后，用 `screenshot.take` 或 `control.list` 核对界面已按新值渲染，再按需要恢复原值。
 
+## Glass 单选与菜单
+
+- 在外观页打开顶栏、底栏和深色模式，核对当前值与箭头位于设置项右侧，Popup 从值区域展开；选择、点外侧关闭、系统返回及连续重开后，选中标记和保存值应一致。
+- 普通卡片菜单使用 Glass；顶栏动作菜单在 `topBarStyle=os4` 时使用 Glass，在经典样式下使用普通列表。分别核对 `blurBars=true/false` 的材质与不透明配色，以及 `pureBlack`、长标签和大字号。
+- 打开搜索筛选的类型与排序子菜单，选择后核对实际筛选值；取消返回应先关闭子菜单。关闭动画结束后，三点按钮应恢复原图标且可以再次打开。
+- 菜单退出期间不能重复触发旧条目动作；弹层关闭后应恢复页面侧滑返回。更新和数字联盟 Dialog 内的菜单仍需单独核对窗口层级、选项点击与关闭回调。
+- WebView 页面使用不透明菜单配色，核对页面和返回行为，避免将网页硬件合成内容录制进 Glass 背景。
+
+用 `control.click` 走真实点击路径，用 `prefs.get` 核对单选保存值；根 Glass 弹层可用 `screenshot.take` 查看，独立窗口使用 `screenshot.display`。验收后恢复原偏好。
+
 ## Miuix 图标
 
 - 动态详情、应用、话题和用户页右上角使用三点 `Glass.More`；打开和关闭菜单后核对按钮恢复三点，不能显示展开箭头。

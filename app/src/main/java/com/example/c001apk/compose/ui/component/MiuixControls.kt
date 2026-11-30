@@ -47,19 +47,17 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.main.BlockParentNavigationGestures
 import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Ok
 import top.yukonga.miuix.kmp.icon.glass.More
+import top.yukonga.miuix.kmp.icon.glass.Ok
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixIndication
@@ -86,7 +84,7 @@ fun MiuixMenu(
 ) {
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density * contentScale, density.fontScale)) {
-        if (LocalUserPreferences.current.topBarStyle == TopBarStyle.OS4) {
+        if (shouldUseGlassMenu()) {
             MiuixGlassMenu(
                 expanded = expanded,
                 onDismissRequest = onDismissRequest,
@@ -124,14 +122,11 @@ fun MiuixMoreMenu(
     var isHeldDown by remember { mutableStateOf(false) }
     if (expanded) SideEffect { isHeldDown = true }
 
-    Box(modifier, contentAlignment = Alignment.Center) {
+    MiuixMenuBox(modifier) {
         Box(Modifier.padding(4.dp)) {
-            IconButton(
+            MiuixMenuIconButton(
                 onClick = { onExpandedChange(true) },
                 holdDownState = expanded || isHeldDown,
-                minHeight = 35.dp,
-                minWidth = 35.dp,
-                backgroundColor = Color.Transparent,
             ) {
                 Icon(
                     imageVector = MiuixIcons.Glass.More,

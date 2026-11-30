@@ -24,7 +24,7 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 应用从 Maven Central 使用 [compose-miuix-ui/miuix v0.9.5-rc02](https://github.com/compose-miuix-ui/miuix/releases/tag/v0.9.5-rc02)（`e636bd6`）发布的 UI、偏好设置、图标、导航、模糊和玻璃组件。Gradle 版本统一固定在 `gradle/libs.versions.toml`。完整 Apache-2.0 许可随应用收录于 [Miuix-Apache-2.0.txt](../app/src/main/assets/licenses/Miuix-Apache-2.0.txt)。
 
-应用侧保留带标题内容和自定义 inset 的紧凑顶栏、搜索选区及访问 ID 焦点保护、可滚动的 OS4 标签轨道和底栏回退颜色。启用的搜索清除动作使用 `SearchClearButton`，禁用时使用支持禁用语义的 `IconButton`。菜单使用支持关闭完成回调的原生窗口弹层，菜单行通过 `MiuixIndication` 提供按压反馈。
+应用侧保留带标题内容和自定义 inset 的紧凑顶栏、搜索选区及访问 ID 焦点保护、可滚动的 OS4 标签轨道和底栏回退颜色。启用的搜索清除动作使用 `SearchClearButton`，禁用时使用支持禁用语义的 `IconButton`。单选设置使用原生 `GlassDropdownPreference`；Glass 菜单在根 Scaffold 上使用原生弹层、材质、图标变形与级联菜单，独立 Dialog 中的菜单保留窗口宿主。菜单行通过 `MiuixIndication` 提供按压反馈。
 
 应用动作与设置图标统一使用该固定版本的 `MiuixIcons.Glass`，搜索清除按钮沿用组件原生的 `Basic.SearchCleanup`。更多菜单使用 `More` 三点；点赞、收藏、合集、私信和阅读分栏分别使用拇指、书签、文件夹、信封和分栏图标，同一操作跨页面保持一致。评论数、回复操作及评论筛选统一使用 `Reply` 线框气泡，私信使用 `Email` 信封，与评论区分。AI 摘要使用 `AiWriting`，官方 AI 助手使用 `Ai`；品牌、头像和内容表情沿用各自资源。
 
@@ -37,6 +37,8 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 ## BoxProxy 界面适配
 
 分段标签轨道的尺寸、选中项居中与玻璃材质组合、顶栏渐进模糊和紧凑顶栏按钮的外层阴影参考并改编自 [BoxProxy 的固定提交 `bf0b1d5`](https://github.com/boxproxy/com.boxproxy.box/tree/bf0b1d502b52d5f6065cb1e37db94a081f810b4c)，对应上游 `MiuixSegmentedTabRow.kt`、`MiuixGlassTopBarBackground.kt`、`MiuixTopBar.kt` 和 `MiuixBlur.kt`。这些适配遵循 GPL-3.0；上游完整许可证随应用收录于 [BoxProxy-GPL-3.0.txt](../app/src/main/assets/licenses/BoxProxy-GPL-3.0.txt)。Miuix 的版本与许可见上一节。
+
+Glass 单选设置的原生入口、根页面采样与菜单锚点和退出挂载参考并改编自 BoxProxy 固定提交 `52b93e68896d42c7a880e8bdbd30bae80fd12388`，对应上游 `MiuixGlassDropdowns.kt`、`MiuixGlassHost.kt`、`MiuixMenuBox.kt` 与 `MiuixPopupHost.kt`。宿主管理部分沿用 GPL-3.0，原生组件、材质及转场由本项目固定版本的 Miuix 提供；应用另行保留独立窗口菜单、WebView 背景录制边界和原有长按操作。
 
 ## 本版本更新渠道
 
