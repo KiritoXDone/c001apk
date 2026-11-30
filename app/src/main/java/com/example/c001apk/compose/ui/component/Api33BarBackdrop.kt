@@ -25,10 +25,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun rememberApi33BarBackdrop(): BarBackdrop {
     val surface = MiuixTheme.colorScheme.surface
-    val layer = rememberLayerBackdrop {
-        drawRect(surface)
-        drawContent()
-    }
+    val layer = rememberLayerBackdrop(onDrawUnderlay = { drawRect(surface) })
     return remember(layer) { Api33BarBackdrop(layer) }
 }
 

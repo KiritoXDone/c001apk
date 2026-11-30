@@ -275,11 +275,12 @@ fun MiuixBottomSheet(
         onDismissRequest = dismiss,
         onDismissFinished = { currentOnDismiss() },
         backdrop = null,
+        progressiveBlur = false,
         stroke = null,
         containerColor = MiuixTheme.colorScheme.surface.copy(alpha = 1f),
         dragHandleColor = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.2f),
         insideMargin = DpSize(0.dp, 0.dp),
-    ) {
+    ) { innerPadding ->
         BlockParentNavigationGestures()
         // 关闭预测返回时保持弹层静止，仅在系统返回完成时收起。
         NavigationBackHandler(
@@ -289,11 +290,13 @@ fun MiuixBottomSheet(
         )
         CompositionLocalProvider(LocalDensity provides contentDensity) {
             Box(
-                Modifier.windowInsetsPadding(
-                    WindowInsets.systemBars
-                        .union(WindowInsets.displayCutout)
-                        .only(WindowInsetsSides.Bottom),
-                ),
+                Modifier
+                    .padding(innerPadding)
+                    .windowInsetsPadding(
+                        WindowInsets.systemBars
+                            .union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Bottom),
+                    ),
             ) {
                 content()
             }

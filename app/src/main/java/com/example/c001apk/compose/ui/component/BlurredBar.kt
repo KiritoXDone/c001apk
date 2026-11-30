@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 val LocalBarColor = staticCompositionLocalOf { Color.Transparent }
@@ -28,7 +29,7 @@ internal interface BarBackdrop {
 
 @Composable
 internal fun rememberBarBackdrop(enabled: Boolean): BarBackdrop? =
-    if (enabled && Build.VERSION.SDK_INT >= 33) rememberApi33BarBackdrop() else null
+    if (enabled && Build.VERSION.SDK_INT >= 33 && isRuntimeShaderSupported()) rememberApi33BarBackdrop() else null
 
 @Composable
 internal fun Modifier.barBlur(backdrop: BarBackdrop, shape: Shape = RectangleShape): Modifier =
