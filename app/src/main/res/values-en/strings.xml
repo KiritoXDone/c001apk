@@ -95,6 +95,7 @@
     <string name="settings_bar_classic">Classic</string>
     <string name="settings_bar_classic_contour">Classic contour</string>
     <string name="settings_bar_floating">Floating</string>
+    <string name="settings_bar_liquid_glass">Liquid glass</string>
     <string name="theme_type_default">Default</string>
     <string name="theme_type_red">Red</string>
     <string name="theme_type_pink">Pink</string>

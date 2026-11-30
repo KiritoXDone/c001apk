@@ -43,7 +43,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.Email
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleClip
@@ -188,7 +188,7 @@ fun UserProfileHeader(
                         colors = if (followed) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColorsPrimary(),
                     ) {
                         if (!followed) {
-                            Icon(MiuixIcons.Add, null, Modifier.size(18.dp))
+                            Icon(MiuixIcons.Glass.Add, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                         }
                         Text(

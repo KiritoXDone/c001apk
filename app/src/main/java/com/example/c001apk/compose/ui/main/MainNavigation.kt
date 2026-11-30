@@ -37,7 +37,7 @@ import com.example.c001apk.compose.util.getReportUrl
 fun MainNavigation(
     navigator: AppNavigator,
     badge: Int,
-    resetBadge: () -> Unit,
+    onBadgeChanged: (Int) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
 ) {
     val context = LocalContext.current
@@ -58,7 +58,6 @@ fun MainNavigation(
             detailExiting = false
         }
         mainPageState.select(index, detailNavigator)
-        if (index == 2 && badge != 0) resetBadge()
     }
 
     LaunchedEffect(accountRevision) {
@@ -151,6 +150,7 @@ fun MainNavigation(
                     mainPageState = mainPageState,
                     onMainPageSelected = onMainPageSelected,
                     badge = badge,
+                    onBadgeChanged = onBadgeChanged,
                     widthSizeClass = widthSizeClass,
                     onViewFeed = { id, isViewReply -> onViewFeed(id, isViewReply) },
                     onOpenLink = ::onOpenLink,

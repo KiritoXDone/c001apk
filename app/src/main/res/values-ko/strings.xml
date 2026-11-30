@@ -169,6 +169,7 @@
     <string name="settings_bar_classic">클래식</string>
     <string name="settings_bar_classic_contour">클래식 윤곽</string>
     <string name="settings_bar_floating">플로팅</string>
+    <string name="settings_bar_liquid_glass">리퀴드 글래스</string>
     <string name="action_close">닫기</string>
     <string name="action_save">저장</string>
     <string name="settings_about_project_home">프로젝트 홈</string>

@@ -28,6 +28,7 @@ internal fun MainScreen(
     pageState: MainPageState,
     onSelect: (Int) -> Unit,
     badge: Int,
+    onBadgeChanged: (Int) -> Unit,
     onSettingsClick: () -> Unit,
     onAccountsClick: () -> Unit,
     onViewUser: (String) -> Unit,
@@ -117,6 +118,7 @@ internal fun MainScreen(
 
                         2 ->
                             MessageScreen(
+                                onBadgeChanged = onBadgeChanged,
                                 onSettingsClick = onSettingsClick,
                                 onAccountsClick = onAccountsClick,
                                 bottomPadding = mainPadding.calculateBottomPadding(),

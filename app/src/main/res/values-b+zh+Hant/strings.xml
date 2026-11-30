@@ -169,6 +169,7 @@
     <string name="settings_bar_classic">經典</string>
     <string name="settings_bar_classic_contour">經典輪廓</string>
     <string name="settings_bar_floating">懸浮</string>
+    <string name="settings_bar_liquid_glass">液態玻璃</string>
     <string name="action_close">關閉</string>
     <string name="action_save">儲存</string>
     <string name="settings_about_project_home">專案主頁</string>

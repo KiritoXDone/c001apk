@@ -45,8 +45,8 @@ import top.yukonga.miuix.kmp.basic.SearchClearButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Search
 import top.yukonga.miuix.kmp.icon.basic.SearchCleanup
+import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -169,7 +169,7 @@ fun MiuixSearchTextField(
 @Composable
 private fun SearchFieldIcon() {
     Icon(
-        imageVector = MiuixIcons.Basic.Search,
+        imageVector = MiuixIcons.Glass.Search,
         contentDescription = null,
         modifier = Modifier.padding(start = 16.dp, end = 8.dp).size(28.dp)
             .testTag("miuix_search_icon"),

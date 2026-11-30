@@ -49,6 +49,7 @@ import com.example.c001apk.compose.util.openInBrowser
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.IconText
+import com.example.c001apk.compose.ui.component.OutlineLike
 import com.example.c001apk.compose.ui.component.LinkText
 import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuItem
 import com.example.c001apk.compose.ui.component.MiuixMoreMenu
@@ -66,9 +67,8 @@ import com.example.c001apk.compose.util.getShareText
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Link
-import top.yukonga.miuix.kmp.icon.glass.FavoriteFill
-import top.yukonga.miuix.kmp.icon.glass.FavoriteOutline
+import top.yukonga.miuix.kmp.icon.glass.LikeSelected
+import top.yukonga.miuix.kmp.icon.glass.Link
 import top.yukonga.miuix.kmp.icon.glass.MyDevice
 import top.yukonga.miuix.kmp.icon.glass.Reply
 import top.yukonga.miuix.kmp.squircle.squircleClip
@@ -250,13 +250,15 @@ fun FeedBottomInfo(
         IconText(
             imageVector = MiuixIcons.Glass.Reply,
             title = replyNum,
+            contentDescription = stringResource(R.string.action_view_replies),
             onClick = onViewFeed,
         )
 
         IconText(
             modifier = Modifier.padding(start = 10.dp),
-            imageVector = if (like == 1) MiuixIcons.Glass.FavoriteFill else MiuixIcons.Glass.FavoriteOutline,
+            imageVector = if (like == 1) MiuixIcons.Glass.LikeSelected else MiuixIcons.Glass.OutlineLike,
             title = likeNum,
+            contentDescription = stringResource(if (like == 1) R.string.action_unlike else R.string.action_like),
             onClick = onLike,
             isLike = like == 1,
         )
@@ -486,7 +488,7 @@ fun FeedMessage(
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
-                        imageVector = MiuixIcons.Link,
+                        imageVector = MiuixIcons.Glass.Link,
                         contentDescription = null,
                         colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onPrimary),
                     )

@@ -3,6 +3,8 @@ package com.example.c001apk.compose.ui.blacklist
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -11,7 +13,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.R
 import androidx.compose.ui.text.style.TextAlign
-import androidx.core.text.isDigitsOnly
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.logic.model.StringEntity
@@ -42,7 +43,7 @@ fun BlackListScreen(
     val blackList = entries.orEmpty()
     val context = LocalContext.current
     val resources = LocalResources.current
-    var query by rememberSaveable(type) { mutableStateOf("") }
+    val queryState = rememberSaveable(type, saver = TextFieldState.Saver) { TextFieldState() }
     var menu by remember(type) { mutableStateOf(false) }
     var showClearDialog by remember(type) { mutableStateOf(false) }
 
@@ -127,13 +128,12 @@ fun BlackListScreen(
         },
     ) { padding ->
         BlackListContent(
-            type = listType, entries = entries, query = query, padding = padding,
-            onQueryChange = { if (listType != BlackListType.USER || it.isDigitsOnly()) query = it },
+            type = listType, entries = entries, queryState = queryState, padding = padding,
             onAdd = {
-                val value = query.trim()
+                val value = queryState.text.toString().trim()
                 if (value.isNotEmpty()) {
                     viewModel.save(value)
-                    query = ""
+                    queryState.clearText()
                 }
             },
             onOpen = { if (listType == BlackListType.USER) onViewUser(it) else onViewTopic(it) },

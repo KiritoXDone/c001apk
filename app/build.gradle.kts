@@ -83,15 +83,19 @@ android {
     buildTypes {
         debug {
             resValue("string", "app_name", "c001apk")
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
-        all {
-            signingConfig = config ?: signingConfigs["debug"]
+        release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+        }
+        all {
+            signingConfig = config ?: signingConfigs["debug"]
         }
     }
 

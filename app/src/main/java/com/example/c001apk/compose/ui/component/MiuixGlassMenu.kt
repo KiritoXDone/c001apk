@@ -14,6 +14,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -30,17 +31,102 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import com.example.c001apk.compose.logic.model.TopBarStyle
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.glass.GlassPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.WindowNavigationEventScope
 
 internal val LocalGlassMenuExpanded = staticCompositionLocalOf<Boolean?> { null }
 
 @Composable
+internal fun shouldUseGlassMenu(): Boolean =
+    !LocalToolbarMenu.current || LocalUserPreferences.current.topBarStyle == TopBarStyle.OS4
+
+@Composable
 internal fun MiuixGlassMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    onDismissFinished: (() -> Unit)?,
+    modifier: Modifier,
+    alignment: PopupPositionProvider.Align,
+    enableWindowDim: Boolean,
+    content: @Composable () -> Unit,
+) {
+    // 独立 Dialog 的菜单沿用窗口宿主，避免被父窗口盖住。
+    if (LocalPopupRootView.current != LocalView.current.rootView) {
+        MiuixWindowGlassMenu(
+            expanded, onDismissRequest, onDismissFinished, modifier, alignment, enableWindowDim, content,
+        )
+        return
+    }
+    var anchorBounds by remember { mutableStateOf(Rect.Zero) }
+    var retainedAnchorBounds by remember { mutableStateOf(Rect.Zero) }
+    Spacer(
+        Modifier.onGloballyPositioned { coordinates ->
+            val anchor = coordinates.parentLayoutCoordinates ?: coordinates
+            anchorBounds = anchor.boundsInWindow()
+        },
+    )
+    var retainedContent by remember { mutableStateOf(content) }
+    SideEffect {
+        if (expanded) {
+            retainedContent = content
+            retainedAnchorBounds = anchorBounds
+        }
+    }
+    val displayedContent = if (expanded) content else retainedContent
+    val backdrop = LocalPopupBackdrop.current?.rawBackdrop
+    val visuals = GlassPopupDefaults.visuals(
+        material = if (backdrop != null) GlassPopupDefaults.material() else null,
+    )
+    val anchor = LocalMiuixMenuAnchor.current
+    val currentExpanded by rememberUpdatedState(expanded)
+    val currentOnDismiss by rememberUpdatedState(onDismissRequest)
+    val horizontalAlignment = when (alignment) {
+        PopupPositionProvider.Align.Start,
+        PopupPositionProvider.Align.TopStart,
+        PopupPositionProvider.Align.BottomStart -> Alignment.Start
+        PopupPositionProvider.Align.End,
+        PopupPositionProvider.Align.TopEnd,
+        PopupPositionProvider.Align.BottomEnd -> Alignment.End
+    }
+    MiuixPopupOverlay(expanded, onDismissFinished) { visible, reportContent ->
+        val menuContent: @Composable () -> Unit = {
+            reportContent()
+            CompositionLocalProvider(LocalGlassMenuExpanded provides currentExpanded) { displayedContent() }
+        }
+        if (anchor != null) {
+            GlassTransformPopup(
+                show = visible,
+                onDismissRequest = { if (currentExpanded) currentOnDismiss() },
+                anchor = anchor.anchor,
+                anchorContent = { anchor.content() },
+                backdrop = backdrop,
+                modifier = modifier,
+                visuals = visuals,
+                horizontalAlignment = horizontalAlignment,
+            ) { menuContent() }
+        } else {
+            GlassPopup(
+                show = visible,
+                onDismissRequest = { if (currentExpanded) currentOnDismiss() },
+                anchorBounds = retainedAnchorBounds,
+                backdrop = backdrop,
+                modifier = modifier,
+                visuals = visuals,
+                horizontalAlignment = horizontalAlignment,
+            ) { menuContent() }
+        }
+    }
+}
+
+@Composable
+private fun MiuixWindowGlassMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     onDismissFinished: (() -> Unit)?,

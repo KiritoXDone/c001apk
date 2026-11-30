@@ -47,6 +47,7 @@ import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.FooterCard
 import com.example.c001apk.compose.ui.component.ItemCard
 import com.example.c001apk.compose.ui.component.MiuixHeader
+import com.example.c001apk.compose.ui.component.MiuixMenuBox
 import com.example.c001apk.compose.ui.component.MiuixDialogButton as TextButton
 import com.example.c001apk.compose.ui.component.MiuixAlertDialog as AlertDialog
 import com.example.c001apk.compose.ui.component.MiuixMenu as DropdownMenu
@@ -70,15 +71,15 @@ import top.yukonga.miuix.kmp.basic.RefreshState
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Search
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Blocklist
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
-import top.yukonga.miuix.kmp.icon.extended.Hide
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Report
-import top.yukonga.miuix.kmp.icon.extended.Share
+import top.yukonga.miuix.kmp.icon.glass.Blocklist
+import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
+import top.yukonga.miuix.kmp.icon.glass.Copy
+import top.yukonga.miuix.kmp.icon.glass.Hide
+import top.yukonga.miuix.kmp.icon.glass.Info
+import top.yukonga.miuix.kmp.icon.glass.More
+import top.yukonga.miuix.kmp.icon.glass.Report
+import top.yukonga.miuix.kmp.icon.glass.Search
+import top.yukonga.miuix.kmp.icon.glass.Share
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 
@@ -164,7 +165,7 @@ fun UserScreen(
                         modifier = Modifier.testTag("user_back"),
                         backgroundColor = buttonBackground,
                     ) {
-                        Icon(MiuixIcons.Back, stringResource(R.string.action_back), Modifier.size(24.dp), tint = foreground)
+                        Icon(MiuixIcons.Glass.ChevronBackward, stringResource(R.string.action_back), Modifier.size(24.dp), tint = foreground)
                     }
                 },
                 title = {
@@ -187,16 +188,16 @@ fun UserScreen(
                                 modifier = Modifier.testTag("user_search"),
                                 backgroundColor = buttonBackground,
                             ) {
-                                Icon(MiuixIcons.Basic.Search, stringResource(R.string.search_user_feeds), Modifier.size(24.dp), tint = foreground)
+                                Icon(MiuixIcons.Glass.Search, stringResource(R.string.search_user_feeds), Modifier.size(24.dp), tint = foreground)
                             }
-                            Box {
+                            MiuixMenuBox {
                                 IconButton(
                                     onClick = { dropdownMenuExpanded = true; menuHeldDown = true },
                                     holdDownState = menuHeldDown,
                                     modifier = Modifier.testTag("user_more"),
                                     backgroundColor = buttonBackground,
                                 ) {
-                                    Icon(MiuixIcons.ExpandMore, stringResource(R.string.update_more), Modifier.size(24.dp), tint = foreground)
+                                    Icon(MiuixIcons.Glass.More, stringResource(R.string.update_more), Modifier.size(24.dp), tint = foreground)
                                 }
                                 DropdownMenu(
                                     expanded = dropdownMenuExpanded,
@@ -209,7 +210,7 @@ fun UserScreen(
                                             text = { Text(stringResource(menu)) },
                                             leadingIcon = {
                                                 Icon(
-                                                    listOf(MiuixIcons.Copy, MiuixIcons.Share, MiuixIcons.Info)[index],
+                                                    listOf(MiuixIcons.Glass.Copy, MiuixIcons.Glass.Share, MiuixIcons.Glass.Info)[index],
                                                     null,
                                                     Modifier.size(26.dp),
                                                 )
@@ -243,7 +244,7 @@ fun UserScreen(
                                         val label = if (isLocallyFollowed) R.string.user_quietly_followed else R.string.user_quiet_follow
                                         DropdownMenuItem(
                                             modifier = Modifier.testTag("user_quiet_follow"),
-                                            leadingIcon = { Icon(MiuixIcons.Hide, null, Modifier.size(26.dp)) },
+                                            leadingIcon = { Icon(MiuixIcons.Glass.Hide, null, Modifier.size(26.dp)) },
                                             text = { Text(stringResource(label)) },
                                             onClick = {
                                                 dropdownMenuExpanded = false
@@ -252,7 +253,7 @@ fun UserScreen(
                                         )
                                     }
                                     DropdownMenuItem(
-                                        leadingIcon = { Icon(MiuixIcons.Blocklist, null, Modifier.size(26.dp)) },
+                                        leadingIcon = { Icon(MiuixIcons.Glass.Blocklist, null, Modifier.size(26.dp)) },
                                         text = {
                                             Text(
                                                 if (viewModel.isBlocked) {
@@ -269,7 +270,7 @@ fun UserScreen(
                                     )
                                     if (isLogin) {
                                         DropdownMenuItem(
-                                            leadingIcon = { Icon(MiuixIcons.Report, null, Modifier.size(26.dp)) },
+                                            leadingIcon = { Icon(MiuixIcons.Glass.Report, null, Modifier.size(26.dp)) },
                                             text = {
                                                 Text(stringResource(id = R.string.menu_report))
                                             },

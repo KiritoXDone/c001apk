@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -68,8 +69,9 @@ fun MiuixHeader(
             Row(
                 modifier = Modifier.padding(end = TopAppBarDefaults.ActionIconPadding),
                 verticalAlignment = Alignment.CenterVertically,
-                content = actions,
-            )
+            ) {
+                CompositionLocalProvider(LocalToolbarMenu provides true) { actions() }
+            }
             Box(
                 modifier = Modifier.clipToBounds().padding(horizontal = TopAppBarDefaults.TitlePadding),
                 contentAlignment = if (centerTitle) Alignment.Center else Alignment.CenterStart,

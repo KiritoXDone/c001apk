@@ -5,6 +5,8 @@ import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
@@ -24,6 +26,7 @@ fun IconText(
     textSize: Float = 14f,
     onClick: (() -> Unit)? = null,
     isLike: Boolean = false,
+    contentDescription: String? = null,
 ) {
 
     val hapticClick = rememberHapticClick {
@@ -73,7 +76,8 @@ fun IconText(
                         modifier.noRippleClickable {
                             hapticClick()
                         }
-                tmp
+                if (contentDescription == null) tmp
+                else tmp.semantics { this.contentDescription = "$contentDescription $title".trimEnd() }
             },
     )
 }

@@ -272,7 +272,7 @@ class SmoothInputLayout : LinearLayout {
     fun showEmojiPanel(focus: Boolean) {
         if (isKeyBoardOpen) {
             isShowEmojiPanel = true
-            imm.hideSoftInputFromWindow(windowToken, InputMethodManager.HIDE_NOT_ALWAYS)
+            imm.hideSoftInputFromWindow(windowToken, 0)
         } else {
             if (mEmojiPanel != null && mEmojiPanel?.visibility == GONE) {
                 updateLayout()
@@ -315,7 +315,7 @@ class SmoothInputLayout : LinearLayout {
      * @param clearFocus 是否清除输入框焦点
      */
     fun closeKeyboard(clearFocus: Boolean) {
-        imm.hideSoftInputFromWindow(windowToken, InputMethodManager.HIDE_NOT_ALWAYS)
+        imm.hideSoftInputFromWindow(windowToken, 0)
         if (clearFocus && mInputView != null) {
             isFocusable = true
             setFocusableInTouchMode(true)
@@ -331,7 +331,7 @@ class SmoothInputLayout : LinearLayout {
             keepEmojiPanelWhileKeyboardOpen = isEmojiPanelOpen
             it.requestFocus()
             it.requestFocusFromTouch()
-            imm.showSoftInput(it, InputMethodManager.SHOW_IMPLICIT)
+            imm.showSoftInput(it, 0)
         }
     }
 

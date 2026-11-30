@@ -32,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.R
@@ -58,10 +57,10 @@ import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Search
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.Update
+import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
+import top.yukonga.miuix.kmp.icon.glass.Edit
+import top.yukonga.miuix.kmp.icon.glass.Search
+import top.yukonga.miuix.kmp.icon.glass.Update
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -121,7 +120,7 @@ fun HomeTabEditorScreen(
                 title = stringResource(R.string.settings_home_tabs),
                 navigationIcon = {
                     MiuixToolbarIconButton(onClick = { if (!saving) onBackClick() }, enabled = !saving) {
-                        Icon(MiuixIcons.Back, contentDescription = stringResource(R.string.action_back))
+                        Icon(MiuixIcons.Glass.ChevronBackward, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -294,16 +293,16 @@ fun HomeScreen(
                                                 R.anim.anim_bottom_sheet_slide_up,
                                                 R.anim.anim_bottom_sheet_slide_down,
                                             ).toBundle()
-                                        ContextCompat.startActivity(context, intent, animationBundle)
+                                        context.startActivity(intent, animationBundle)
                                     },
                                 ) {
-                                    Icon(MiuixIcons.Edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
+                                    Icon(MiuixIcons.Glass.Edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
                                 }
                             }
                             if (currentTabType == TabType.APP) {
                                 updateAction?.let { onUpdate ->
                                     MiuixToolbarIconButton(onClick = onUpdate) {
-                                        Icon(MiuixIcons.Update, contentDescription = stringResource(R.string.settings_check_app_updates), modifier = Modifier.size(24.dp))
+                                        Icon(MiuixIcons.Glass.Update, contentDescription = stringResource(R.string.settings_check_app_updates), modifier = Modifier.size(24.dp))
                                     }
                                 }
                             }
@@ -384,7 +383,7 @@ private fun HomeTopBar(
 ) {
     TopAppBar(title = stringResource(R.string.home), actions = {
         MiuixToolbarIconButton(onClick = onSearch) {
-            Icon(MiuixIcons.Basic.Search, contentDescription = stringResource(R.string.search_hint), modifier = Modifier.size(24.dp))
+            Icon(MiuixIcons.Glass.Search, contentDescription = stringResource(R.string.search_hint), modifier = Modifier.size(24.dp))
         }
         actions()
     })

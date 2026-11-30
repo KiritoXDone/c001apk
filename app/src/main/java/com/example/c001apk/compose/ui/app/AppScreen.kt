@@ -34,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
@@ -43,6 +42,7 @@ import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.rememberCollapsingHeaderScrollConnection
 import com.example.c001apk.compose.ui.component.LocalTopBarScroll
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
+import com.example.c001apk.compose.ui.component.MiuixMenuBox
 import com.example.c001apk.compose.ui.component.MiuixHeader as TopAppBar
 import com.example.c001apk.compose.ui.component.MiuixMenu as DropdownMenu
 import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuItem
@@ -67,9 +67,9 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Search
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
+import top.yukonga.miuix.kmp.icon.glass.Edit
+import top.yukonga.miuix.kmp.icon.glass.More
+import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
@@ -153,7 +153,7 @@ fun AppScreen(
                                         onSearch(viewModel.title, "apk", viewModel.id)
                                     },
                                 ) {
-                                    Icon(MiuixIcons.Basic.Search, contentDescription = stringResource(R.string.search_app_feeds), modifier = Modifier.size(24.dp))
+                                    Icon(MiuixIcons.Glass.Search, contentDescription = stringResource(R.string.search_app_feeds), modifier = Modifier.size(24.dp))
                                 }
                                 if (isLogin) {
                                     MiuixToolbarIconButton(
@@ -171,13 +171,13 @@ fun AppScreen(
                                                     R.anim.anim_bottom_sheet_slide_up,
                                                     R.anim.anim_bottom_sheet_slide_down,
                                                 ).toBundle()
-                                            ContextCompat.startActivity(context, intent, animationBundle)
+                                            context.startActivity(intent, animationBundle)
                                         },
                                     ) {
-                                        Icon(MiuixIcons.Edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
+                                        Icon(MiuixIcons.Glass.Edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
                                     }
                                 }
-                                Box {
+                                MiuixMenuBox {
                                     MiuixToolbarIconButton(
                                         onClick = {
                                             menuHeld = true
@@ -185,7 +185,7 @@ fun AppScreen(
                                         },
                                         holdDownState = menuHeld,
                                     ) {
-                                        Icon(MiuixIcons.ExpandMore, contentDescription = stringResource(R.string.update_more), modifier = Modifier.size(24.dp))
+                                        Icon(MiuixIcons.Glass.More, contentDescription = stringResource(R.string.update_more), modifier = Modifier.size(24.dp))
                                     }
                                     DropdownMenu(
                                         expanded = dropdownMenuExpanded,

@@ -13,7 +13,8 @@ enum class TopBarStyle(val storedId: String) {
 enum class BottomBarStyle(val storedId: String) {
     Classic("classic"),
     Floating("floating"),
-    OS4("os4");
+    OS4("os4"),
+    LiquidGlass("liquid_glass");
 
     companion object {
         fun fromStoredId(id: String): BottomBarStyle? = entries.firstOrNull { it.storedId == id }

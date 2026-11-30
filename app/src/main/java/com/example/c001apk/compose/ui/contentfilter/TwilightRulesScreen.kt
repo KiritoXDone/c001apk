@@ -12,14 +12,13 @@ import com.example.c001apk.compose.R
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.logic.filter.ContentFilterPreferences
+import com.example.c001apk.compose.logic.filter.FilterKind
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.MiuixTopBar
 import com.example.c001apk.compose.ui.component.settings.SwitchListItem
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Blocklist
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -48,7 +47,8 @@ fun TwilightRulesScreen(onBack: () -> Unit) {
                 val distance = if (rule.kind == "text") stringResource(R.string.filter_distance, rule.maxDistance) else null
                 val exceptions = if (rule.exceptions.isNotEmpty()) stringResource(R.string.filter_exception_terms, rule.exceptions.joinToString(", ")) else null
                 val summary = listOfNotNull("$level · $scopes", matching, distance, exceptions).joinToString("\n")
-                SwitchListItem(rule.key !in prefs.disabledTwilightRules, MiuixIcons.Blocklist, rule.reason, summary, enabled = !model.saving) { enabled ->
+                val kind = FilterKind.valueOf(rule.kind.uppercase(java.util.Locale.ROOT))
+                SwitchListItem(rule.key !in prefs.disabledTwilightRules, kind.icon, rule.reason, summary, enabled = !model.saving) { enabled ->
                     model.update { it.copy(disabledTwilightRules = if (enabled) it.disabledTwilightRules - rule.key else it.disabledTwilightRules + rule.key) }
                 }
             }

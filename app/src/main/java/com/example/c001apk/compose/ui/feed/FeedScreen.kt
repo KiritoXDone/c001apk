@@ -64,6 +64,7 @@ import com.example.c001apk.compose.ui.component.pullToRefreshTexts
 import com.example.c001apk.compose.ui.component.MiuixAlertDialog
 import com.example.c001apk.compose.ui.component.MiuixDialogButton
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
+import com.example.c001apk.compose.ui.component.MiuixMenuBox
 import com.example.c001apk.compose.ui.component.MiuixMenu as DropdownMenu
 import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuItem
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
@@ -89,7 +90,7 @@ import kotlin.math.ceil
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
+import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.icon.glass.Reply
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -386,7 +387,7 @@ fun FeedScreen(
                                 val exportModel = hiltViewModel<FeedExportViewModel>(key = "export-${feed.id}")
                                 var chooseExport by remember(feed.id) { mutableStateOf(false) }
                                 FeedExportDialogs(feed, articleList, exportModel, chooseExport) { chooseExport = it }
-                                Box(Modifier.wrapContentSize(Alignment.TopEnd)) {
+                                MiuixMenuBox(Modifier.wrapContentSize(Alignment.TopEnd)) {
                                     MiuixToolbarIconButton(
                                         onClick = {
                                             menuHeld = true
@@ -394,7 +395,7 @@ fun FeedScreen(
                                         },
                                         holdDownState = menuHeld,
                                     ) {
-                                        Icon(MiuixIcons.ExpandMore, contentDescription = stringResource(R.string.update_more), modifier = Modifier.size(24.dp))
+                                        Icon(MiuixIcons.Glass.More, contentDescription = stringResource(R.string.update_more), modifier = Modifier.size(24.dp))
                                     }
                                     DropdownMenu(
                                         expanded = dropdownMenuExpanded,

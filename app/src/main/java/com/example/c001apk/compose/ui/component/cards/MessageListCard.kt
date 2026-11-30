@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -27,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.R
 import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -62,7 +62,15 @@ fun MessageListCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(ProfileLayoutDefaults.MessageContentSpacing),
         ) {
-            Box {
+            BadgedBox(
+                badge = {
+                    if (count > 0) {
+                        Badge {
+                            Text(if (count > 99) "99+" else count.toString())
+                        }
+                    }
+                },
+            ) {
                 Box(
                     modifier = Modifier.size(ProfileLayoutDefaults.MessageCircleSize)
                         .clip(CircleShape)
@@ -70,11 +78,6 @@ fun MessageListCard(
                         .indication(interactionSource, LocalIndication.current),
                     contentAlignment = Alignment.Center,
                 ) { icon() }
-                if (count > 0) {
-                    Badge(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp)) {
-                        Text(if (count > 99) "99+" else count.toString())
-                    }
-                }
             }
             Text(
                 title,

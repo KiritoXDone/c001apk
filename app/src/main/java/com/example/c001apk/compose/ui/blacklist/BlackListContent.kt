@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +18,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.text.isDigitsOnly
 import com.example.c001apk.compose.logic.model.StringEntity
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.GroupedListItem
@@ -24,8 +27,8 @@ import com.example.c001apk.compose.ui.component.cards.LoadingCard
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Remove
 import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
+import top.yukonga.miuix.kmp.icon.glass.Remove
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -33,9 +36,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun BlackListContent(
     type: BlackListType,
     entries: List<StringEntity>?,
-    query: String,
+    queryState: TextFieldState,
     padding: PaddingValues,
-    onQueryChange: (String) -> Unit,
     onAdd: () -> Unit,
     onOpen: (String) -> Unit,
     onRemove: (String) -> Unit,
@@ -56,21 +58,23 @@ internal fun BlackListContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextField(
-                        value = query,
-                        onValueChange = onQueryChange,
+                        state = queryState,
+                        inputTransformation = if (users) InputTransformation {
+                            if (!asCharSequence().isDigitsOnly()) revertAllChanges()
+                        } else null,
                         modifier = Modifier.weight(1f),
                         label = stringResource(if (users) R.string.blocklist_user_hint else R.string.blocklist_topic_hint),
                         useLabelAsPlaceholder = true,
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         insideMargin = DpSize(12.dp, 12.dp),
                         textStyle = MiuixTheme.textStyles.body1,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = if (users) KeyboardType.Number else KeyboardType.Text,
                             imeAction = ImeAction.Done,
                         ),
-                        keyboardActions = KeyboardActions(onDone = { onAdd() }),
+                        onKeyboardAction = { onAdd() },
                     )
-                    Button(onClick = onAdd, enabled = query.isNotBlank(),
+                    Button(onClick = onAdd, enabled = queryState.text.isNotBlank(),
                         colors = ButtonDefaults.buttonColorsPrimary(),
                         minWidth = 64.dp, minHeight = 48.dp,
                         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
@@ -109,7 +113,7 @@ internal fun BlackListContent(
                         },
                         endActions = {
                             IconButton(onClick = { onRemove(entry.data) }) {
-                                Icon(MiuixIcons.Remove, stringResource(if (users) R.string.blocklist_remove_user else R.string.blocklist_remove_topic, entry.data),
+                                Icon(MiuixIcons.Glass.Remove, stringResource(if (users) R.string.blocklist_remove_user else R.string.blocklist_remove_topic, entry.data),
                                     Modifier.size(22.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                             }
                         },

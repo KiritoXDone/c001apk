@@ -35,7 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
@@ -43,6 +42,7 @@ import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.ContentShareMenuItems
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
+import com.example.c001apk.compose.ui.component.MiuixMenuBox
 import com.example.c001apk.compose.ui.component.MiuixHeader as TopAppBar
 import com.example.c001apk.compose.ui.component.MiuixMenu as DropdownMenu
 import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuItem
@@ -60,9 +60,9 @@ import me.onebone.toolbar.rememberCollapsingToolbarScaffoldState
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Search
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
+import top.yukonga.miuix.kmp.icon.glass.Edit
+import top.yukonga.miuix.kmp.icon.glass.More
+import top.yukonga.miuix.kmp.icon.glass.Search
 
 private const val TOP_BAR_TITLE_REVEAL_PROGRESS = 0.25f
 
@@ -158,7 +158,7 @@ fun TopicScreen(
                                 },
                             ) {
                                 Icon(
-                                    MiuixIcons.Basic.Search,
+                                    MiuixIcons.Glass.Search,
                                     contentDescription =
                                         stringResource(if (viewModel.entityType == "topic") R.string.search_topic_feeds else R.string.search_product_feeds),
                                     modifier = Modifier.size(24.dp),
@@ -182,13 +182,13 @@ fun TopicScreen(
                                                 R.anim.anim_bottom_sheet_slide_up,
                                                 R.anim.anim_bottom_sheet_slide_down,
                                             ).toBundle()
-                                        ContextCompat.startActivity(context, intent, animationBundle)
+                                        context.startActivity(intent, animationBundle)
                                     },
                                 ) {
-                                    Icon(MiuixIcons.Edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
+                                    Icon(MiuixIcons.Glass.Edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
                                 }
                             }
-                            Box {
+                            MiuixMenuBox {
                                 MiuixToolbarIconButton(
                                     onClick = {
                                         menuHeld = true
@@ -196,7 +196,7 @@ fun TopicScreen(
                                     },
                                     holdDownState = menuHeld,
                                 ) {
-                                    Icon(MiuixIcons.ExpandMore, contentDescription = stringResource(R.string.update_more), modifier = Modifier.size(24.dp))
+                                    Icon(MiuixIcons.Glass.More, contentDescription = stringResource(R.string.update_more), modifier = Modifier.size(24.dp))
                                 }
                                 DropdownMenu(
                                     expanded = dropdownMenuExpanded,

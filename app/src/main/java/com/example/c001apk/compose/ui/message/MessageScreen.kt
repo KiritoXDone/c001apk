@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.component.pullToRefreshTexts
@@ -35,6 +36,7 @@ fun MessageScreen(
     onLogin: () -> Unit,
     onSettingsClick: () -> Unit,
     onAccountsClick: () -> Unit,
+    onBadgeChanged: (Int) -> Unit,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     onOpenLink: (String, String?) -> Unit,
@@ -63,6 +65,9 @@ fun MessageScreen(
         }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         if (prefs.isLogin) viewModel.refreshSilently()
+    }
+    LaunchedEffect(viewModel.badgeCounts, viewModel.unreadCount) {
+        viewModel.unreadCount?.let { onBadgeChanged(it) }
     }
 
     Scaffold(
@@ -167,7 +172,7 @@ fun MessageScreen(
                                 onViewNotice = { type ->
                                     if (!prefs.isLogin) onLogin()
                                     else {
-                                        viewModel.clearBadge(type)
+                                        onBadgeChanged(viewModel.clearBadge(type))
                                         onViewNotice(type.name)
                                     }
                                 },

@@ -58,6 +58,10 @@ constructor(
     var badge by mutableIntStateOf(0)
         private set
 
+    fun updateBadge(unreadCount: Int) {
+        badge = unreadCount
+    }
+
     private fun getCheckLoginInfo() {
         viewModelScope.launch {
             accounts.data
@@ -111,9 +115,5 @@ constructor(
                 CookieUtil.notification = it.notification
             }
         }
-    }
-
-    fun resetBadge() {
-        badge = 0
     }
 }

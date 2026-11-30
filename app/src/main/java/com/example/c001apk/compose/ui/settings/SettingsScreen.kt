@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,8 +48,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,39 +85,41 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Close
-import top.yukonga.miuix.kmp.icon.basic.Search
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Blocklist
-import top.yukonga.miuix.kmp.icon.extended.Carrier
-import top.yukonga.miuix.kmp.icon.extended.Create
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Photos
-import top.yukonga.miuix.kmp.icon.extended.Recent
-import top.yukonga.miuix.kmp.icon.extended.Show
-import top.yukonga.miuix.kmp.icon.extended.Theme
-import top.yukonga.miuix.kmp.icon.extended.Translate
-import top.yukonga.miuix.kmp.icon.extended.Update
-import top.yukonga.miuix.kmp.icon.extended.WorldClock
+import top.yukonga.miuix.kmp.icon.glass.Album
+import top.yukonga.miuix.kmp.icon.glass.AppData
+import top.yukonga.miuix.kmp.icon.glass.Blocklist
+import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
+import top.yukonga.miuix.kmp.icon.glass.ClockOutline
+import top.yukonga.miuix.kmp.icon.glass.Close
 import top.yukonga.miuix.kmp.icon.glass.Contacts
 import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
-import top.yukonga.miuix.kmp.icon.glass.FavoriteOutline
-import top.yukonga.miuix.kmp.icon.glass.FolderOutline
+import top.yukonga.miuix.kmp.icon.glass.Create
+import top.yukonga.miuix.kmp.icon.glass.Delete
+import top.yukonga.miuix.kmp.icon.glass.Filter
+import top.yukonga.miuix.kmp.icon.glass.HtmlViewer
+import top.yukonga.miuix.kmp.icon.glass.IdCard
+import top.yukonga.miuix.kmp.icon.glass.Info
 import top.yukonga.miuix.kmp.icon.glass.MyDevice
+import top.yukonga.miuix.kmp.icon.glass.NotesOutline
+import top.yukonga.miuix.kmp.icon.glass.PrivacySecurity
+import top.yukonga.miuix.kmp.icon.glass.Processor
+import top.yukonga.miuix.kmp.icon.glass.Reset
+import top.yukonga.miuix.kmp.icon.glass.Schedule
+import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.icon.glass.Tags
+import top.yukonga.miuix.kmp.icon.glass.Theme
+import top.yukonga.miuix.kmp.icon.glass.Translate
+import top.yukonga.miuix.kmp.icon.glass.Update
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 private enum class SettingsSection(@param:StringRes val titleRes: Int, val icon: ImageVector) {
-    Appearance(R.string.settings_section_appearance, MiuixIcons.Theme),
-    Content(R.string.settings_section_content, MiuixIcons.Glass.FavoriteOutline),
-    Privacy(R.string.settings_section_privacy, MiuixIcons.Show),
-    Storage(R.string.settings_section_storage, MiuixIcons.Glass.FolderOutline),
+    Appearance(R.string.settings_section_appearance, MiuixIcons.Glass.Theme),
+    Content(R.string.settings_section_content, MiuixIcons.Glass.NotesOutline),
+    Privacy(R.string.settings_section_privacy, MiuixIcons.Glass.PrivacySecurity),
+    Storage(R.string.settings_section_storage, MiuixIcons.Glass.AppData),
     Device(R.string.settings_section_device, MiuixIcons.Glass.MyDevice),
 }
 
@@ -244,7 +247,7 @@ fun SettingsScreen(
                         expanded = true,
                         outsideEndAction = {
                             MiuixToolbarIconButton(onClick = closeSearch) {
-                                Icon(MiuixIcons.Basic.Close, contentDescription = stringResource(R.string.settings_search_close))
+                                Icon(MiuixIcons.Glass.Close, contentDescription = stringResource(R.string.settings_search_close))
                             }
                         },
                     ) {}
@@ -263,13 +266,13 @@ fun SettingsScreen(
                         scrollBehavior = topBarScrollBehavior,
                         navigationIcon = {
                             MiuixToolbarIconButton(onClick = onBackClick) {
-                                Icon(MiuixIcons.Back, contentDescription = stringResource(R.string.action_back))
+                                Icon(MiuixIcons.Glass.ChevronBackward, contentDescription = stringResource(R.string.action_back))
                             }
                         },
                         actions = {
                             if (activeSection == null) {
                                 MiuixToolbarIconButton(onClick = { searchExpanded = true }) {
-                                    Icon(MiuixIcons.Basic.Search, contentDescription = stringResource(R.string.settings_search_open))
+                                    Icon(MiuixIcons.Glass.Search, contentDescription = stringResource(R.string.settings_search_open))
                                 }
                             }
                         },
@@ -318,7 +321,7 @@ fun SettingsScreen(
                                             },
                                         )
                                         SelectionListItem(
-                                            leadingImageVector = MiuixIcons.Translate,
+                                            leadingImageVector = MiuixIcons.Glass.Translate,
                                             title = languageLabel,
                                             value = language,
                                             selections = languageItems,
@@ -361,7 +364,7 @@ fun SettingsScreen(
                             item(key = "about") {
                                 BasicListItem(
                                     headlineText = aboutLabel,
-                                    leadingImageVector = MiuixIcons.Info,
+                                    leadingImageVector = MiuixIcons.Glass.Info,
                                     onClick = {
                                         closeSearch()
                                         onAboutClick()
@@ -439,7 +442,7 @@ fun SettingsScreen(
                                     PreferenceGroup(title = stringResource(R.string.settings_group_publish)) {
                                         SwitchListItem(
                                             prefs.hideHomePublishButton,
-                                            MiuixIcons.Create,
+                                            MiuixIcons.Glass.Create,
                                             stringResource(R.string.settings_hide_publish_button),
                                             stringResource(R.string.settings_hide_publish_button_summary),
                                         ) { viewModel.setHideHomePublishButton(it) }
@@ -460,12 +463,12 @@ fun SettingsScreen(
                                         BasicListItem(
                                                 headlineText = stringResource(R.string.settings_content_filter),
                                                 supportingText = stringResource(R.string.settings_content_filter_summary),
-                                                leadingImageVector = MiuixIcons.Filter,
+                                                leadingImageVector = MiuixIcons.Glass.Filter,
                                                 onClick = onContentFilters,
                                             )
 
                                         BasicListItem(
-                                            leadingImageVector = MiuixIcons.Blocklist,
+                                            leadingImageVector = MiuixIcons.Glass.Blocklist,
                                             headlineText = stringResource(R.string.settings_user_blocklist),
                                         ) {
                                             onViewBlackList(BlackListType.USER.name)
@@ -483,7 +486,7 @@ fun SettingsScreen(
                                 item(key = "Privacy_0") {
                                     PreferenceGroup(title = stringResource(R.string.settings_group_image)) {
                                         SelectionListItem(
-                                            leadingImageVector = MiuixIcons.Photos,
+                                            leadingImageVector = MiuixIcons.Glass.Album,
                                             title = stringResource(R.string.settings_image_quality),
                                             value = prefs.imageQuality,
                                             selections =
@@ -498,14 +501,14 @@ fun SettingsScreen(
                                     PreferenceGroup(title = stringResource(R.string.settings_group_browse)) {
                                         SwitchListItem(
                                             value = prefs.openInBrowser,
-                                            leadingImageVector = MiuixIcons.WorldClock,
+                                            leadingImageVector = MiuixIcons.Glass.HtmlViewer,
                                             headlineText = stringResource(R.string.settings_open_in_browser),
                                         ) {
                                             viewModel.setOpenInBrowser(it)
                                         }
                                         SwitchListItem(
                                             value = prefs.recordHistory,
-                                            leadingImageVector = MiuixIcons.Recent,
+                                            leadingImageVector = MiuixIcons.Glass.ClockOutline,
                                             headlineText = stringResource(R.string.settings_record_history),
                                         ) {
                                             viewModel.setRecordHistory(it)
@@ -517,7 +520,7 @@ fun SettingsScreen(
                                 item(key = "Storage_0") {
                                     PreferenceGroup(title = stringResource(R.string.settings_group_cache)) {
                                         BasicListItem(
-                                            leadingImageVector = MiuixIcons.Delete,
+                                            leadingImageVector = MiuixIcons.Glass.Delete,
                                             headlineText = stringResource(R.string.settings_clean_cache),
                                             supportingText = cacheSize,
                                         ) {
@@ -526,7 +529,7 @@ fun SettingsScreen(
                                         }
                                         SwitchListItem(
                                             value = prefs.autoClearImageCache,
-                                            leadingImageVector = MiuixIcons.Delete,
+                                            leadingImageVector = MiuixIcons.Glass.Schedule,
                                             headlineText = stringResource(R.string.settings_clear_cache_on_exit),
                                             supportingText = stringResource(R.string.settings_clear_cache_on_exit_summary),
                                         ) {
@@ -534,7 +537,7 @@ fun SettingsScreen(
                                         }
                                         SwitchListItem(
                                             value = prefs.checkUpdate,
-                                            leadingImageVector = MiuixIcons.Update,
+                                            leadingImageVector = MiuixIcons.Glass.Update,
                                             headlineText = stringResource(R.string.settings_check_app_updates),
                                         ) {
                                             viewModel.setCheckUpdate(it)
@@ -546,7 +549,7 @@ fun SettingsScreen(
                                 item(key = "Device_0") {
                                     PreferenceGroup(title = stringResource(R.string.settings_section_device)) {
                                         BasicListItem(
-                                            leadingImageVector = MiuixIcons.Carrier,
+                                            leadingImageVector = MiuixIcons.Glass.IdCard,
                                             headlineText = stringResource(R.string.settings_szlm_id),
                                             supportingText =
                                                 if (prefs.szlmId.isBlank()) stringResource(R.string.settings_szlm_id_empty)
@@ -555,7 +558,7 @@ fun SettingsScreen(
                                             showSZLMIDDialog = true
                                         }
                                         BasicListItem(
-                                            leadingImageVector = MiuixIcons.Glass.MyDevice,
+                                            leadingImageVector = MiuixIcons.Glass.Processor,
                                             headlineText = stringResource(R.string.settings_device_params),
                                         ) {
                                             onParamsClick()
@@ -744,17 +747,10 @@ fun EditTextDialog(
     hint: String? = null,
     maxLength: Int? = null,
 ) {
-    var text by remember {
-        mutableStateOf(
-            TextFieldValue(
-                text = data,
-                selection = TextRange(data.length),
-            ),
-        )
-    }
+    val text = rememberTextFieldState(data)
     val canSave = text.text.isNotBlank() && (maxLength == null || text.text.length == maxLength)
     fun submit(close: (() -> Unit) -> Unit) {
-        if (canSave) close { onDismiss(); setData(text.text) }
+        if (canSave) close { onDismiss(); setData(text.text.toString()) }
     }
     AlertDialog(
         onDismissRequest = { onDismiss() },
@@ -790,19 +786,18 @@ fun EditTextDialog(
             }
             TextField(
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequest).onGloballyPositioned { laidOut = true },
-                value = text,
-                onValueChange = {
-                    if (maxLength != null) {
-                        if (it.text.matches(Regex("^[0-9a-fA-F]{0,6}$"))) text = it
-                    } else {
-                        text = it
+                state = text,
+                inputTransformation = if (maxLength != null) InputTransformation {
+                    val isHex = asCharSequence().all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
+                    if (length > maxLength || !isHex) {
+                        revertAllChanges()
                     }
-                },
+                } else null,
                 label = hint.orEmpty(),
                 useLabelAsPlaceholder = true,
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit(close) }),
+                onKeyboardAction = { submit(close) },
             )
         },
     )
@@ -829,7 +824,7 @@ fun SliderDialog(
         titleActions = {
             val resetClick = rememberHapticClick { progress = 1.0f }
             top.yukonga.miuix.kmp.basic.IconButton(onClick = resetClick, modifier = Modifier.size(40.dp)) {
-                Icon(MiuixIcons.Refresh, stringResource(R.string.menu_reset), Modifier.size(24.dp))
+                Icon(MiuixIcons.Glass.Reset, stringResource(R.string.menu_reset), Modifier.size(24.dp))
             }
         },
         confirmButton = {

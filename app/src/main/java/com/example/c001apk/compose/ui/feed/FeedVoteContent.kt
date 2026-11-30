@@ -3,6 +3,7 @@ package com.example.c001apk.compose.ui.feed
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,9 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
@@ -39,10 +37,13 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Ok
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -214,30 +215,26 @@ private fun VoteChoiceIndicator(checked: Boolean, multiSelect: Boolean, enabled:
         enabled -> colors.onSurface.copy(alpha = 0.53f)
         else -> colors.onSurface.copy(alpha = 0.3f)
     }
-    val checkColor = colors.onPrimary
-    // 选择语义由整行提供，这里只绘制设计稿里的圆形单选与方形多选。
-    Canvas(Modifier.size(20.dp)) {
-        val stroke = 1.5.dp.toPx()
-        val inset = stroke / 2
-        if (multiSelect) {
-            drawRoundRect(
-                color = indicator,
-                topLeft = Offset(inset, inset),
-                size = Size(size.width - stroke, size.height - stroke),
-                cornerRadius = CornerRadius(4.dp.toPx()),
-                style = if (checked) Fill else Stroke(stroke),
-            )
-            if (checked) {
-                val check = Path().apply {
-                    moveTo(size.width * 0.26f, size.height * 0.51f)
-                    lineTo(size.width * 0.43f, size.height * 0.67f)
-                    lineTo(size.width * 0.75f, size.height * 0.34f)
-                }
-                drawPath(check, checkColor, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    // 选择语义由整行提供；多选勾号复用 Miuix 原生图标。
+    Box(Modifier.size(20.dp)) {
+        Canvas(Modifier.size(20.dp)) {
+            val stroke = 1.5.dp.toPx()
+            val inset = stroke / 2
+            if (multiSelect) {
+                drawRoundRect(
+                    color = indicator,
+                    topLeft = Offset(inset, inset),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    cornerRadius = CornerRadius(4.dp.toPx()),
+                    style = if (checked) Fill else Stroke(stroke),
+                )
+            } else {
+                drawCircle(indicator, radius = size.minDimension / 2 - inset, style = Stroke(stroke))
+                if (checked) drawCircle(indicator, radius = size.minDimension * 0.25f)
             }
-        } else {
-            drawCircle(indicator, radius = size.minDimension / 2 - inset, style = Stroke(stroke))
-            if (checked) drawCircle(indicator, radius = size.minDimension * 0.25f)
+        }
+        if (multiSelect && checked) {
+            Icon(MiuixIcons.Glass.Ok, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.onPrimary)
         }
     }
 }

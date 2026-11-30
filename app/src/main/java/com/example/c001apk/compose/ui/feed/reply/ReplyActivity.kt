@@ -944,7 +944,7 @@ class ReplyActivity :
             binding.editText.let {
                 it.requestFocus()
                 it.requestFocusFromTouch()
-                imm.showSoftInput(it, InputMethodManager.SHOW_IMPLICIT)
+                imm.showSoftInput(it, 0)
                 WindowCompat.getInsetsController(window, it).show(WindowInsetsCompat.Type.ime())
             }
         ViewCompat.requestApplyInsets(binding.main)
@@ -968,7 +968,7 @@ class ReplyActivity :
         }
         showInput()
         if (imeRetryCount++ >= maxImeRetry) {
-            imm.showSoftInput(binding.editText, InputMethodManager.SHOW_IMPLICIT)
+            imm.showSoftInput(binding.editText, 0)
             imeRetryHandler.removeCallbacks(imeRetryRunnable)
             return
         }

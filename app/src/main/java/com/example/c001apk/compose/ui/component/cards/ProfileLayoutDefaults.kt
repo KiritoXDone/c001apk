@@ -22,5 +22,4 @@ internal object ProfileLayoutDefaults {
     val MessageContentSpacing = 8.dp
     val ContentPadding = 16.dp
     val LeadingIconSize = 24.dp
-    val LeadingIconSpacing = 12.dp
 }

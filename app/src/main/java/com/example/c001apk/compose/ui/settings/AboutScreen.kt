@@ -56,11 +56,10 @@ import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.WorldClock
-import top.yukonga.miuix.kmp.icon.glass.FolderOutline
+import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
+import top.yukonga.miuix.kmp.icon.glass.Document
 import top.yukonga.miuix.kmp.icon.glass.HtmlViewer
+import top.yukonga.miuix.kmp.icon.glass.Link
 import top.yukonga.miuix.kmp.icon.glass.OpenWithOtherApp
 import top.yukonga.miuix.kmp.icon.glass.Tags
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
@@ -169,13 +168,13 @@ fun AboutScreen(
                 }
                 PreferenceGroup(containerColor = cardColor, cardModifier = cardModifier) {
                     BasicListItem(
-                        leadingImageVector = MiuixIcons.WorldClock,
+                        leadingImageVector = MiuixIcons.Glass.Link,
                         headlineText = stringResource(R.string.settings_about_project_home),
                         supportingText = "KiritoXDone/c001apk",
                         onClick = { context.openInBrowser(URL_PROJECT) },
                     )
                     BasicListItem(
-                        leadingImageVector = MiuixIcons.Glass.FolderOutline,
+                        leadingImageVector = MiuixIcons.Glass.HtmlViewer,
                         headlineText = stringResource(R.string.settings_about_source),
                         supportingText = URL_SOURCE_CODE,
                         onClick = { context.openInBrowser(URL_SOURCE_CODE) },
@@ -187,7 +186,7 @@ fun AboutScreen(
                         onClick = { context.openInBrowser(URL_SOURCE_CODE_FORK) },
                     )
                     BasicListItem(
-                        leadingImageVector = MiuixIcons.Info,
+                        leadingImageVector = MiuixIcons.Glass.Document,
                         headlineText = stringResource(R.string.settings_about_license),
                         onClick = onLicenseClick,
                     )
@@ -206,7 +205,7 @@ fun AboutScreen(
                     .size(40.dp),
         ) {
             Icon(
-                MiuixIcons.Back,
+                MiuixIcons.Glass.ChevronBackward,
                 contentDescription = stringResource(R.string.action_back),
                 modifier = Modifier.size(24.dp),
             )

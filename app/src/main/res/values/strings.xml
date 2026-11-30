@@ -169,6 +169,7 @@
     <string name="settings_bar_classic">经典</string>
     <string name="settings_bar_classic_contour">经典轮廓</string>
     <string name="settings_bar_floating">悬浮</string>
+    <string name="settings_bar_liquid_glass">液态玻璃</string>
     <string name="action_close">关闭</string>
     <string name="action_save">保存</string>
     <string name="settings_about_project_home">项目主页</string>

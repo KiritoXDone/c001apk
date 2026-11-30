@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.widget.ProgressBar
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import kotlin.math.min
 
 internal class ImageLoadingIndicator(context: Context) : View(context) {
@@ -68,8 +69,8 @@ internal class ImageLoadingIndicator(context: Context) : View(context) {
         super.onInitializeAccessibilityNodeInfo(info)
         info.className = ProgressBar::class.java.name
         if (progress > 0) {
-            info.rangeInfo = AccessibilityNodeInfo.RangeInfo.obtain(
-                AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_PERCENT,
+            AccessibilityNodeInfoCompat.wrap(info).rangeInfo = AccessibilityNodeInfoCompat.RangeInfoCompat(
+                AccessibilityNodeInfoCompat.RangeInfoCompat.RANGE_TYPE_PERCENT,
                 0f,
                 1f,
                 progress / 100f,

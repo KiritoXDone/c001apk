@@ -175,6 +175,8 @@
     <string name="login_web">ウェブでログイン</string>
     <string name="login_account">アカウント</string>
     <string name="login_password">パスワード</string>
+    <string name="login_show_password">パスワードを表示</string>
+    <string name="login_hide_password">パスワードを非表示</string>
     <string name="login_progress">ログイン中…</string>
     <string name="login_empty">ユーザー名とパスワードを入力してください</string>
     <string name="app_version">バージョン：%1$s（%2$s）</string>
