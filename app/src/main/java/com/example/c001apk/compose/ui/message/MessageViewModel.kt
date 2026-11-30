@@ -54,6 +54,9 @@ constructor(
         )
         private set
 
+    var unreadCount by mutableStateOf<Int?>(null)
+        private set
+
     init {
         loadingState = LoadingState.Success(emptyList())
     }
@@ -94,6 +97,11 @@ constructor(
         networkRepo.checkCount().collect { result ->
             if (session.revision != CookieUtil.accountSession.revision) return@collect
             result.getOrNull()?.data?.let {
+                CookieUtil.atme = it.atme
+                CookieUtil.atcommentme = it.atcommentme
+                CookieUtil.feedlike = it.feedlike
+                CookieUtil.contacts_follow = it.contactsFollow
+                CookieUtil.message = it.message
                 CookieUtil.notification = it.notification
                 badgeCounts =
                     mapOf(
@@ -104,6 +112,7 @@ constructor(
                         NoticeType.MESSAGE to it.message,
                         NoticeType.NOTIFICATION to it.notification,
                     )
+                unreadCount = unreadBadgeCount()
             }
         }
     }
@@ -132,10 +141,25 @@ constructor(
         }
     }
 
-    fun clearBadge(type: NoticeType) {
-        // Opening the group does not mean all three notification lists have been read.
-        if (type == NoticeType.NOTICES) return
-        if (type == NoticeType.NOTIFICATION) CookieUtil.notification = 0
+    fun clearBadge(type: NoticeType): Int {
+        // 打开分组不代表组内三类通知都已读，返回后以刷新结果为准。
+        when (type) {
+            NoticeType.AT -> CookieUtil.atme = 0
+            NoticeType.COMMENT -> CookieUtil.atcommentme = 0
+            NoticeType.LIKE -> CookieUtil.feedlike = 0
+            NoticeType.FOLLOW -> CookieUtil.contacts_follow = 0
+            NoticeType.MESSAGE -> CookieUtil.message = 0
+            NoticeType.NOTIFICATION -> CookieUtil.notification = 0
+            NoticeType.NOTICES -> return unreadBadgeCount()
+        }
         badgeCounts = badgeCounts + (type to null)
+        val count = unreadBadgeCount()
+        unreadCount = count
+        return count
     }
+
+    private fun unreadBadgeCount(): Int =
+        badgeCounts.values.sumOf { (it ?: 0).coerceAtLeast(0).toLong() }
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
 }

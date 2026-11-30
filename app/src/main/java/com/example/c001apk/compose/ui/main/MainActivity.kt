@@ -217,7 +217,7 @@ class MainActivity : ComponentActivity() {
                                 MainNavigation(
                                     navigator = navigator,
                                     badge = viewModel.badge,
-                                    resetBadge = viewModel::resetBadge,
+                                    onBadgeChanged = viewModel::updateBadge,
                                     widthSizeClass = currentWindowWidthSizeClass(),
                                 )
                             }

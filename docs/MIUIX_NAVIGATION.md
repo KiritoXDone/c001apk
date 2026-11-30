@@ -21,6 +21,9 @@ The bottom bar and large-screen rail share a persistent display order. Selection
 account-switch navigation and unread badges use stable page IDs rather than display positions. Sorting
 does not change the Home launch/back destination. The main pager and its saved state use page identity.
 Home and Following use native filled icons; Profile uses the original Miuix `ContactsCircle` in both states. The navigation component highlights the active destination.
+
+底栏未读数由 Activity 的 `MainViewModel` 持有，切换主页面和打开、返回详情不清零；账号切换、退出登录及接口返回的实际通知数决定更新。个人页清除某类角标或成功刷新通知数后，通过导航回调同步剩余未读总数，底栏与宽屏侧栏一起更新；打开通知分组不会提前清空组内其他分类，返回个人页后以刷新结果为准。
+
 Home tab positions remain in Room and are preserved when the editor or Home ViewModel is recreated.
 When the enabled home tabs change, the tab strip and pager layout are recreated together with the pager state. Selection is restored by tab identity, not by the old page index.
 
