@@ -40,6 +40,8 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 Glass 单选设置的原生入口、根页面采样与菜单锚点和退出挂载参考并改编自 BoxProxy 固定提交 `52b93e68896d42c7a880e8bdbd30bae80fd12388`，对应上游 `MiuixGlassDropdowns.kt`、`MiuixGlassHost.kt`、`MiuixMenuBox.kt` 与 `MiuixPopupHost.kt`。宿主管理部分沿用 GPL-3.0，原生组件、材质及转场由本项目固定版本的 Miuix 提供；应用另行保留独立窗口菜单、WebView 背景录制边界和原有长按操作。
 
+可选液态玻璃底栏及其折射、光照、拖拽辅助实现改编自 [BoxProxy 固定提交 `c283e77d`](https://github.com/boxproxy/com.boxproxy.box/tree/c283e77d19fe11dabe6b242e2fe8be25aa61c473)，位于本工程 `ui/component/liquid/`。上游注明原始来源为 Miuix 示例 `IosLiquidGlassNavigationBar`（Apache-2.0）；保留其来源声明，BoxProxy 适配部分沿用 GPL-3.0，完整许可复用上述 BoxProxy 与 Miuix 许可文件。应用另行适配导航项、角标、动态宽度和窄屏字号布局。
+
 ## 本版本更新渠道
 
 应用版本采用语义版本；可用 Gradle `-PappVersion=x.y.z` 设置版本，`-PupdateRepository=KiritoXDone/仓库名` 配置构建产物的发布源。应用内不提供自定义来源，也不读取旧来源配置。默认更新源为 `KiritoXDone/c001apk`，不请求 TG-Twilight 或 Compose 基线的 APK。自动检查默认开启，每进程冷启动仅检查一次；自动检查开关和手动检查入口统一位于“设置 → 关于 → 应用更新”。

@@ -28,12 +28,16 @@ python .codex/skills/app-debug/scripts/run.py prefs.set --key themeMode --value 
 | `fontScale`、`contentScale` | 数字，限制在界面允许的 `0.8`～`1.3` |
 | `readingMode` | 整数 |
 | `topBarStyle` | `classic`、`classic_contour`、`os4` |
-| `bottomBarStyle` | `classic`、`floating`、`os4` |
+| `bottomBarStyle` | `classic`、`floating`、`os4`、`liquid_glass` |
 | `showHomeCarousel`、`showHomeChannels`、`showSquare`、`recordHistory`、`checkUpdate`、`collapseTabsOnScroll` | `true`、`false` |
 | `useLargeFeedDetailImages` | `true` 使用大图布局，`false` 使用原布局 |
 | `imageQuality` | `1`～`100` |
 
 写入通过 `UserPreferencesRepository` 的现有 setter 完成，走真实的 DataStore 与界面刷新；未知键或非法值返回错误，不做静默兜底。改过主题、字号等可见项后，用 `screenshot.take` 或 `control.list` 核对界面已按新值渲染，再按需要恢复原值。
+
+`liquid_glass` 对应“液态玻璃”底栏。Android 13 及以上开启 `blurBars` 时显示背景折射；关闭模糊或较旧系统保留胶囊、选中项和交互。核对主题、字号、未读角标和底栏排序后，恢复原偏好。
+
+底栏布局验收依次切换 `floating`、`os4`、`liquid_glass`，核对胶囊居中并按项目数量收缩，不能默认铺满屏宽。OS4 和液态玻璃还应随标签测量宽度增长，在窄屏上受安全边距约束；液态玻璃的图标、两行标签、选中指示器和折射层应对齐。用 `fontScale` 的 `0.8`、`1.3` 及 `contentScale` 的 `1.3` 检查文字不挤压、角标不遮挡，并分别核对开启和关闭 `blurBars` 的显示、重复点击刷新与底栏排序，完成后恢复原偏好。
 
 ## Glass 单选与菜单
 

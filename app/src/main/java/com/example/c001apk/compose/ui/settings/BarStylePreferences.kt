@@ -25,6 +25,7 @@ private fun bottomBarStyleItems() =
         SelectionItem(stringResource(R.string.settings_bar_classic), BottomBarStyle.Classic),
         SelectionItem(stringResource(R.string.settings_bar_floating), BottomBarStyle.Floating),
         SelectionItem("OS4", BottomBarStyle.OS4),
+        SelectionItem(stringResource(R.string.settings_bar_liquid_glass), BottomBarStyle.LiquidGlass),
     )
 
 @Composable

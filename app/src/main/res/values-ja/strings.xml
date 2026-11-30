@@ -169,6 +169,7 @@
     <string name="settings_bar_classic">クラシック</string>
     <string name="settings_bar_classic_contour">クラシック・輪郭付き</string>
     <string name="settings_bar_floating">フローティング</string>
+    <string name="settings_bar_liquid_glass">リキッドグラス</string>
     <string name="action_close">閉じる</string>
     <string name="action_save">保存</string>
     <string name="settings_about_project_home">プロジェクトホーム</string>
