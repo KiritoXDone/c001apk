@@ -297,6 +297,17 @@ fun FeedMessage(
             onOpenLink = onOpenLink,
         )
     }
+    val largeImages = if (isFeedContent && data.isLargeImageFeed) {
+        remember(data.picArr, data.pic) {
+            data.picArr.orEmpty().filter(String::isNotBlank)
+                .ifEmpty { listOfNotNull(data.pic?.takeIf(String::isNotBlank)) }
+        }
+    } else emptyList()
+    if (largeImages.isNotEmpty()) {
+        key(data.id) {
+            FeedPhotoPager(largeImages, largeImageModifier.padding(top = 10.dp))
+        }
+    }
     if (isFeedContent && afterTitle != null) {
         Column(modifier.padding(top = 10.dp)) { afterTitle() }
     }
@@ -311,17 +322,7 @@ fun FeedMessage(
         )
     }
 
-    val largeImages = if (isFeedContent && data.isLargeImageFeed) {
-        remember(data.picArr, data.pic) {
-            data.picArr.orEmpty().filter(String::isNotBlank)
-                .ifEmpty { listOfNotNull(data.pic?.takeIf(String::isNotBlank)) }
-        }
-    } else emptyList()
-    if (largeImages.isNotEmpty()) {
-        key(data.id) {
-            FeedPhotoPager(largeImages, largeImageModifier.padding(top = 10.dp))
-        }
-    } else if (!data.picArr.isNullOrEmpty()) {
+    if (largeImages.isEmpty() && !data.picArr.isNullOrEmpty()) {
         NineImageView(
             modifier = modifier.padding(top = 10.dp),
             pic = data.pic,
