@@ -83,6 +83,7 @@ message UserPreferences {
   reserved 74;
   reserved "showRawAiSummaryModal";
   repeated LocalFollowTargetRecord localFollowTargets = 75;
+  bool compactFeedLayout = 76;
 }
 
 enum ThemeType{

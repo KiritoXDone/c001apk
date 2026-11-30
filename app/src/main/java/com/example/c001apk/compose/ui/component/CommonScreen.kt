@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.isVisible
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.FooterState
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.base.BaseViewModel
@@ -58,6 +59,8 @@ fun CommonScreen(
 
     val view = LocalView.current
     val layoutDirection = LocalLayoutDirection.current
+    val compact = LocalUserPreferences.current.compactFeedLayout &&
+        (displayState as? LoadingState.Success)?.response?.any { it.entityType == "feed" } == true
     val contentTopPadding =
         listTopSpacing +
             LocalTabContentPadding.current.calculateTopPadding() +
@@ -100,7 +103,7 @@ fun CommonScreen(
                         top = contentTopPadding,
                         bottom = 24.dp + paddingValues.calculateBottomPadding(),
                     ),
-                verticalItemSpacing = 12.dp,
+                verticalItemSpacing = if (compact) 6.dp else 12.dp,
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 state = lazyListState,
             ) {

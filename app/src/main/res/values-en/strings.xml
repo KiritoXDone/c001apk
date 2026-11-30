@@ -69,6 +69,7 @@
     <string name="settings_collapse_tabs">Collapse tabs while scrolling</string>
     <string name="settings_font_size">Font size</string>
     <string name="settings_content_size">Content size</string>
+    <string name="settings_compact_feed_layout">Compact post layout</string>
     <string name="settings_split_reading">Split reading</string>
     <string name="settings_predictive_back">Predictive back gesture</string>
     <string name="settings_haptic_feedback">Haptic feedback</string>

@@ -65,6 +65,10 @@ constructor(
         it.copy(collapseTabsOnScroll = value)
     }
 
+    suspend fun setCompactFeedLayout(value: Boolean) = userPreferences.updateData {
+        it.copy(compactFeedLayout = value)
+    }
+
     suspend fun setHideTradeLinkHint(value: Boolean) = userPreferences.updateData {
         it.copy(hideTradeLinkHint = value)
     }

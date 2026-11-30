@@ -90,6 +90,7 @@ data class UserPreferencesCompat(
     val enableAiSummary: Boolean = true,
     val useOfficialAiAssistant: Boolean = true,
     val localFollowTargets: List<LocalFollowTarget> = emptyList(),
+    val compactFeedLayout: Boolean = false,
 ) {
     val hasLocalFollows: Boolean get() = localFollows.isNotEmpty() || localFollowTargets.isNotEmpty()
 
@@ -149,6 +150,7 @@ data class UserPreferencesCompat(
                 com.example.c001apk.compose.logic.follow.LocalFollowUser(it.uid, it.name, it.avatar)
             },
         localFollowTargets = original.localFollowTargetsList.map(LocalFollowTarget::fromProto),
+        compactFeedLayout = original.compactFeedLayout,
         quietFollow = original.quietFollow,
         defaultSearchOrder = original.defaultSearchOrder.ifEmpty { "COMPREHENSIVE" },
         readingMode = original.readingMode.coerceIn(0, 2),
@@ -249,6 +251,7 @@ data class UserPreferencesCompat(
             )
             .setQuietFollow(quietFollow)
             .addAllLocalFollowTargets(localFollowTargets.map(LocalFollowTarget::toProto))
+            .setCompactFeedLayout(compactFeedLayout)
             .setFollowSelection(followSelection)
             .setFollowSelectionConfigured(true)
             .setDefaultSearchOrder(defaultSearchOrder)

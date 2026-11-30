@@ -146,6 +146,11 @@ internal fun LazyListScope.appearancePreferences(
     }
     item(key = "Appearance_scale") {
         PreferenceGroup {
+            SwitchListItem(
+                value = prefs.compactFeedLayout,
+                headlineText = stringResource(R.string.settings_compact_feed_layout),
+                onValueChanged = viewModel::setCompactFeedLayout,
+            )
             BasicListItem(headlineText = stringResource(R.string.settings_font_size), leadingImageVector = MiuixIcons.Rename, onClick = onFontSize)
             BasicListItem(headlineText = stringResource(R.string.settings_content_size), leadingImageVector = MiuixIcons.Glass.ScreenSize, onClick = onContentScale)
             SelectionListItem(

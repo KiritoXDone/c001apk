@@ -43,6 +43,7 @@ import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.feedPriceDisplay
 import com.example.c001apk.compose.logic.model.tradeLink
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.util.openInBrowser
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
@@ -97,6 +98,7 @@ fun FeedCard(
     afterTitle: (@Composable () -> Unit)? = null,
     afterMessage: (@Composable () -> Unit)? = null,
 ) {
+    val compact = !isFeedContent && LocalUserPreferences.current.compactFeedLayout
     val horizontal = FEED_CONTENT_HORIZONTAL_PADDING
     Card(
         modifier =
@@ -106,14 +108,29 @@ fun FeedCard(
                     if (isFeedContent) Modifier.squircleClip(0.dp, 0.dp, 20.dp, 20.dp)
                     else Modifier,
                 ),
-        cornerRadius = if (isFeedContent) 0.dp else 16.dp,
+        cornerRadius = when {
+            isFeedContent -> 0.dp
+            compact -> 8.dp
+            else -> 16.dp
+        },
         onClick = if (isFeedContent) null else ({ onViewFeed(data.id.orEmpty(), false) }),
         onLongPress = { onCopyText(data.message) },
         showIndication = !isFeedContent,
     ) {
         if (!isFeedContent) {
             FeedVisibilityNotice(data.publishStatus)
-            FeedHeader(
+            if (compact) {
+                CompactFeedHeader(data, onViewUser) {
+                    FeedOverflowMenu(
+                        data = data,
+                        onReport = onReport,
+                        onRemoveFromCollection = onRemoveFromCollection,
+                        removingFromCollection = removingFromCollection,
+                        onDelete = onDelete,
+                        onBlockUser = onBlockUser,
+                    )
+                }
+            } else FeedHeader(
                 modifier = Modifier.padding(start = horizontal),
                 data = data,
                 onViewUser = onViewUser,
@@ -145,8 +162,9 @@ fun FeedCard(
                 Modifier.padding(horizontal = horizontal)
                     .padding(
                         bottom =
-                            if (data.targetRow == null && data.relationRows.isNullOrEmpty()) 12.dp
-                            else 0.dp,
+                            if (data.targetRow == null && data.relationRows.isNullOrEmpty()) {
+                                if (compact) 8.dp else 12.dp
+                            } else 0.dp,
                     ),
             isFeedContent = isFeedContent,
             ip = data.ipLocation.orEmpty(),
@@ -164,6 +182,7 @@ fun FeedCard(
                 }
             },
             like = data.userAction?.like,
+            showTime = !compact,
         )
         FeedRows(
             modifier = Modifier.padding(bottom = if (isFeedContent) 6.dp else 10.dp),
@@ -229,12 +248,14 @@ fun FeedBottomInfo(
     onViewFeed: () -> Unit,
     onLike: () -> Unit,
     like: Int?,
+    showTime: Boolean = true,
 ) {
 
     Row(
-        modifier = modifier.fillMaxWidth().padding(top = 10.dp),
+        modifier = modifier.fillMaxWidth().padding(top = if (showTime) 10.dp else 6.dp),
+        horizontalArrangement = Arrangement.End,
     ) {
-        Text(
+        if (showTime) Text(
             modifier = Modifier.weight(1f),
             text =
                 if (isFeedContent) {

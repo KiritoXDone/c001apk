@@ -312,7 +312,10 @@ COMMANDS: tuple[Command, ...] = (
     Command(
         "prefs.set", "Update a UI preference",
         "app_debug.business:prefs_set", configure_prefs_set,
-        examples=("run.py prefs.set --key themeMode --value dark",),
+        examples=(
+            "run.py prefs.set --key themeMode --value dark",
+            "run.py prefs.set --key compactFeedLayout --value true",
+        ),
         target_fields=("device",),
     ),
     Command(
