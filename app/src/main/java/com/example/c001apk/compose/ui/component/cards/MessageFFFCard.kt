@@ -53,8 +53,8 @@ fun MessageFFFCard(
                 showIndication = true,
             ) {
                 Row(
-                    modifier = Modifier.heightIn(min = ProfileLayoutDefaults.StatisticMinHeight),
-                    horizontalArrangement = Arrangement.spacedBy(ProfileLayoutDefaults.StatisticSpacing),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = ProfileLayoutDefaults.StatisticMinHeight),
+                    horizontalArrangement = Arrangement.spacedBy(ProfileLayoutDefaults.StatisticSpacing, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
