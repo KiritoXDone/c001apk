@@ -13,6 +13,7 @@ import com.example.c001apk.compose.logic.repository.*
 import com.example.c001apk.compose.logic.state.*
 import com.example.c001apk.compose.ui.base.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -32,18 +33,20 @@ constructor(
         private set
 
     private var users = emptyList<LocalFollowUser>()
+    private var targets = emptyList<LocalFollowTarget>()
 
     init {
         viewModelScope.launch {
             combine(
-                    store.data.map { it.localFollows }.distinctUntilChanged(),
+                    store.data.map { it.localFollows to it.localFollowTargets }.distinctUntilChanged(),
                     blackListRepo.loadAllUserListFlow(),
                     blackListRepo.loadAllTopicListFlow(),
                 ) { list, _, _ ->
                     list
                 }
-                .collect {
-                    users = it
+                .collect { (followedUsers, followedTargets) ->
+                    users = followedUsers
+                    targets = followedTargets
                     refresh()
                 }
         }
@@ -57,11 +60,17 @@ constructor(
         work = viewModelScope.launch {
             isRefreshing = true
             loadingState = LoadingState.Loading
-            val visible = users.filterNot { blackListRepo.checkUid(it.uid) }
-            val current =
-                LocalFollowPager(visible.map { it.uid }) { uid, page, last ->
-                    networkRepo.getUserFeed(uid, page, last, includeTop = false).first()
+            val userSources = users.filterNot { blackListRepo.checkUid(it.uid) }.map { user ->
+                LocalFollowPager.Source(user.uid) { page, last ->
+                    networkRepo.getUserFeed(user.uid, page, last, includeTop = false).first()
                 }
+            }
+            val targetSources = targets.filterNot { blackListRepo.checkTopic(it.title) }.map { target ->
+                LocalFollowPager.Source { page, last ->
+                    networkRepo.getLocalFollowTargetFeed(target, page, last).first()
+                }
+            }
+            val current = LocalFollowPager(userSources + targetSources)
             pager = current
             try {
                 append(current, reset = true)
@@ -93,10 +102,13 @@ constructor(
         val paused = loadFilteredPages(
             fetch = { current.next() },
             accept = { items, _ ->
-                val added = items.filterNot { blackListRepo.checkTopic(it.tags.orEmpty() + it.ttitle.orEmpty()) }
+                val added = items.filterNot {
+                    blackListRepo.checkUid(it.uid.orEmpty()) ||
+                        blackListRepo.checkTopic(it.tags.orEmpty() + it.ttitle.orEmpty())
+                }
                 combined = (combined + added).distinctBy { it.id }
                 warning = when {
-                    current.failedUsers > 0 -> AppLanguage.getString(R.string.follow_failed_users, current.failedUsers)
+                    current.failedSources > 0 -> AppLanguage.getString(R.string.follow_sources_failed, current.failedSources)
                     current.warning != null -> AppLanguage.getString(R.string.filter_batch_paused)
                     else -> null
                 }
@@ -118,6 +130,9 @@ constructor(
 @HiltViewModel
 class FollowSettingsViewModel @Inject constructor(private val store: LocalFollowStore) :
     androidx.lifecycle.ViewModel() {
+    var removeError by mutableStateOf(false)
+        private set
+
     fun select(value: Int) {
         viewModelScope.launch { store.select(value) }
     }
@@ -126,7 +141,21 @@ class FollowSettingsViewModel @Inject constructor(private val store: LocalFollow
         viewModelScope.launch { store.setQuiet(enabled) }
     }
 
-    fun remove(uid: String) {
-        viewModelScope.launch { store.remove(uid) }
+    fun remove(uid: String) = removeFollow { store.remove(uid) }
+
+    fun remove(target: LocalFollowTarget) = removeFollow { store.setFollowed(target, false) }
+
+    fun clearRemoveError() {
+        removeError = false
+    }
+
+    private fun removeFollow(action: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (_: IOException) {
+                removeError = true
+            }
+        }
     }
 }

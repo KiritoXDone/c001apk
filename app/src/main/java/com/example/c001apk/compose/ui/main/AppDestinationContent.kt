@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.example.c001apk.compose.constant.Constants.URL_LOGIN
+import com.example.c001apk.compose.logic.follow.LocalFollowTargetType
 import com.example.c001apk.compose.ui.app.AppScreen
 import com.example.c001apk.compose.ui.appupdate.AppUpdateScreen
 import com.example.c001apk.compose.ui.blacklist.BlackListScreen
@@ -125,6 +126,12 @@ internal fun AppDestinationContent(
             com.example.c001apk.compose.ui.follow.LocalFollowListScreen(
                 onBack = { navigator.popBackStack() },
                 onUser = navigator::navigateToUser,
+                onTarget = { target ->
+                    when (target.type) {
+                        LocalFollowTargetType.TOPIC -> navigator.navigateToTopic(tag = target.title, id = null)
+                        LocalFollowTargetType.PRODUCT -> navigator.navigateToTopic(tag = null, id = target.id)
+                    }
+                },
             )
         }
 

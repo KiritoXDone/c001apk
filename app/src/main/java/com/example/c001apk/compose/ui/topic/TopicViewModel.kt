@@ -6,6 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.c001apk.compose.R
+import com.example.c001apk.compose.logic.follow.LocalFollowStore
+import com.example.c001apk.compose.logic.follow.LocalFollowTarget
+import com.example.c001apk.compose.logic.follow.LocalFollowTargetType
 import com.example.c001apk.compose.logic.settings.AppLanguage
 import com.example.c001apk.compose.logic.network.ApiFailures
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
@@ -16,6 +19,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -29,6 +33,7 @@ class TopicViewModel @AssistedInject constructor(
     @Assisted("id") var id: String?,
     private val networkRepo: NetworkRepo,
     private val blackListRepo: BlackListRepo,
+    private val localFollows: LocalFollowStore,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -57,6 +62,29 @@ class TopicViewModel @AssistedInject constructor(
     var isFollowed by mutableStateOf(false)
     var isBlocked by mutableStateOf(false)
         private set
+
+    val localFollowTarget: LocalFollowTarget?
+        get() {
+            val data = (topicState as? LoadingState.Success)?.response ?: return null
+            val type = when (data.entityType) {
+                "topic" -> LocalFollowTargetType.TOPIC
+                "product" -> LocalFollowTargetType.PRODUCT
+                else -> return null
+            }
+            val id = data.id?.takeIf { it.isNotBlank() } ?: return null
+            val title = data.title?.takeIf { it.isNotBlank() } ?: return null
+            return LocalFollowTarget(type, id, title)
+        }
+
+    fun setLocalFollow(target: LocalFollowTarget, isFollowed: Boolean) {
+        viewModelScope.launch {
+            try {
+                localFollows.setFollowed(target, isFollowed)
+            } catch (_: IOException) {
+                toastText = AppLanguage.getString(R.string.error_local_follow)
+            }
+        }
+    }
 
     private fun fetchTopicLayout() {
         viewModelScope.launch(Dispatchers.IO) {

@@ -11,6 +11,7 @@ import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.constant.Constants.VERSION_CODE
 import com.example.c001apk.compose.constant.Constants.VERSION_NAME
 import com.example.c001apk.compose.logic.accounts.SavedAccount
+import com.example.c001apk.compose.logic.follow.LocalFollowTarget
 import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.model.HapticStrength
 import com.example.c001apk.compose.logic.model.MainNavigationOrder
@@ -88,7 +89,10 @@ data class UserPreferencesCompat(
     val autoClearImageCache: Boolean = false,
     val enableAiSummary: Boolean = true,
     val useOfficialAiAssistant: Boolean = true,
+    val localFollowTargets: List<LocalFollowTarget> = emptyList(),
 ) {
+    val hasLocalFollows: Boolean get() = localFollows.isNotEmpty() || localFollowTargets.isNotEmpty()
+
     constructor(
         original: UserPreferences,
     ) : this(
@@ -144,6 +148,7 @@ data class UserPreferencesCompat(
             original.localFollowsList.map {
                 com.example.c001apk.compose.logic.follow.LocalFollowUser(it.uid, it.name, it.avatar)
             },
+        localFollowTargets = original.localFollowTargetsList.map(LocalFollowTarget::fromProto),
         quietFollow = original.quietFollow,
         defaultSearchOrder = original.defaultSearchOrder.ifEmpty { "COMPREHENSIVE" },
         readingMode = original.readingMode.coerceIn(0, 2),
@@ -243,6 +248,7 @@ data class UserPreferencesCompat(
                 },
             )
             .setQuietFollow(quietFollow)
+            .addAllLocalFollowTargets(localFollowTargets.map(LocalFollowTarget::toProto))
             .setFollowSelection(followSelection)
             .setFollowSelectionConfigured(true)
             .setDefaultSearchOrder(defaultSearchOrder)

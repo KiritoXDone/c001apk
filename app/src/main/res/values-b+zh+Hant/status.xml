@@ -49,6 +49,6 @@
     <string name="identity_input_missing">未識別到唯一的 ShuzlmID。請在官方同一頁面點選“複製 OAID” 5 次，再貼上完整文字。</string>
     <string name="identity_input_invalid">數盟 ID 為空或格式無效，請稍等後重新複製</string>
     <string name="identity_fetch_failed">無法獲取數盟 ID，請檢查網路後重試，或手動匯入</string>
-    <string name="follow_failed_users">%1$d 位使用者的動態無法載入，點選重試</string>
+    <string name="follow_sources_failed">%1$d 個關注項目的動態無法載入，請重試</string>
     <string name="public_feed_unavailable">公開分享頁暫無正文。點選重試完成驗證，或檢查登入和裝置標識。</string>
 </resources>

@@ -30,13 +30,12 @@
     <string name="blocklist_view_user">Tap an entry to view the user profile</string>
     <string name="blocklist_view_topic">Tap an entry to view the topic</string>
     <string name="follow_settings">Follow settings</string>
-    <string name="follow_quiet_add">Log in, then long-press Follow on a user profile to add them</string>
+    <string name="follow_quiet_add">Lets you follow users, topics, and devices locally while signed in</string>
     <string name="follow_local_notice">Lists are stored on this device and kept when switching accounts or turning this off.</string>
     <string name="follow_local_count">Following: %1$d</string>
     <string name="follow_local_empty">No local follows yet</string>
-    <string name="follow_view_profile">Tap a user to view their profile</string>
     <string name="follow_remove_title">Remove local follow?</string>
-    <string name="follow_remove_summary">Only removes this user from the device list. Account follows stay unchanged.</string>
+    <string name="follow_remove_summary">This will remove the follow from this device.</string>
     <string name="follow_remove">Remove local follow</string>
     <string name="follow_local_only">Stored on this device</string>
     <string name="follow_no_sync">Does not sync with account follows</string>

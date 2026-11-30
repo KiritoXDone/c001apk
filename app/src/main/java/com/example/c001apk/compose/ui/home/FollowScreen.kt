@@ -111,7 +111,7 @@ fun FollowScreen(
             val localHeader: @Composable () -> Unit = {
                 LocalFollowHeader(warning = model.warning, onManage = onManage, onRetry = model::loadMore)
             }
-            if (prefs.localFollows.isEmpty()) {
+            if (!prefs.hasLocalFollows) {
                 Column(
                     Modifier.fillMaxSize()
                         .verticalScroll(rememberTopBarScrollState())

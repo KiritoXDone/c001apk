@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.ContentShareMenuItems
@@ -89,6 +91,7 @@ fun TopicScreen(
 
     val context = LocalContext.current
     val density = LocalDensity.current
+    val prefs = LocalUserPreferences.current
     var titleBarHeight by remember { mutableIntStateOf(0) }
     var dropdownMenuExpanded by remember { mutableStateOf(false) }
     var menuHeld by remember { mutableStateOf(false) }
@@ -217,6 +220,29 @@ fun TopicScreen(
                                                     if (viewModel.entityType == "topic")
                                                         viewModel.onGetFollow()
                                                     else viewModel.onPostFollow()
+                                                },
+                                            )
+                                        }
+                                        val target = viewModel.localFollowTarget
+                                        if (target != null && (!prefs.isLogin || prefs.quietFollow)) {
+                                            val isFollowed = prefs.localFollowTargets.any { it.key == target.key }
+                                            DropdownMenuItem(
+                                                modifier = Modifier.testTag("topic_local_follow"),
+                                                text = {
+                                                    Text(
+                                                        stringResource(
+                                                            when {
+                                                                prefs.isLogin && isFollowed -> R.string.user_quietly_followed
+                                                                prefs.isLogin -> R.string.user_quiet_follow
+                                                                isFollowed -> R.string.user_locally_followed
+                                                                else -> R.string.user_local_follow
+                                                            },
+                                                        ),
+                                                    )
+                                                },
+                                                onClick = {
+                                                    dropdownMenuExpanded = false
+                                                    viewModel.setLocalFollow(target, !isFollowed)
                                                 },
                                             )
                                         }

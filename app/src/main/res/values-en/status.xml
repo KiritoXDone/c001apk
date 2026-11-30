@@ -48,6 +48,6 @@
     <string name="identity_input_missing">A unique ShuzlmID was not found. Tap Copy OAID 5 times on the same Coolapk page, then paste the full text.</string>
     <string name="identity_input_invalid">ShuzlmID is empty or invalid. Wait a moment, then copy it again.</string>
     <string name="identity_fetch_failed">Could not fetch ShuzlmID. Check your network and retry, or import it manually.</string>
-    <string name="follow_failed_users">Could not load %1$d user feeds. Tap to retry.</string>
+    <string name="follow_sources_failed">Could not load posts from %1$d follows. Try again.</string>
     <string name="public_feed_unavailable">The public page has no content. Retry to complete verification, or check your login and device ID.</string>
 </resources>

@@ -49,6 +49,6 @@
     <string name="identity_input_missing">고유한 ShuzlmID를 찾지 못했습니다. 공식 Coolapk의 같은 페이지에서 复制 OAID를 5번 누른 후 전체 텍스트를 붙여 넣으세요.</string>
     <string name="identity_input_invalid">ShuzlmID가 비어 있거나 유효하지 않습니다. 잠시 후 다시 복사하세요.</string>
     <string name="identity_fetch_failed">ShuzlmID를 가져올 수 없습니다. 네트워크를 확인하고 다시 시도하거나 직접 가져오세요.</string>
-    <string name="follow_failed_users">사용자 %1$d명의 게시물을 불러올 수 없습니다. 눌러서 다시 시도하세요.</string>
+    <string name="follow_sources_failed">팔로우한 항목 %1$d개의 게시물을 불러올 수 없습니다. 다시 시도하세요.</string>
     <string name="public_feed_unavailable">공개 페이지에 본문이 없습니다. 다시 시도하여 인증하거나 로그인 및 기기 ID를 확인하세요.</string>
 </resources>

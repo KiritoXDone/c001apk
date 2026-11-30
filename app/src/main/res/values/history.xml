@@ -30,13 +30,12 @@
     <string name="blocklist_view_user">点击条目查看用户主页</string>
     <string name="blocklist_view_topic">点击条目查看话题</string>
     <string name="follow_settings">关注设置</string>
-    <string name="follow_quiet_add">登录后长按用户主页的关注按钮添加</string>
+    <string name="follow_quiet_add">登录后可在用户、话题和设备页面添加本地关注</string>
     <string name="follow_local_notice">名单仅保存在本机，切换账号或关闭开关后仍保留。</string>
     <string name="follow_local_count">已关注 %1$d 人</string>
     <string name="follow_local_empty">还没有本地关注</string>
-    <string name="follow_view_profile">点击用户查看主页</string>
     <string name="follow_remove_title">取消本地关注？</string>
-    <string name="follow_remove_summary">仅从本机名单移除，不会改变账号的关注关系。</string>
+    <string name="follow_remove_summary">此关注项将从本机名单移除。</string>
     <string name="follow_remove">移除本地关注</string>
     <string name="follow_local_only">仅保存在本机</string>
     <string name="follow_no_sync">不会同步账号关注</string>

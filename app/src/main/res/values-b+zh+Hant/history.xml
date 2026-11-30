@@ -31,13 +31,12 @@
     <string name="blocklist_view_user">點選條目檢視使用者主頁</string>
     <string name="blocklist_view_topic">點選條目檢視話題</string>
     <string name="follow_settings">關注設定</string>
-    <string name="follow_quiet_add">登入後長按使用者主頁的關注按鈕新增</string>
+    <string name="follow_quiet_add">登入後可在使用者、話題及裝置頁面新增本機關注</string>
     <string name="follow_local_notice">名單僅儲存在本機，切換賬號或關閉開關後仍保留。</string>
     <string name="follow_local_count">已關注 %1$d 人</string>
     <string name="follow_local_empty">還沒有本地關注</string>
-    <string name="follow_view_profile">點選使用者檢視主頁</string>
     <string name="follow_remove_title">取消本地關注？</string>
-    <string name="follow_remove_summary">僅從本機名單移除，不會改變賬號的關注關係。</string>
+    <string name="follow_remove_summary">這個關注項目將從本機名單移除。</string>
     <string name="follow_remove">移除本地關注</string>
     <string name="follow_local_only">僅儲存在本機</string>
     <string name="follow_no_sync">不會同步賬號關注</string>

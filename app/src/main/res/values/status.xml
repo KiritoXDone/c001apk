@@ -48,6 +48,6 @@
     <string name="identity_input_missing">未识别到唯一的 ShuzlmID。请在官方同一页面点击“复制 OAID” 5 次，再粘贴完整文本。</string>
     <string name="identity_input_invalid">数盟 ID 为空或格式无效，请稍等后重新复制</string>
     <string name="identity_fetch_failed">无法获取数盟 ID，请检查网络后重试，或手动导入</string>
-    <string name="follow_failed_users">%1$d 位用户的动态无法加载，点击重试</string>
+    <string name="follow_sources_failed">%1$d 个关注项的动态无法加载，请重试</string>
     <string name="public_feed_unavailable">公开分享页暂无正文。点击重试完成验证，或检查登录和设备标识。</string>
 </resources>

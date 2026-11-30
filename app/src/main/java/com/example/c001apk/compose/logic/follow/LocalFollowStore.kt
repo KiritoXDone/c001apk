@@ -30,6 +30,13 @@ constructor(private val preferences: DataStore<UserPreferencesCompat>) {
         it.copy(localFollows = it.localFollows.filterNot { user -> user.uid == uid })
     }
 
+    suspend fun setFollowed(target: LocalFollowTarget, isFollowed: Boolean) {
+        preferences.updateData { prefs ->
+            val remaining = prefs.localFollowTargets.filterNot { it.key == target.key }
+            prefs.copy(localFollowTargets = if (isFollowed) listOf(target) + remaining else remaining)
+        }
+    }
+
     suspend fun setQuiet(enabled: Boolean) = preferences.updateData {
         it.copy(quietFollow = enabled)
     }

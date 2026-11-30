@@ -7,11 +7,20 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
 /** TG-Twilight's per-user merge semantics, implemented for native coroutines (AGPL-3.0). */
-class LocalFollowPager(
-    uids: List<String>,
-    private val fetch: suspend (String, Int, String?) -> LoadingState<List<HomeFeedResponse.Data>>,
+class LocalFollowPager internal constructor(
+    sources: List<Source>,
 ) {
-    private class Cursor(val uid: String) {
+    internal class Source(
+        val authorUid: String? = null,
+        val fetch: suspend (Int, String?) -> LoadingState<List<HomeFeedResponse.Data>>,
+    )
+
+    constructor(
+        uids: List<String>,
+        fetch: suspend (String, Int, String?) -> LoadingState<List<HomeFeedResponse.Data>>,
+    ) : this(uids.distinct().map { uid -> Source(uid) { page, last -> fetch(uid, page, last) } })
+
+    private class Cursor(val source: Source) {
         var page = 1
         var last: String? = null
         var ended = false
@@ -19,12 +28,12 @@ class LocalFollowPager(
         val seen = mutableSetOf<String>()
     }
 
-    private val cursors = uids.distinct().map(::Cursor)
+    private val cursors = sources.map(::Cursor)
     private val seen = mutableSetOf<String>()
     var warning: String? = null
         private set
 
-    var failedUsers = 0
+    var failedSources = 0
         private set
 
     val isEnd
@@ -44,7 +53,7 @@ class LocalFollowPager(
                         .map { cursor ->
                             async {
                                 repeat(3) {
-                                    when (val state = fetch(cursor.uid, cursor.page, cursor.last)) {
+                                    when (val state = cursor.source.fetch(cursor.page, cursor.last)) {
                                         is LoadingState.Error -> return@async cursor to 1
                                         LoadingState.Empty -> {
                                             cursor.ended = true
@@ -58,7 +67,7 @@ class LocalFollowPager(
                                             val feeds = items.filter {
                                                 it.entityType == "feed" &&
                                                     !it.id.isNullOrBlank() &&
-                                                    it.uid == cursor.uid
+                                                    (cursor.source.authorUid == null || it.uid == cursor.source.authorUid)
                                             }
                                             cursor.last = items.lastOrNull { !it.id.isNullOrBlank() }?.id ?: cursor.last
                                             cursor.page++
@@ -94,10 +103,10 @@ class LocalFollowPager(
             val item = cursor.buffer.removeAt(0)
             if (seen.add(item.id!!)) output.add(item)
         }
-        failedUsers = failures
+        failedSources = failures
         warning =
             when {
-                failures > 0 -> "$failures user feeds could not be loaded"
+                failures > 0 -> "$failures feeds could not be loaded"
                 deferred > 0 -> "Some content was filtered"
                 else -> null
             }

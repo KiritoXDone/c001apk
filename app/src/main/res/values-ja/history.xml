@@ -31,13 +31,12 @@
     <string name="blocklist_view_user">項目をタップしてプロフィールを表示</string>
     <string name="blocklist_view_topic">項目をタップしてトピックを表示</string>
     <string name="follow_settings">フォロー設定</string>
-    <string name="follow_quiet_add">ログイン後、プロフィールの「フォロー」を長押しして追加します</string>
+    <string name="follow_quiet_add">ログイン中にユーザー、トピック、端末をローカルでフォローできます</string>
     <string name="follow_local_notice">リストはこの端末に保存されます。アカウントの切り替えや機能の無効化では削除されません。</string>
     <string name="follow_local_count">フォロー中：%1$d 人</string>
     <string name="follow_local_empty">ローカルフォローはありません</string>
-    <string name="follow_view_profile">ユーザーをタップしてプロフィールを表示</string>
     <string name="follow_remove_title">ローカルフォローを解除しますか？</string>
-    <string name="follow_remove_summary">この端末のリストからのみ削除します。アカウントのフォローは変更しません。</string>
+    <string name="follow_remove_summary">この端末のフォロー一覧から削除します。</string>
     <string name="follow_remove">ローカルフォローを解除</string>
     <string name="follow_local_only">この端末に保存</string>
     <string name="follow_no_sync">アカウントのフォローとは同期しません</string>

@@ -8,15 +8,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.R
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.c001apk.compose.logic.follow.LocalFollowTarget
+import com.example.c001apk.compose.logic.follow.LocalFollowTargetType
 import com.example.c001apk.compose.logic.follow.LocalFollowUser
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.*
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
+import com.example.c001apk.compose.util.makeToast
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
@@ -24,10 +28,22 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun LocalFollowListScreen(onBack: () -> Unit, onUser: (String) -> Unit) {
+fun LocalFollowListScreen(
+    onBack: () -> Unit,
+    onUser: (String) -> Unit,
+    onTarget: (LocalFollowTarget) -> Unit,
+) {
     val prefs = LocalUserPreferences.current
     val model = hiltViewModel<FollowSettingsViewModel>()
-    var remove by remember { mutableStateOf<LocalFollowUser?>(null) }
+    val context = LocalContext.current
+    var confirmRemove by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val removeError = stringResource(R.string.error_local_follow)
+    LaunchedEffect(model.removeError) {
+        if (model.removeError) {
+            context.makeToast(removeError)
+            model.clearRemoveError()
+        }
+    }
     MiuixScaffold(
         topBar = { MiuixTopBar(title = stringResource(R.string.follow_local_title), navigationIcon = { BackButton(onBack) }) },
     ) { padding ->
@@ -51,63 +67,108 @@ fun LocalFollowListScreen(onBack: () -> Unit, onUser: (String) -> Unit) {
                     Modifier.padding(horizontal = 28.dp).padding(bottom = 16.dp),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                SmallTitle(stringResource(R.string.follow_local_count, prefs.localFollows.size))
+                if (prefs.localFollows.isNotEmpty()) {
+                    SmallTitle(stringResource(R.string.follow_local_count, prefs.localFollows.size))
+                }
             }
             itemsIndexed(prefs.localFollows, key = { _, user -> user.uid }) { index, user ->
                 GroupedListItem(first = index == 0, last = index == prefs.localFollows.lastIndex) {
-                    LocalFollowUserRow(user, onUser = { onUser(user.uid) }, onRemove = { remove = user })
+                    LocalFollowUserRow(
+                        user,
+                        onUser = { onUser(user.uid) },
+                        onRemove = { confirmRemove = { model.remove(user.uid) } },
+                    )
                 }
             }
-            item(key = "hint") {
-                if (prefs.localFollows.isEmpty()) {
+            LocalFollowTargetType.entries.forEach { type ->
+                val targets = prefs.localFollowTargets.filter { it.type == type }
+                if (targets.isNotEmpty()) {
+                    item(key = type.name) {
+                        SmallTitle(stringResource(
+                            when (type) {
+                                LocalFollowTargetType.TOPIC -> R.string.follow_topics
+                                LocalFollowTargetType.PRODUCT -> R.string.follow_products
+                            },
+                        ))
+                    }
+                    itemsIndexed(targets, key = { _, target -> target.key }) { index, target ->
+                        GroupedListItem(first = index == 0, last = index == targets.lastIndex) {
+                            LocalFollowRow(
+                                title = target.title,
+                                onOpen = { onTarget(target) },
+                                onRemove = { confirmRemove = { model.remove(target) } },
+                            )
+                        }
+                    }
+                }
+            }
+            if (!prefs.hasLocalFollows) {
+                item(key = "hint") {
                     PreferenceGroup {
                         BasicComponent(title = stringResource(R.string.follow_local_empty),
                             summary = stringResource(if (prefs.isLogin) R.string.follow_quiet_hint else R.string.follow_local_hint))
                     }
-                } else Text(stringResource(R.string.follow_view_profile), Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
-                    style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                }
             }
         }
     }
-    remove?.let { user ->
+    confirmRemove?.let { remove ->
         MiuixAlertDialog(
-            onDismissRequest = { remove = null },
+            onDismissRequest = { confirmRemove = null },
             title = { Text(stringResource(R.string.follow_remove_title)) },
             text = { Text(stringResource(R.string.follow_remove_summary)) },
             confirmButton = {
                 MiuixDialogButton(
                     destructive = true,
                     onClick = {
-                        remove = null
-                        model.remove(user.uid)
+                        confirmRemove = null
+                        remove()
                     },
                 ) {
                     Text(stringResource(R.string.action_remove))
                 }
             },
-            dismissButton = { MiuixDialogButton(onClick = { remove = null }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { MiuixDialogButton(onClick = { confirmRemove = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
 
 @Composable
 internal fun LocalFollowUserRow(user: LocalFollowUser, onUser: () -> Unit, onRemove: () -> Unit) {
-    var menu by remember(user.uid) { mutableStateOf(false) }
-    BasicComponent(
-        onClick = onUser,
+    val uid = "UID ${user.uid}"
+    LocalFollowRow(
+        title = user.name.ifBlank { uid },
+        subtitle = uid.takeIf { user.name.isNotBlank() },
+        onOpen = onUser,
+        onRemove = onRemove,
         startAction = {
             if (user.avatar.isBlank()) Icon(MiuixIcons.Glass.ContactsCircle, null, Modifier.size(40.dp))
             else CoilLoader(url = user.avatar, modifier = Modifier.size(40.dp).clip(CircleShape))
         },
+    )
+}
+
+@Composable
+private fun LocalFollowRow(
+    title: String,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+    subtitle: String? = null,
+    startAction: (@Composable () -> Unit)? = null,
+) {
+    var menu by remember { mutableStateOf(false) }
+    BasicComponent(
+        onClick = onOpen,
+        startAction = startAction,
         endActions = {
             MiuixMoreMenu(expanded = menu, onExpandedChange = { menu = it }) {
                 MiuixMenuItem(text = { Text(stringResource(R.string.follow_remove)) }, onClick = { menu = false; onRemove() })
             }
         },
     ) {
-        Text(user.name.ifBlank { "UID ${user.uid}" }, style = MiuixTheme.textStyles.headline2,
+        Text(title, style = MiuixTheme.textStyles.headline2,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (user.name.isNotBlank()) Text("UID ${user.uid}", style = MiuixTheme.textStyles.footnote1,
+        if (subtitle != null) Text(subtitle, style = MiuixTheme.textStyles.footnote1,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
     }
 }

@@ -82,6 +82,7 @@ message UserPreferences {
   bool disableOfficialAiAssistant = 73;
   reserved 74;
   reserved "showRawAiSummaryModal";
+  repeated LocalFollowTargetRecord localFollowTargets = 75;
 }
 
 enum ThemeType{
@@ -136,4 +137,10 @@ message LocalFollowRecord {
   string uid = 1;
   string name = 2;
   string avatar = 3;
+}
+
+message LocalFollowTargetRecord {
+  string id = 1;
+  string title = 2;
+  bool product = 3;
 }

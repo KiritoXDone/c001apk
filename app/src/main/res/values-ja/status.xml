@@ -49,6 +49,6 @@
     <string name="identity_input_missing">一意の ShuzlmID が見つかりません。公式 Coolapk の同じページで「复制 OAID」を 5 回タップし、全文を貼り付けてください。</string>
     <string name="identity_input_invalid">ShuzlmID が空か無効です。少し待ってからコピーし直してください。</string>
     <string name="identity_fetch_failed">ShuzlmID を取得できません。ネットワークを確認して再試行するか、手動でインポートしてください。</string>
-    <string name="follow_failed_users">%1$d 人の投稿を読み込めません。タップして再試行してください。</string>
+    <string name="follow_sources_failed">%1$d 件のフォロー先の投稿を読み込めませんでした。再試行してください。</string>
     <string name="public_feed_unavailable">公開ページに本文がありません。再試行して認証するか、ログインと端末 ID を確認してください。</string>
 </resources>

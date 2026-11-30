@@ -39,6 +39,8 @@ python .codex/skills/app-debug/scripts/run.py page.back --wait settled
 
 以「目标页面标题出现」作为验收依据，例如设置页核对 `设置` 标题与各分组的文案。观察转场时按 [动画](animations.md) 设置倍率，用 `--wait frame` 后立即 [截图](screenshots.md)。
 
+验证本地关注时，从话题或设备详情页的更多菜单添加，再打开 `local-follows` 检查分组、详情跳转和移除操作。回到关注页检查该来源的动态是否显示。登录时先在本地关注页开启悄悄关注。
+
 ## 结构说明
 
 主 Activity 持有单个 `navigator` 字段（手机布局）；宽屏分栏由 `detailNavigator` 承担详情，本通道只操作主导航。需要验证详情栏时，用控件点击进入 feed，不使用 `page.open`。

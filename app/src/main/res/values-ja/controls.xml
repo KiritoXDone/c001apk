@@ -190,8 +190,8 @@
     <string name="follow_all">すべてのフォロー</string>
     <string name="follow_local_title">ローカルフォロー</string>
     <string name="follow_current_category">現在のカテゴリ</string>
-    <string name="follow_quiet_hint">設定で非公開フォローを有効にし、プロフィールの「フォロー」を長押しして追加します。</string>
-    <string name="follow_local_hint">プロフィールで「ローカルでフォロー」を選ぶと、ここで投稿を見られます。</string>
+    <string name="follow_quiet_hint">非公開フォローを有効にしてから、ユーザー、トピック、端末のページで「非公開でフォロー」を選んでください。</string>
+    <string name="follow_local_hint">ユーザー、トピック、端末のページで「ローカルでフォロー」を選ぶと、ここに投稿が表示されます。</string>
     <string name="follow_mine">自分のフォロー</string>
     <string name="follow_theirs">このユーザーのフォロー</string>
     <string name="followers_mine">自分のフォロワー</string>

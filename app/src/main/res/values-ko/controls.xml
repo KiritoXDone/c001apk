@@ -190,8 +190,8 @@
     <string name="follow_all">전체 팔로우</string>
     <string name="follow_local_title">로컬 팔로우</string>
     <string name="follow_current_category">현재 분류</string>
-    <string name="follow_quiet_hint">설정에서 비공개 팔로우를 켠 후 프로필의 팔로우를 길게 눌러 추가하세요.</string>
-    <string name="follow_local_hint">프로필에서 로컬 팔로우를 누르면 여기에서 게시물을 볼 수 있습니다.</string>
+    <string name="follow_quiet_hint">비공개 팔로우를 켠 후 사용자, 주제 또는 기기 페이지에서 비공개 팔로우를 선택하세요.</string>
+    <string name="follow_local_hint">사용자, 주제 또는 기기 페이지에서 로컬 팔로우를 선택하면 여기에 게시물이 표시됩니다.</string>
     <string name="follow_mine">내 팔로우</string>
     <string name="follow_theirs">이 사용자의 팔로우</string>
     <string name="followers_mine">내 팔로워</string>

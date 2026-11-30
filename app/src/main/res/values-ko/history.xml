@@ -31,13 +31,12 @@
     <string name="blocklist_view_user">항목을 눌러 프로필 보기</string>
     <string name="blocklist_view_topic">항목을 눌러 주제 보기</string>
     <string name="follow_settings">팔로우 설정</string>
-    <string name="follow_quiet_add">로그인 후 프로필의 팔로우를 길게 눌러 추가하세요</string>
+    <string name="follow_quiet_add">로그인한 상태에서 사용자, 주제, 기기를 로컬에서 팔로우할 수 있습니다</string>
     <string name="follow_local_notice">목록은 이 기기에 저장됩니다. 계정을 전환하거나 기능을 꺼도 유지됩니다.</string>
     <string name="follow_local_count">팔로우: %1$d명</string>
     <string name="follow_local_empty">아직 로컬 팔로우 없음</string>
-    <string name="follow_view_profile">사용자를 눌러 프로필 보기</string>
     <string name="follow_remove_title">로컬 팔로우를 취소할까요?</string>
-    <string name="follow_remove_summary">이 기기의 목록에서만 제거합니다. 계정 팔로우는 유지됩니다.</string>
+    <string name="follow_remove_summary">이 기기의 팔로우 목록에서 삭제합니다.</string>
     <string name="follow_remove">로컬 팔로우 취소</string>
     <string name="follow_local_only">이 기기에 저장됨</string>
     <string name="follow_no_sync">계정 팔로우와 동기화되지 않습니다</string>

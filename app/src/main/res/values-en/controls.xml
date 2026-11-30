@@ -190,8 +190,8 @@
     <string name="follow_all">All follows</string>
     <string name="follow_local_title">Local follows</string>
     <string name="follow_current_category">Current category</string>
-    <string name="follow_quiet_hint">Enable quiet follows in Settings, then long-press Follow on a user profile to add someone.</string>
-    <string name="follow_local_hint">Tap Follow locally on a user profile to see their posts here.</string>
+    <string name="follow_quiet_hint">Enable quiet follows, then choose Follow quietly on a user, topic, or device page.</string>
+    <string name="follow_local_hint">Choose Follow locally on a user, topic, or device page to see its posts here.</string>
     <string name="follow_mine">People I follow</string>
     <string name="follow_theirs">People they follow</string>
     <string name="followers_mine">My followers</string>
