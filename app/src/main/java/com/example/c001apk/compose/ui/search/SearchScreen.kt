@@ -1,9 +1,5 @@
 package com.example.c001apk.compose.ui.search
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
@@ -14,10 +10,13 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.component.*
@@ -26,6 +25,8 @@ import com.example.c001apk.compose.ui.component.MiuixAlertDialog as AlertDialog
 import com.example.c001apk.compose.ui.component.cards.SearchHistoryCard
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
+import top.yukonga.miuix.kmp.nav.transition.NavRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Created by bggRGjQaUbCoE on 2024/6/6 */
@@ -41,20 +42,25 @@ fun SearchScreen(
     val viewModel = hiltViewModel<SearchViewModel>(key = title)
     val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle(initialValue = emptyList())
     var searchExpanded by rememberSaveable(title) { mutableStateOf(false) }
+    var isInitialFocusPending by rememberSaveable(title) { mutableStateOf(true) }
     var showClearDialog by remember { mutableStateOf(false) }
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val transition = LocalNavTransitionScope.current
+    val isAutoFocusReady by remember(transition) {
+        derivedStateOf {
+            transition.role == NavRole.Incoming || transition.role == NavRole.Top
+        }
+    }
+    val searchHint = if (!title.isNullOrEmpty()) stringResource(R.string.search_hint_in, title)
+        else stringResource(R.string.search_all_hint)
+    val searchTextStyle = MiuixTheme.textStyles.main
 
     fun dismissInput() {
+        isInitialFocusPending = false
         searchExpanded = false
         focusManager.clearFocus()
         keyboardController?.hide()
-    }
-    fun cancelSearch() {
-        onQueryChange("")
-        dismissInput()
     }
     fun onCheckSearch(keyword: String = query) {
         if (keyword.isNotBlank()) {
@@ -64,36 +70,31 @@ fun SearchScreen(
             onSearch(keyword)
         }
     }
-    BackHandler(enabled = searchExpanded || query.isNotEmpty()) { cancelSearch() }
 
     MiuixScaffold(
         topBar = {
-            Column {
-                MiuixTopBar(title = stringResource(R.string.search_hint), navigationIcon = { BackButton(onBackClick) })
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+            MiuixHeader(
+                navigationIcon = { BackButton(onBackClick) },
+                title = {
                     MiuixSearchField(
                         query = query,
                         onQueryChange = onQueryChange,
                         onSearch = { onCheckSearch(it) },
                         expanded = searchExpanded,
-                        onExpandedChange = { searchExpanded = it },
-                        shouldAutoFocus = true,
-                        interactionSource = interactionSource,
-                        label = if (!title.isNullOrEmpty()) stringResource(R.string.search_hint_in, title)
-                            else stringResource(R.string.search_all_hint),
-                        modifier = Modifier.weight(1f).testTag("search_input"),
+                        onExpandedChange = {
+                            searchExpanded = it
+                            if (it) isInitialFocusPending = false
+                        },
+                        shouldAutoFocus = isInitialFocusPending,
+                        isAutoFocusReady = isAutoFocusReady,
+                        minimumAutoFocusState = Lifecycle.State.STARTED,
+                        textStyle = searchTextStyle,
+                        label = searchHint,
+                        modifier = Modifier.fillMaxWidth().testTag("search_input")
+                            .semantics { contentDescription = searchHint },
                     )
-                    AnimatedVisibility(visible = focused || searchExpanded || query.isNotEmpty()) {
-                        IconButton(onClick = ::cancelSearch, modifier = Modifier.padding(start = 4.dp)) {
-                            Text(stringResource(R.string.action_cancel), color = MiuixTheme.colorScheme.primary,
-                                style = MiuixTheme.textStyles.body1)
-                        }
-                    }
-                }
-            }
+                },
+            )
         },
     ) { padding ->
         Column(

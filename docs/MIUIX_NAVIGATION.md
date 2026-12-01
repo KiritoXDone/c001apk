@@ -32,6 +32,8 @@ Home and Following use native filled icons; Profile uses the original Miuix `Con
 
 底栏搜索使用同一个 `AppDestination.Search`，通过默认关闭的 `isFromBottomBar` 区分入口。`AppNavTransition` 将原生深度映射为同步的竖向位移与淡入淡出：主页内容向上移动 106 dp，Android 12 及以上附带最多 16 dp 的过渡模糊；搜索内容从下方 106 dp 进入。底栏胶囊和独立按钮作为一组向下退出，位移使用包含安全区的实际高度，最终缩放为 85%。所有逐帧值都在图形层读取。原生注册按 `AppNavEntry` 类型共享，因此适配器只保存主页与底栏搜索的视觉边界，搜索出栈后延续该边界供退出使用；其他路由或新主页访问接管时清除。
 
+搜索页顶栏仅保留返回按钮与同排的搜索框，不显示独立的“搜索”标题和“取消”按钮；输入提示及清空操作留在输入框内。搜索框沿用正文文字样式，避免继承顶栏标题字号。首次自动聚焦在条目开始可见、生命周期达到 `STARTED` 时触发，聚焦后主动请求显示输入法，不再等待整段转场结束，也不使用固定延时。已被覆盖或正在退出的条目不发起首次聚焦；从结果页返回不再次自动弹出输入法。查询仍由原访问 ID 保存，退出过程不提前清空内容。搜索结果的进入与返回、其他入口的搜索沿用原有横向转场。页面内侧滑、系统预测返回、关闭预测返回的设置和搜索页内部返回处理保持原有优先级。
+
 Home tab positions remain in Room and are preserved when the editor or Home ViewModel is recreated.
 When the enabled home tabs change, the tab strip and pager layout are recreated together with the pager state. Selection is restored by tab identity, not by the old page index.
 
@@ -51,6 +53,8 @@ switch is off so sheets such as product specs stay still during cancelled gestur
 system settings are changed; system back-to-home and cross-activity animations remain owned by Android.
 
 Native in-content right swipes are enabled on ordinary routes when this switch is on, with the library's child-first gesture arbitration. The IME disables in-content dismissal while editing. WebView retains its internal-history BackHandler and disables in-content page dismissal; system back continues to reach the page handler before the navigator. Dialogs continue using their existing Miuix window back handling.
+
+搜索页不额外拦截返回来折叠输入状态或清空查询。输入法可见时先由系统收起；关闭后下一次返回直接交给原生导航出栈，不再多消耗一次返回。顶栏返回按钮直接出栈，关闭输入法不会清空搜索词。
 
 “更多评论”使用 `MiuixNavigationSheet` 的原生子导航栈，弹层为 `NavTransitions.Modal` 路由，拖拽关闭使用 `NavSwipeDirection.TopToBottom`，不再创建 `WindowBottomSheet`。回复数据仍由所属详情页的 ViewModel 持有，原生退出动画完成后才清理回复状态。
 
