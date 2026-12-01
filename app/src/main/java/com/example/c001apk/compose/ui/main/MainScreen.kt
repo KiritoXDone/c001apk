@@ -138,11 +138,7 @@ internal fun MainScreen(
                                 bottomPadding = mainPadding.calculateBottomPadding(),
                                 onLogin = onLogin,
                                 onViewUser = onViewUser,
-                                onViewFeed = onViewFeed,
-                                onOpenLink = onOpenLink,
-                                onCopyText = onCopyText,
                                 onViewFFFList = onViewFFFList,
-                                onReport = onReport,
                                 onViewNotice = onViewNotice,
                                 onViewHistory = onViewHistory,
                             )

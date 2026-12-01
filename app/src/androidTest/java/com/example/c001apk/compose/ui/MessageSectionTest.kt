@@ -1,6 +1,7 @@
 package com.example.c001apk.compose.ui
 
 import android.os.ParcelFileDescriptor
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,10 +20,13 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.c001apk.compose.ui.message.MessageSection
+import com.example.c001apk.compose.R
+import com.example.c001apk.compose.ui.message.ProfileAccount
+import com.example.c001apk.compose.ui.message.ProfileDashboard
 import com.example.c001apk.compose.ui.notification.NoticeType
 import com.example.c001apk.compose.ui.notification.NotificationCategories
 import com.example.c001apk.compose.ui.notification.NotificationPager
+import com.example.c001apk.compose.ui.notification.notificationCategories
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,47 +47,56 @@ class MessageSectionTest {
         }
     }).around(compose)
 
-    @Test fun fourOriginalListRowsRemainVerticalAndOpenTheirOwnDestinations() {
+    @Test fun dashboardStacksNotificationsAndPrivateMessages() {
         val opened = mutableListOf<NoticeType>()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent {
-            C001apkComposeTheme(materialYou = false, fontScale = 1.3f) {
-                MessageSection(
-                    modifier = Modifier.width(280.dp),
-                    counts = mapOf(NoticeType.AT to 2, NoticeType.COMMENT to 3,
-                        NoticeType.NOTIFICATION to 5, NoticeType.LIKE to 107,
-                        NoticeType.FOLLOW to 0, NoticeType.MESSAGE to 1),
-                    onViewNotice = opened::add,
-                )
+            C001apkComposeTheme(materialYou = false, fontScale = 1f) {
+                Box(Modifier.width(350.dp)) {
+                    ProfileDashboard(
+                        account = ProfileAccount("示例用户", "", "4", "68", "100"),
+                        statistics = listOf("70", "62", "27"),
+                        counts = mapOf(
+                            NoticeType.AT to 2,
+                            NoticeType.COMMENT to 3,
+                            NoticeType.NOTIFICATION to 5,
+                            NoticeType.LIKE to 107,
+                            NoticeType.FOLLOW to 0,
+                            NoticeType.MESSAGE to 1,
+                        ),
+                        onOpenAccount = {},
+                        onOpenStatistic = {},
+                        onViewNotice = opened::add,
+                    )
+                }
             }
         }
-        compose.onAllNodes(hasClickAction()).assertCountEquals(4)
-        compose.onNodeWithText("10").assertIsDisplayed()
-        compose.onNodeWithText("99+").assertIsDisplayed()
-        compose.onNodeWithText("0").assertDoesNotExist()
-        compose.onNodeWithText("@我的动态").assertDoesNotExist()
-        compose.onNodeWithText("@我的评论").assertDoesNotExist()
-        compose.onNodeWithText("信息").assertDoesNotExist()
-        val labels = listOf("通知", "点赞", "关注", "私信")
-        val bounds = labels.map { label ->
-            compose.onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        }
-        bounds.zipWithNext().forEach { (first, second) ->
-            assertEquals(first.left, second.left, 1f)
-            assertTrue(first.bottom <= second.top)
-        }
-        labels.forEach { compose.onNodeWithText(it).performClick() }
+
+        val notices = compose.onNodeWithTag("profile_message_NOTICES").assertIsDisplayed()
+        val messages = compose.onNodeWithTag("profile_message_MESSAGES").assertIsDisplayed()
+        val noticeBounds = notices.fetchSemanticsNode().boundsInRoot
+        val messageBounds = messages.fetchSemanticsNode().boundsInRoot
+        assertEquals(noticeBounds.left, messageBounds.left, 1f)
+        assertTrue(noticeBounds.bottom <= messageBounds.top)
+        notices.assert(
+            hasContentDescription(
+                context.getString(R.string.unread_description, context.getString(R.string.notice_notifications), "117"),
+            ),
+        )
+        listOf(notices, messages).forEach { it.performClick() }
         compose.runOnIdle {
-            assertEquals(listOf(NoticeType.NOTICES, NoticeType.LIKE, NoticeType.FOLLOW, NoticeType.MESSAGE), opened)
+            assertEquals(listOf(NoticeType.NOTICES, NoticeType.MESSAGE), opened)
         }
     }
 
     @Test fun notificationTabsSupportSwipesClicksAndRestoreListPositions() {
         lateinit var pager: PagerState
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val lists = mutableMapOf<NoticeType, LazyListState>()
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             C001apkComposeTheme(materialYou = false) {
-                val state = rememberPagerState { 3 }
+                val state = rememberPagerState { notificationCategories.size }
                 SideEffect { pager = state }
                 Column(Modifier.fillMaxSize()) {
                     NotificationCategories(state)
@@ -113,23 +126,30 @@ class MessageSectionTest {
         awaitPage(0, NoticeType.NOTIFICATION)
         compose.onNodeWithTag("list-NOTIFICATION").performScrollToIndex(25)
         compose.onNodeWithTag("list-NOTIFICATION").performTouchInput { swipeLeft() }
-        awaitPage(1, NoticeType.AT)
-        compose.onNodeWithText("@我的评论").performClick()
-        awaitPage(2, NoticeType.COMMENT)
+        awaitPage(1, NoticeType.LIKE)
+        compose.onNodeWithTag("list-LIKE").performTouchInput { swipeLeft() }
+        awaitPage(2, NoticeType.FOLLOW)
+        compose.onNodeWithTag("list-FOLLOW").performTouchInput { swipeLeft() }
+        awaitPage(3, NoticeType.AT)
+        compose.onNodeWithText(context.getString(NoticeType.COMMENT.titleRes)).performClick()
+        awaitPage(4, NoticeType.COMMENT)
         compose.onNodeWithTag("list-COMMENT").performScrollToIndex(18)
         compose.onNodeWithTag("list-COMMENT").performTouchInput { swipeRight() }
-        awaitPage(1, NoticeType.AT)
-        compose.onNodeWithText("信息").performClick()
-        awaitPage(0, NoticeType.NOTIFICATION)
-        compose.runOnIdle { assertEquals(25, lists.getValue(NoticeType.NOTIFICATION).firstVisibleItemIndex) }
-        compose.onNodeWithText("@我的评论").performClick()
-        awaitPage(2, NoticeType.COMMENT)
+        awaitPage(3, NoticeType.AT)
+        compose.onNodeWithText(context.getString(NoticeType.COMMENT.titleRes)).performClick()
+        awaitPage(4, NoticeType.COMMENT)
         compose.runOnIdle { assertEquals(18, lists.getValue(NoticeType.COMMENT).firstVisibleItemIndex) }
 
         restoration.emulateSavedInstanceStateRestore()
-        awaitPage(2, NoticeType.COMMENT)
+        awaitPage(4, NoticeType.COMMENT)
         compose.runOnIdle { assertEquals(18, lists.getValue(NoticeType.COMMENT).firstVisibleItemIndex) }
-        compose.onNodeWithText("信息").performClick()
+        compose.onNodeWithTag("list-COMMENT").performTouchInput { swipeRight() }
+        awaitPage(3, NoticeType.AT)
+        compose.onNodeWithTag("list-AT").performTouchInput { swipeRight() }
+        awaitPage(2, NoticeType.FOLLOW)
+        compose.onNodeWithTag("list-FOLLOW").performTouchInput { swipeRight() }
+        awaitPage(1, NoticeType.LIKE)
+        compose.onNodeWithText(context.getString(NoticeType.NOTIFICATION.titleRes)).performClick()
         awaitPage(0, NoticeType.NOTIFICATION)
         compose.runOnIdle {
             assertEquals(25, lists.getValue(NoticeType.NOTIFICATION).firstVisibleItemIndex)

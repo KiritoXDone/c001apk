@@ -23,6 +23,8 @@ import com.example.c001apk.compose.ui.feed.FeedScreen
 import com.example.c001apk.compose.ui.ffflist.FFFListScreen
 import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.ui.history.HistoryScreen
+import com.example.c001apk.compose.ui.history.HistoryType
+import com.example.c001apk.compose.ui.history.MyCollectionsScreen
 import com.example.c001apk.compose.ui.home.HomeTabEditorScreen
 import com.example.c001apk.compose.ui.login.LoginScreen
 import com.example.c001apk.compose.ui.notification.NoticeScreen
@@ -455,16 +457,27 @@ internal fun AppDestinationContent(
         }
 
         is AppDestination.History -> {
-            val type = route.type
-            HistoryScreen(
-                onBackClick = navigator::popBackStack,
-                type = type,
-                onViewUser = navigator::navigateToUser,
-                onReport = onReport,
-                onOpenLink = onOpenLink,
-                onViewFeed = onViewFeed,
-                onCopyText = navigator::navigateToCopyText,
-            )
+            when (HistoryType.valueOf(route.type)) {
+                HistoryType.FAV -> MyCollectionsScreen(
+                    onBack = navigator::popBackStack,
+                    onLogin = { navigator.navigate(AppDestination.Login) },
+                    onViewUser = navigator::navigateToUser,
+                    onViewFeed = onViewFeed,
+                    onOpenLink = onOpenLink,
+                    onCopyText = navigator::navigateToCopyText,
+                    onReport = onReport,
+                    onViewFFFList = navigator::navigateToFFFList,
+                )
+
+                HistoryType.HISTORY -> HistoryScreen(
+                    onBackClick = navigator::popBackStack,
+                    onViewUser = navigator::navigateToUser,
+                    onReport = onReport,
+                    onOpenLink = onOpenLink,
+                    onViewFeed = onViewFeed,
+                    onCopyText = navigator::navigateToCopyText,
+                )
+            }
         }
 
         is AppDestination.Chat -> {

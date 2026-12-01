@@ -6,6 +6,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.component.MiuixPagerTabRow
 import com.example.c001apk.compose.ui.component.TopBarScrollPage
 
@@ -14,7 +15,15 @@ internal fun NotificationCategories(
     pagerState: PagerState,
 ) {
     MiuixPagerTabRow(
-        tabs = notificationCategories.map { stringResource(it.titleRes) },
+        tabs = notificationCategories.map { category ->
+            stringResource(
+                when (category) {
+                    NoticeType.LIKE -> R.string.action_like
+                    NoticeType.FOLLOW -> R.string.follow
+                    else -> category.titleRes
+                },
+            )
+        },
         pagerState = pagerState,
     )
 }

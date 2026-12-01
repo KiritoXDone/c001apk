@@ -133,8 +133,13 @@
     <string name="profile_view_own">查看个人主页</string>
     <string name="profile_login">登录酷安</string>
     <string name="profile_login_summary">同步关注、收藏与消息</string>
-    <string name="profile_tools">常用功能</string>
+    <string name="profile_collections_and_history">收藏与记录</string>
+    <string name="profile_interactions">我的互动</string>
+    <string name="profile_notifications_summary">赞、评论与 @我的</string>
+    <string name="profile_messages_summary">聊天与私信会话</string>
     <string name="profile_local_favorites">本地收藏</string>
+    <string name="profile_cloud_favorites">云端收藏</string>
+    <string name="profile_cloud_favorites_login">登录后可查看云端收藏</string>
     <string name="profile_history">浏览历史</string>
     <string name="profile_recent">我的常去</string>
     <string name="profile_collections">我的收藏</string>
@@ -142,7 +147,11 @@
     <string name="profile_replies">我的回复</string>
     <string name="profile_posts">我的动态</string>
     <string name="profile_following">我的关注</string>
-    <string name="profile_experience_remaining">还差 %1$d 经验升到 Lv.%2$d</string>
+    <string name="profile_growth">等级进度</string>
+    <string name="profile_growth_level_range">Lv.%1$s → Lv.%2$d</string>
+    <string name="profile_growth_percent">%1$d%%</string>
+    <string name="profile_experience_to_go">还差 %1$d 经验</string>
+    <string name="profile_unread_count">%1$s 未读</string>
     <string name="profile_experience">%1$s / %2$s 经验</string>
     <string name="notice_mentions">@ 我的动态</string>
     <string name="notice_comment_mentions">@ 我的评论</string>
@@ -155,6 +164,7 @@
     <string name="notice_liker">点赞人：%1$s</string>
     <string name="notice_view_liked_content">查看被赞内容</string>
     <string name="notice_liked_content">被赞内容</string>
+    <string name="accounts_switch">账号切换</string>
     <string name="accounts_saved">已保存的账号</string>
     <string name="accounts_empty">暂无保存的账号</string>
     <string name="accounts_empty_summary">添加账号后，可在这里快速切换</string>

@@ -32,7 +32,7 @@ account-switch navigation and unread badges use stable page IDs rather than disp
 does not change the Home launch/back destination. The main pager and its saved state use page identity.
 Home and Following use native filled icons; Profile uses the original Miuix `ContactsCircle` in both states. The navigation component highlights the active destination.
 
-底栏未读数由 Activity 的 `MainViewModel` 持有，切换主页面和打开、返回详情不清零；账号切换、退出登录及接口返回的实际通知数决定更新。个人页清除某类角标或成功刷新通知数后，通过导航回调同步剩余未读总数，底栏与宽屏侧栏一起更新；打开通知分组不会提前清空组内其他分类，返回个人页后以刷新结果为准。OS4 底栏参照固定版本 example 保存 `GlassNavigationItem` 列表和角标回调，数字变化通过最新状态读取，避免普通重组重建图标与角标宿主。
+底栏未读数由 Activity 的 `MainViewModel` 持有，切换主页面和打开、返回详情不清零；账号切换、退出登录及接口返回的实际通知数决定更新。个人页清除某类角标或成功刷新通知数后，通过导航回调同步剩余未读总数，底栏与宽屏侧栏一起更新；通知页包含信息、提及动态、提及评论、点赞和关注五个标签，通知卡角标汇总这些分类。打开通知页不会提前清空分类未读，返回个人页后以刷新结果为准。私信保留独立入口和角标。OS4 底栏参照固定版本 example 保存 `GlassNavigationItem` 列表和角标回调，数字变化通过最新状态读取，避免普通重组重建图标与角标宿主。
 
 关注页的登录态标题使用透明的 Miuix 原生圆角文字按钮，文字和箭头共用点击区域与锚点，按钮标签为 `follow_category_selector`。标题菜单显式采用工具栏样式上下文：普通顶栏使用原生下拉，OS4 使用原生锚点变形，两者按按钮水平居中并遵循窗口边界。普通菜单的水平定位通过 `PopupPositionProvider` 适配，纵向避让和动画沿用原生实现。分类列表只显示单行名称和原生选中标记；选择后在原生退出完成回调中更新分类，避免标题宽度变化牵动收起动画。游客标题仍是不可点击的“本地关注”。
 
