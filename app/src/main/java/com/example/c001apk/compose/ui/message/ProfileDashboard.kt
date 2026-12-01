@@ -36,15 +36,10 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Email
 import top.yukonga.miuix.kmp.icon.glass.NotificationOutline
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val BadgeRedLight = Color(0xFFF2483F)
 private val BadgeRedDark = Color(0xFFFF453A)
-private val NoticeIconLight = Color(0xFF3482FF)
-private val NoticeIconDark = Color(0xFF2D6EE0)
-private val MessageIconLight = Color(0xFF5B6CF9)
-private val MessageIconDark = Color(0xFF4D5CE0)
 
 @Composable
 internal fun ProfileDashboard(
@@ -92,8 +87,6 @@ private fun ProfileMessageRow(
         else R.string.profile_messages_summary,
     )
     val icon = if (entry == MessageEntry.NOTICES) MiuixIcons.Glass.NotificationOutline else MiuixIcons.Glass.Email
-    val lightBg = if (entry == MessageEntry.NOTICES) NoticeIconLight else MessageIconLight
-    val darkBg = if (entry == MessageEntry.NOTICES) NoticeIconDark else MessageIconDark
     val description = if (count > 0) {
         stringResource(R.string.unread_description, label, count.toString())
     } else {
@@ -106,9 +99,7 @@ private fun ProfileMessageRow(
             .testTag("profile_message_${entry.name}")
             .semantics { contentDescription = description },
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        startAction = {
-            ProfileCategoryIcon(icon = icon, lightColor = lightBg, darkColor = darkBg)
-        },
+        startAction = { ProfileCategoryIcon(icon) },
         endActions = {
             if (count > 0) {
                 ProfileUnreadBadge(count)
@@ -150,22 +141,11 @@ internal fun ProfileSectionTitle(text: String) {
 }
 
 @Composable
-internal fun ProfileCategoryIcon(
-    icon: ImageVector,
-    lightColor: Color,
-    darkColor: Color,
-) {
-    val isDark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
-    Box(
-        modifier = Modifier.padding(end = 12.dp).size(28.dp)
-            .squircleBackground(if (isDark) darkColor else lightColor, 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(17.dp),
-            tint = Color.White,
-        )
-    }
+internal fun ProfileCategoryIcon(icon: ImageVector) {
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        modifier = Modifier.padding(end = 10.dp).size(20.dp),
+        tint = MiuixTheme.colorScheme.onSurface,
+    )
 }
