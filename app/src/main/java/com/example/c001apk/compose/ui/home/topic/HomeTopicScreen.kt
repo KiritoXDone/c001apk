@@ -55,7 +55,7 @@ fun HomeTopicScreen(
     val scope = rememberCoroutineScope()
     val currentIndex =
         when (type) {
-            TabType.TOPIC -> 1
+            TabType.TOPIC -> 2
             TabType.PRODUCT -> 0
             else -> throw IllegalArgumentException("invalid type: $type")
         }
