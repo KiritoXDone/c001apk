@@ -2,7 +2,6 @@ package com.example.c001apk.compose.ui.message
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.ffflist.FFFListType
@@ -139,22 +139,24 @@ private fun ProfileStatistics(values: List<String>, onOpen: (FFFListType) -> Uni
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         for ((index, entry) in entries.withIndex()) {
             val (type, label) = entry
-            Box(
-                Modifier.weight(1f).heightIn(min = 48.dp).testTag("profile_statistic_${type.name}")
+            Column(
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("profile_statistic_${type.name}")
                     .clickable(role = Role.Button) { onOpen(type) }.padding(horizontal = 4.dp, vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = values.getOrNull(index)?.takeIf(String::isNotBlank) ?: "—",
-                        style = MiuixTheme.textStyles.headline2,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = stringResource(label),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
+                Text(
+                    text = values.getOrNull(index)?.takeIf(String::isNotBlank) ?: "—",
+                    style = MiuixTheme.textStyles.headline2,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(label),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
