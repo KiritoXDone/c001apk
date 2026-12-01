@@ -133,7 +133,7 @@
     <string name="profile_view_own">View my profile</string>
     <string name="profile_login">Log in to Coolapk</string>
     <string name="profile_login_summary">Sync follows, collections and messages</string>
-    <string name="profile_tools">Tools</string>
+    <string name="profile_collections_and_history">Saved items and history</string>
     <string name="profile_local_favorites">Local favorites</string>
     <string name="profile_history">Browsing history</string>
     <string name="profile_recent">Frequent visits</string>
@@ -142,7 +142,11 @@
     <string name="profile_replies">My replies</string>
     <string name="profile_posts">My posts</string>
     <string name="profile_following">My follows</string>
-    <string name="profile_experience_remaining">%1$d XP to Lv.%2$d</string>
+    <string name="profile_growth">Level progress</string>
+    <string name="profile_growth_level_range">Lv. %1$s → Lv. %2$d</string>
+    <string name="profile_growth_percent">%1$d%%</string>
+    <string name="profile_experience_to_go">%1$d XP to go</string>
+    <string name="profile_unread_count">%1$s unread</string>
     <string name="profile_experience">%1$s / %2$s XP</string>
     <string name="notice_mentions">Post mentions</string>
     <string name="notice_comment_mentions">Comment mentions</string>
@@ -155,6 +159,7 @@
     <string name="notice_liker">Liked by %1$s</string>
     <string name="notice_view_liked_content">View liked content</string>
     <string name="notice_liked_content">Liked content</string>
+    <string name="accounts_switch">Switch account</string>
     <string name="accounts_saved">Saved accounts</string>
     <string name="accounts_empty">No saved accounts</string>
     <string name="accounts_empty_summary">Add an account to switch quickly here</string>

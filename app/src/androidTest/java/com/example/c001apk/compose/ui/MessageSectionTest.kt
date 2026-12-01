@@ -1,6 +1,7 @@
 package com.example.c001apk.compose.ui
 
 import android.os.ParcelFileDescriptor
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +20,9 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.c001apk.compose.ui.message.MessageSection
+import com.example.c001apk.compose.R
+import com.example.c001apk.compose.ui.message.ProfileAccount
+import com.example.c001apk.compose.ui.message.ProfileDashboard
 import com.example.c001apk.compose.ui.notification.NoticeType
 import com.example.c001apk.compose.ui.notification.NotificationCategories
 import com.example.c001apk.compose.ui.notification.NotificationPager
@@ -43,35 +46,57 @@ class MessageSectionTest {
         }
     }).around(compose)
 
-    @Test fun fourOriginalListRowsRemainVerticalAndOpenTheirOwnDestinations() {
+    @Test fun dashboardStacksInboxTilesAndKeepsMessageDestinations() {
         val opened = mutableListOf<NoticeType>()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent {
-            C001apkComposeTheme(materialYou = false, fontScale = 1.3f) {
-                MessageSection(
-                    modifier = Modifier.width(280.dp),
-                    counts = mapOf(NoticeType.AT to 2, NoticeType.COMMENT to 3,
-                        NoticeType.NOTIFICATION to 5, NoticeType.LIKE to 107,
-                        NoticeType.FOLLOW to 0, NoticeType.MESSAGE to 1),
-                    onViewNotice = opened::add,
-                )
+            C001apkComposeTheme(materialYou = false, fontScale = 1f) {
+                Box(Modifier.width(350.dp)) {
+                    ProfileDashboard(
+                        account = ProfileAccount("示例用户", "", "4", "68", "100"),
+                        statistics = listOf("70", "62", "27"),
+                        counts = mapOf(
+                            NoticeType.AT to 2,
+                            NoticeType.COMMENT to 3,
+                            NoticeType.NOTIFICATION to 5,
+                            NoticeType.LIKE to 107,
+                            NoticeType.FOLLOW to 0,
+                            NoticeType.MESSAGE to 1,
+                        ),
+                        onOpenAccount = {},
+                        onOpenStatistic = {},
+                        onViewNotice = opened::add,
+                        onOpenRecent = {},
+                    )
+                }
             }
         }
-        compose.onAllNodes(hasClickAction()).assertCountEquals(4)
-        compose.onNodeWithText("10").assertIsDisplayed()
-        compose.onNodeWithText("99+").assertIsDisplayed()
-        compose.onNodeWithText("0").assertDoesNotExist()
-        compose.onNodeWithText("@我的动态").assertDoesNotExist()
-        compose.onNodeWithText("@我的评论").assertDoesNotExist()
-        compose.onNodeWithText("信息").assertDoesNotExist()
-        val labels = listOf("通知", "点赞", "关注", "私信")
-        val bounds = labels.map { label ->
-            compose.onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        }
-        bounds.zipWithNext().forEach { (first, second) ->
-            assertEquals(first.left, second.left, 1f)
-            assertTrue(first.bottom <= second.top)
-        }
-        labels.forEach { compose.onNodeWithText(it).performClick() }
+
+        val notices = compose.onNodeWithTag("profile_message_NOTICES").assertIsDisplayed()
+        val messages = compose.onNodeWithTag("profile_message_MESSAGES").assertIsDisplayed()
+        val likes = compose.onNodeWithTag("profile_message_LIKES").assertIsDisplayed()
+        val follows = compose.onNodeWithTag("profile_message_FOLLOWS").assertIsDisplayed()
+        val noticeBounds = notices.fetchSemanticsNode().boundsInRoot
+        val messageBounds = messages.fetchSemanticsNode().boundsInRoot
+        val likeBounds = likes.fetchSemanticsNode().boundsInRoot
+        val followBounds = follows.fetchSemanticsNode().boundsInRoot
+        assertEquals(noticeBounds.left, messageBounds.left, 1f)
+        assertTrue(noticeBounds.bottom <= messageBounds.top)
+        assertTrue(messageBounds.bottom <= likeBounds.top)
+        assertEquals(likeBounds.top, followBounds.top, 1f)
+        notices.assert(
+            hasContentDescription(
+                context.getString(R.string.unread_description, context.getString(R.string.notice_notifications), "10"),
+            ),
+        )
+        likes.assert(
+            hasContentDescription(
+                context.getString(R.string.unread_description, context.getString(R.string.action_like), "107"),
+            ),
+        )
+        follows.assert(hasContentDescription(context.getString(R.string.follow)))
+
+        listOf(notices, likes, follows, messages).forEach { it.performClick() }
         compose.runOnIdle {
             assertEquals(listOf(NoticeType.NOTICES, NoticeType.LIKE, NoticeType.FOLLOW, NoticeType.MESSAGE), opened)
         }

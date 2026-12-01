@@ -1,202 +1,195 @@
 package com.example.c001apk.compose.ui.message
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.res.stringResource
-import com.example.c001apk.compose.R
-import com.example.c001apk.compose.ui.component.pullToRefreshTexts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
-import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
-import com.example.c001apk.compose.ui.component.cards.MessageFFFCard
-import com.example.c001apk.compose.ui.component.cards.MessageHeaderCard
-import com.example.c001apk.compose.ui.component.cards.MessageWidgetCard
-import com.example.c001apk.compose.ui.component.cards.ProfileLayoutDefaults
+import com.example.c001apk.compose.ui.component.MiuixScaffold
+import com.example.c001apk.compose.ui.component.MiuixScaffoldDefaults
+import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
-import com.example.c001apk.compose.util.ReportType
+import com.example.c001apk.compose.ui.component.pullToRefreshTexts
+import com.example.c001apk.compose.ui.ffflist.FFFListType
+import com.example.c001apk.compose.util.decodeCookieValue
 import com.example.c001apk.compose.util.makeToast
-import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ContactsBook
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private val PROFILE_CONTENT_MAX_WIDTH = 560.dp
+private val PROFILE_PAGE_PADDING = 14.dp
 
 @Composable
-fun MessageScreen(
-    bottomPadding: Dp = 0.dp,
+internal fun MessageScreen(
+    bottomPadding: Dp,
     onLogin: () -> Unit,
     onSettingsClick: () -> Unit,
     onAccountsClick: () -> Unit,
     onBadgeChanged: (Int) -> Unit,
     onViewUser: (String) -> Unit,
-    onViewFeed: (String, Boolean) -> Unit,
-    onOpenLink: (String, String?) -> Unit,
-    onCopyText: (String?) -> Unit,
     onViewFFFList: (String?, String) -> Unit,
-    onReport: (String, ReportType) -> Unit,
     onViewNotice: (String) -> Unit,
     onViewHistory: (String) -> Unit,
 ) {
-
     val context = LocalContext.current
-    val layoutDirection = LocalLayoutDirection.current
     val prefs = LocalUserPreferences.current
+    val accountId = prefs.uid.takeIf { prefs.isLogin }
+    val account = accountId?.let {
+        ProfileAccount(
+            name = decodeCookieValue(prefs.username),
+            avatar = prefs.userAvatar,
+            level = prefs.level,
+            experience = prefs.experience,
+            nextLevelExperience = prefs.nextLevelExperience,
+        )
+    }
+    var isAccountSwitcherOpen by rememberSaveable(prefs.accountRevision) { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    val navigationInset = with(LocalDensity.current) {
-        WindowInsets.navigationBars.getBottom(this).toDp()
-    }
-    val pageBottomSpacing = when {
-        navigationInset > 0.dp -> 12.dp
-        bottomPadding > 0.dp -> 24.dp
-        else -> 20.dp
-    }
+    val navigationInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     val viewModel =
         hiltViewModel<MessageViewModel, MessageViewModel.ViewModelFactory> { factory ->
             factory.create(url = "/v6/notification/list")
         }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (prefs.isLogin) viewModel.refreshSilently()
     }
     LaunchedEffect(viewModel.badgeCounts, viewModel.unreadCount) {
-        viewModel.unreadCount?.let { onBadgeChanged(it) }
+        viewModel.unreadCount?.let(onBadgeChanged)
     }
 
-    Scaffold(
+    MiuixScaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = MiuixTheme.colorScheme.surface,
+        contentWindowInsets = MiuixScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
         topBar = {
-            com.example.c001apk.compose.ui.component.MiuixTopBar(
-                title = stringResource(R.string.profile),
-                actions = {
-                    com.example.c001apk.compose.ui.component.MiuixToolbarIconButton(
-                        onClick = onAccountsClick,
-                    ) {
-                        top.yukonga.miuix.kmp.basic.Icon(
-                            MiuixIcons.Glass.ContactsBook,
-                            contentDescription = stringResource(R.string.login_account),
-                            modifier = Modifier.size(24.dp),
-                        )
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Row(
+                    modifier = Modifier.widthIn(max = PROFILE_CONTENT_MAX_WIDTH).fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
+                        .heightIn(min = 52.dp)
+                        .padding(start = PROFILE_PAGE_PADDING, end = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        ProfileAccountPill(account) { isAccountSwitcherOpen = true }
                     }
-                    com.example.c001apk.compose.ui.component.MiuixToolbarIconButton(onClick = onSettingsClick) {
-                        top.yukonga.miuix.kmp.basic.Icon(
+                    MiuixToolbarIconButton(onClick = onSettingsClick) {
+                        Icon(
                             MiuixIcons.Glass.SettingsOutline,
                             contentDescription = stringResource(R.string.settings),
                             modifier = Modifier.size(24.dp),
                         )
                     }
-                },
-            )
+                }
+            }
         },
-        contentWindowInsets =
-            com.example.c001apk.compose.ui.component.MiuixScaffoldDefaults.contentWindowInsets
-                .exclude(WindowInsets.navigationBars),
-    ) { paddingValues ->
-        Column(
-            Modifier.fillMaxSize()
-                .padding(
-                    start = paddingValues.calculateLeftPadding(layoutDirection),
-                    end = paddingValues.calculateRightPadding(layoutDirection),
-                ),
+    ) { padding ->
+        val topPadding = padding.calculateTopPadding() + 8.dp
+        PullToRefresh(
+            modifier = Modifier.fillMaxSize(),
+            isRefreshing = viewModel.isRefreshing,
+            onRefresh = viewModel::refresh,
+            contentPadding = PaddingValues(top = topPadding),
+            refreshTexts = pullToRefreshTexts(),
         ) {
-            top.yukonga.miuix.kmp.basic.PullToRefresh(
-                modifier = Modifier.fillMaxSize(),
-                isRefreshing = viewModel.isRefreshing,
-                onRefresh = viewModel::refresh,
-                contentPadding = PaddingValues(top = paddingValues.calculateTopPadding() + 10.dp),
-                refreshTexts = pullToRefreshTexts(),
-            ) {
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val sideInset = ((maxWidth - 800.dp) / 2).coerceAtLeast(0.dp)
-                    TopBarScrollEffect { listState.animateScrollToItem(0) }
-                    LazyColumn(
-                        Modifier.fillMaxSize(),
-                        state = listState,
-                        contentPadding =
-                            PaddingValues(
-                                start = sideInset,
-                                end = sideInset,
-                                top = paddingValues.calculateTopPadding() + 10.dp,
-                                bottom = maxOf(
-                                    bottomPadding,
-                                    paddingValues.calculateBottomPadding(),
-                                    navigationInset,
-                                ) + pageBottomSpacing,
-                            ),
-                    ) {
-                        item(key = "profile") {
-                            MessageHeaderCard(
-                                modifier =
-                                    Modifier.padding(horizontal = ProfileLayoutDefaults.HorizontalMargin)
-                                        .padding(bottom = ProfileLayoutDefaults.SectionSpacing),
-                                isLogin = prefs.isLogin,
-                                userAvatar = prefs.userAvatar,
-                                userName = prefs.username,
-                                level = prefs.level,
-                                experience = prefs.experience,
-                                nextLevelExperience = prefs.nextLevelExperience,
-                                onLogin = onLogin,
-                                onViewUser = onViewUser,
-                            )
-                        }
-                        if (prefs.isLogin) {
-                            item(key = "fff") {
-                                MessageFFFCard(
-                                    modifier =
-                                        Modifier.padding(horizontal = ProfileLayoutDefaults.HorizontalMargin)
-                                            .padding(bottom = ProfileLayoutDefaults.SectionSpacing),
-                                    fffList = viewModel.fffList,
-                                    onViewFFFList = onViewFFFList,
-                                )
-                            }
-                        }
-                        item(key = "messages") {
-                            MessageSection(
-                                modifier =
-                                    Modifier.padding(horizontal = ProfileLayoutDefaults.HorizontalMargin)
-                                        .padding(bottom = ProfileLayoutDefaults.SectionSpacing),
-                                counts = viewModel.badgeCounts,
-                                onViewNotice = { type ->
-                                    if (!prefs.isLogin) onLogin()
-                                    else {
-                                        onBadgeChanged(viewModel.clearBadge(type))
-                                        onViewNotice(type.name)
-                                    }
-                                },
-                            )
-                        }
-                        item(key = "toolsTitle") { ProfileSectionTitle(stringResource(R.string.profile_tools)) }
-                        item(key = "widget") {
-                            MessageWidgetCard(
-                                modifier = Modifier.padding(horizontal = ProfileLayoutDefaults.HorizontalMargin),
-                                onViewFFFList = onViewFFFList,
-                                onViewHistory = onViewHistory,
-                            )
-                        }
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val horizontalPadding = ((maxWidth - PROFILE_CONTENT_MAX_WIDTH) / 2).coerceAtLeast(0.dp) +
+                    PROFILE_PAGE_PADDING
+                TopBarScrollEffect { listState.animateScrollToItem(0) }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(
+                        start = horizontalPadding,
+                        top = topPadding,
+                        end = horizontalPadding,
+                        bottom = maxOf(bottomPadding, padding.calculateBottomPadding(), navigationInset) + 16.dp,
+                    ),
+                ) {
+                    item(key = "dashboard") {
+                        ProfileDashboard(
+                            account = account,
+                            statistics = viewModel.fffList,
+                            counts = if (accountId == null) emptyMap() else viewModel.badgeCounts,
+                            onOpenAccount = { if (accountId == null) onLogin() else onViewUser(accountId) },
+                            onOpenStatistic = { type -> onViewFFFList(accountId, type.name) },
+                            onViewNotice = { type ->
+                                if (accountId == null) {
+                                    onLogin()
+                                } else {
+                                    onBadgeChanged(viewModel.clearBadge(type))
+                                    onViewNotice(type.name)
+                                }
+                            },
+                            onOpenRecent = {
+                                if (accountId == null) onLogin() else onViewFFFList(accountId, FFFListType.RECENT.name)
+                            },
+                        )
+                    }
+                    item(key = "tools") {
+                        ProfileTools(
+                            onOpenHistory = { onViewHistory(it.name) },
+                            onOpenAccountList = { type ->
+                                if (accountId == null) onLogin()
+                                else onViewFFFList(accountId.takeUnless { type == FFFListType.COLLECTION }, type.name)
+                            },
+                        )
                     }
                 }
             }
         }
     }
 
+    if (isAccountSwitcherOpen) {
+        ProfileAccountSwitcher(
+            accounts = prefs.savedAccounts,
+            accountId = accountId,
+            onDismiss = { isAccountSwitcherOpen = false },
+            onLogin = onLogin,
+            onManageAccounts = onAccountsClick,
+        )
+    }
+
     viewModel.toastText?.let {
         context.makeToast(it)
         viewModel.resetToastText()
     }
-}
-
-@Composable
-private fun ProfileSectionTitle(title: String) {
-    SmallTitle(
-        title,
-        modifier = Modifier.padding(bottom = ProfileLayoutDefaults.SectionSpacing),
-        textColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary,
-        insideMargin = PaddingValues(horizontal = 28.dp, vertical = 4.dp),
-    )
 }
