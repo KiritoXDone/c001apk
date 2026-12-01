@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,7 @@ fun MiuixScaffold(
     topBarColor: Color = containerColor,
     contentWindowInsets: WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
     topBarScrollRequests: MutableSharedFlow<Unit>? = null,
+    topBarBackgroundAlpha: (() -> Float)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // WebView's hardware compositor must draw once, outside the backdrop recording pass.
@@ -63,7 +65,17 @@ fun MiuixScaffold(
                             topBarStyle == TopBarStyle.OS4 -> Modifier.progressiveBarBlur(backdrop)
                             else -> Modifier.barBlur(backdrop)
                         }
-                        Box(Modifier.matchParentSize().then(background))
+                        // 用户页滚动时保持背景材质和绘制边界稳定，仅调整透明度。
+                        Box(
+                            Modifier.matchParentSize()
+                                .then(
+                                    if (topBarBackgroundAlpha != null) Modifier.graphicsLayer {
+                                        alpha = topBarBackgroundAlpha().coerceIn(0f, 1f)
+                                        clip = true
+                                    } else Modifier,
+                                )
+                                .then(background),
+                        )
                         CompositionLocalProvider(
                             LocalBarColor provides if (backdrop != null && topBarColor == containerColor) Color.Transparent else topBarColor,
                             LocalBarBackdrop provides backdrop,
