@@ -24,4 +24,4 @@ enum class NoticeType(val title: String, val url: String) {
 }
 
 internal val notificationCategories =
-    listOf(NoticeType.NOTIFICATION, NoticeType.AT, NoticeType.COMMENT)
+    listOf(NoticeType.NOTIFICATION, NoticeType.AT, NoticeType.COMMENT, NoticeType.LIKE, NoticeType.FOLLOW)

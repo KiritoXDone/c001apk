@@ -44,7 +44,6 @@ import com.example.c001apk.compose.ui.component.MiuixScaffoldDefaults
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
 import com.example.c001apk.compose.ui.component.pullToRefreshTexts
-import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.util.decodeCookieValue
 import com.example.c001apk.compose.util.makeToast
 import top.yukonga.miuix.kmp.basic.Icon
@@ -152,9 +151,6 @@ internal fun MessageScreen(
                                 onBadgeChanged(viewModel.clearBadge(type))
                                 onViewNotice(type.name)
                             }
-                        },
-                        onOpenRecent = {
-                            if (accountId == null) onLogin() else onViewFFFList(accountId, FFFListType.RECENT.name)
                         },
                     )
                 }

@@ -23,6 +23,7 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.BookmarkOutline
 import top.yukonga.miuix.kmp.icon.glass.ClockOutline
+import top.yukonga.miuix.kmp.icon.glass.MapAlbum
 import top.yukonga.miuix.kmp.icon.glass.Reply
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -54,6 +55,13 @@ internal fun ProfileTools(
                 title = stringResource(R.string.profile_history),
                 icon = MiuixIcons.Glass.ClockOutline,
                 onClick = { onOpenHistory(HistoryType.HISTORY) },
+            )
+            ProfileTool(
+                verticalPadding = rowPadding,
+                type = FFFListType.RECENT,
+                title = stringResource(R.string.profile_recent),
+                icon = MiuixIcons.Glass.MapAlbum,
+                onClick = { onOpenAccountList(FFFListType.RECENT) },
             )
             ProfileTool(
                 verticalPadding = rowPadding,

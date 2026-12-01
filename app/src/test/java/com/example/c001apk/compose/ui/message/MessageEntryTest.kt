@@ -1,11 +1,12 @@
 package com.example.c001apk.compose.ui.message
 
 import com.example.c001apk.compose.ui.notification.NoticeType
+import com.example.c001apk.compose.ui.notification.notificationCategories
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MessageEntryTest {
-    @Test fun groupedUnreadCountDoesNotIncludeLikesFollowersOrPrivateMessages() {
+    @Test fun groupedUnreadCountIncludesLikesAndFollowsButKeepsPrivateMessagesSeparate() {
         val counts = mapOf(
             NoticeType.AT to 2,
             NoticeType.COMMENT to 3,
@@ -14,8 +15,8 @@ class MessageEntryTest {
             NoticeType.FOLLOW to 11,
             NoticeType.MESSAGE to 13,
         )
-        assertEquals(listOf(10, 7, 11, 13), MessageEntry.entries.map { it.unreadCount(counts) })
-        assertEquals(7, MessageEntry.NOTICES.unreadCount(counts + (NoticeType.COMMENT to null)))
+        assertEquals(listOf(28, 13), MessageEntry.entries.map { it.unreadCount(counts) })
+        assertEquals(25, MessageEntry.NOTICES.unreadCount(counts + (NoticeType.COMMENT to null)))
     }
 
     @Test fun missingInvalidAndLargeUnreadCountsRemainSafe() {
@@ -27,11 +28,17 @@ class MessageEntryTest {
         )))
     }
 
-    @Test fun fourEntriesKeepDistinctDestinationsAndExistingDeepLinks() {
+    @Test fun notificationCategoriesKeepExistingDeepLinks() {
         assertEquals(
-            listOf(NoticeType.NOTICES, NoticeType.LIKE, NoticeType.FOLLOW, NoticeType.MESSAGE),
+            listOf(NoticeType.NOTICES, NoticeType.MESSAGE),
             MessageEntry.entries.map { it.destination },
         )
+        assertEquals(
+            listOf(NoticeType.NOTIFICATION, NoticeType.AT, NoticeType.COMMENT, NoticeType.LIKE, NoticeType.FOLLOW),
+            notificationCategories,
+        )
+        assertEquals("/v6/notification/feedLikeList", NoticeType.LIKE.url)
+        assertEquals("/v6/notification/contactsFollowList", NoticeType.FOLLOW.url)
         assertEquals("/v6/notification/atMeList", NoticeType.valueOf("AT").url)
         assertEquals("/v6/notification/atCommentMeList", NoticeType.valueOf("COMMENT").url)
         assertEquals("/v6/notification/list", NoticeType.valueOf("NOTIFICATION").url)

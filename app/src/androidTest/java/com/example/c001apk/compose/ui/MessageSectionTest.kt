@@ -26,6 +26,7 @@ import com.example.c001apk.compose.ui.message.ProfileDashboard
 import com.example.c001apk.compose.ui.notification.NoticeType
 import com.example.c001apk.compose.ui.notification.NotificationCategories
 import com.example.c001apk.compose.ui.notification.NotificationPager
+import com.example.c001apk.compose.ui.notification.notificationCategories
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,7 +47,7 @@ class MessageSectionTest {
         }
     }).around(compose)
 
-    @Test fun dashboardStacksInboxTilesAndKeepsMessageDestinations() {
+    @Test fun dashboardStacksNotificationsAndPrivateMessages() {
         val opened = mutableListOf<NoticeType>()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent {
@@ -66,7 +67,6 @@ class MessageSectionTest {
                         onOpenAccount = {},
                         onOpenStatistic = {},
                         onViewNotice = opened::add,
-                        onOpenRecent = {},
                     )
                 }
             }
@@ -74,31 +74,18 @@ class MessageSectionTest {
 
         val notices = compose.onNodeWithTag("profile_message_NOTICES").assertIsDisplayed()
         val messages = compose.onNodeWithTag("profile_message_MESSAGES").assertIsDisplayed()
-        val likes = compose.onNodeWithTag("profile_message_LIKES").assertIsDisplayed()
-        val follows = compose.onNodeWithTag("profile_message_FOLLOWS").assertIsDisplayed()
         val noticeBounds = notices.fetchSemanticsNode().boundsInRoot
         val messageBounds = messages.fetchSemanticsNode().boundsInRoot
-        val likeBounds = likes.fetchSemanticsNode().boundsInRoot
-        val followBounds = follows.fetchSemanticsNode().boundsInRoot
         assertEquals(noticeBounds.left, messageBounds.left, 1f)
         assertTrue(noticeBounds.bottom <= messageBounds.top)
-        assertTrue(messageBounds.bottom <= likeBounds.top)
-        assertEquals(likeBounds.top, followBounds.top, 1f)
         notices.assert(
             hasContentDescription(
-                context.getString(R.string.unread_description, context.getString(R.string.notice_notifications), "10"),
+                context.getString(R.string.unread_description, context.getString(R.string.notice_notifications), "117"),
             ),
         )
-        likes.assert(
-            hasContentDescription(
-                context.getString(R.string.unread_description, context.getString(R.string.action_like), "107"),
-            ),
-        )
-        follows.assert(hasContentDescription(context.getString(R.string.follow)))
-
-        listOf(notices, likes, follows, messages).forEach { it.performClick() }
+        listOf(notices, messages).forEach { it.performClick() }
         compose.runOnIdle {
-            assertEquals(listOf(NoticeType.NOTICES, NoticeType.LIKE, NoticeType.FOLLOW, NoticeType.MESSAGE), opened)
+            assertEquals(listOf(NoticeType.NOTICES, NoticeType.MESSAGE), opened)
         }
     }
 
@@ -108,7 +95,7 @@ class MessageSectionTest {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             C001apkComposeTheme(materialYou = false) {
-                val state = rememberPagerState { 3 }
+                val state = rememberPagerState { notificationCategories.size }
                 SideEffect { pager = state }
                 Column(Modifier.fillMaxSize()) {
                     NotificationCategories(state)
@@ -150,6 +137,15 @@ class MessageSectionTest {
         compose.onNodeWithText("@我的评论").performClick()
         awaitPage(2, NoticeType.COMMENT)
         compose.runOnIdle { assertEquals(18, lists.getValue(NoticeType.COMMENT).firstVisibleItemIndex) }
+
+        compose.onNodeWithTag("list-COMMENT").performTouchInput { swipeLeft() }
+        awaitPage(3, NoticeType.LIKE)
+        compose.onNodeWithTag("list-LIKE").performTouchInput { swipeLeft() }
+        awaitPage(4, NoticeType.FOLLOW)
+        compose.onNodeWithTag("list-FOLLOW").performTouchInput { swipeRight() }
+        awaitPage(3, NoticeType.LIKE)
+        compose.onNodeWithTag("list-LIKE").performTouchInput { swipeRight() }
+        awaitPage(2, NoticeType.COMMENT)
 
         restoration.emulateSavedInstanceStateRestore()
         awaitPage(2, NoticeType.COMMENT)
