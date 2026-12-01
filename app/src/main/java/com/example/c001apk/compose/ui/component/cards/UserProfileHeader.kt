@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.ImageView
+import com.example.c001apk.compose.ui.component.UserLevelBadge
 import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.util.DateUtils.fromToday
 import com.example.c001apk.compose.util.Utils.richToString
@@ -133,14 +134,7 @@ fun UserProfileHeader(
                     maxLines = 2,
                 )
                 data.level?.let { level ->
-                    Text(
-                        "Lv.$level",
-                        modifier = Modifier.squircleBackground(colors.tertiaryContainer, 6.dp)
-                            .padding(horizontal = 6.dp, vertical = 3.dp),
-                        fontSize = 11.sp,
-                        color = colors.onTertiaryContainer,
-                        maxLines = 1,
-                    )
+                    UserLevelBadge(level = level)
                 }
             }
             ProfileCopyText(
