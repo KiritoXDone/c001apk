@@ -17,6 +17,8 @@ Home / Following / Profile are peer sections, not entries in the back history. T
 
 Top tabs use the same Miuix pager helper and read selection directly from the pager's target page. Taps and swipes update selection without waiting for the pager to settle. The OS4 track scrolls when the labels overflow and otherwise supports dragging the selection indicator. Loading states, list expansion, dialogs, and image viewers retain their component-specific behavior; they are not forced into the page back stack.
 
+话题、数码详情的标签栏与首页采用相同的轮廓配置和间距，并作为 Scaffold 顶栏的固定底部。简介仍由原生折叠工具栏控制，顶栏为其保留实时高度，简介收起时标签随之上移，最终停在标题下方；标签不参与滚动隐藏。标题、简介区域与标签共用整块顶栏材质，只采样正文。正文随简介位移，并为固定标题和标签保留初始内容留白。普通顶栏沿用背景模糊，OS4 沿用渐进模糊；关闭模糊或设备不支持时使用主题实色。简介收起、标题显现、分页和重复选择刷新仍沿用原有状态与滚动 API。
+
 The bottom bar and large-screen rail share a persistent display order. Selection, refresh triggers,
 account-switch navigation and unread badges use stable page IDs rather than display positions. Sorting
 does not change the Home launch/back destination. The main pager and its saved state use page identity.

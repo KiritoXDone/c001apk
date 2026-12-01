@@ -46,7 +46,6 @@ import com.example.c001apk.compose.ui.component.MiuixMenuBox
 import com.example.c001apk.compose.ui.component.MiuixHeader as TopAppBar
 import com.example.c001apk.compose.ui.component.MiuixMenu as DropdownMenu
 import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuItem
-import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
 import com.example.c001apk.compose.ui.component.MiuixPagerTabRow
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
 import com.example.c001apk.compose.ui.component.rememberHapticClick
@@ -116,7 +115,9 @@ fun TopicScreen(
         } else null
     var refreshState by remember { mutableStateOf(false) }
 
-    Scaffold(
+    TopicDetailLayout(
+        state = detailState,
+        topBarHeightPx = titleBarHeight,
         modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
@@ -257,9 +258,46 @@ fun TopicScreen(
                 color = Color.Transparent,
             )
         },
-    ) { paddingValues ->
+        descriptionHeader = { modifier ->
+            topicData?.let { data ->
+                val target = viewModel.localFollowTarget
+                val followAction = when {
+                    prefs.isLogin -> TopicDescriptionFollowAction(
+                        label = stringResource(
+                            if (viewModel.isFollowed) R.string.user_following else R.string.menu_follow,
+                        ),
+                        isFollowed = viewModel.isFollowed,
+                        onClick = viewModel::toggleAccountFollow,
+                    )
+                    target != null -> {
+                        val isFollowed = prefs.localFollowTargets.any { it.key == target.key }
+                        TopicDescriptionFollowAction(
+                            label = stringResource(
+                                if (isFollowed) R.string.user_locally_followed else R.string.user_local_follow,
+                            ),
+                            isFollowed = isFollowed,
+                            onClick = { viewModel.setLocalFollow(target, !isFollowed) },
+                        )
+                    }
+                    else -> null
+                }
+                TopicDescriptionHeader(data, followAction, modifier)
+            }
+        },
+        tabs = {
+            if (topicData != null && pagerState != null && tabList.size > 1) {
+                MiuixPagerTabRow(
+                    tabs = tabList.map { it.title.orEmpty() },
+                    pagerState = pagerState,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+                    withContour = true,
+                    onReselect = { refreshState = true },
+                )
+            }
+        },
+    ) { paddingValues, listModifier ->
         Box(Modifier.fillMaxSize()) {
-            when (val topicState = viewModel.topicState) {
+            when (viewModel.topicState) {
                 LoadingState.Loading,
                 LoadingState.Empty,
                 is LoadingState.Error -> {
@@ -275,67 +313,29 @@ fun TopicScreen(
                 }
 
                 is LoadingState.Success -> {
-                    val target = viewModel.localFollowTarget
-                    val followAction = when {
-                        prefs.isLogin -> TopicDescriptionFollowAction(
-                            label = stringResource(
-                                if (viewModel.isFollowed) R.string.user_following else R.string.menu_follow,
-                            ),
-                            isFollowed = viewModel.isFollowed,
-                            onClick = viewModel::toggleAccountFollow,
-                        )
-                        target != null -> {
-                            val isFollowed = prefs.localFollowTargets.any { it.key == target.key }
-                            TopicDescriptionFollowAction(
-                                label = stringResource(
-                                    if (isFollowed) R.string.user_locally_followed else R.string.user_local_follow,
-                                ),
-                                isFollowed = isFollowed,
-                                onClick = { viewModel.setLocalFollow(target, !isFollowed) },
-                            )
-                        }
-                        else -> null
-                    }
                     val listPadding = PaddingValues(bottom = paddingValues.calculateBottomPadding())
-                    TopicDetailLayout(
-                        state = detailState,
-                        modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
-                        descriptionHeader = { modifier ->
-                            TopicDescriptionHeader(topicState.response, followAction, modifier)
-                        },
-                        tabs = {
-                            if (pagerState != null && tabList.size > 1) {
-                                MiuixPagerTabRow(
-                                    tabs = tabList.map { it.title.orEmpty() },
-                                    pagerState = pagerState,
-                                    onReselect = { refreshState = true },
+                    if (pagerState != null) {
+                        HorizontalPager(state = pagerState) { index ->
+                            TopBarScrollPage(pagerState.currentPage == index) {
+                                TopicContentScreen(
+                                    refreshState = refreshState,
+                                    resetRefreshState = { refreshState = false },
+                                    paddingValues = listPadding,
+                                    listModifier = listModifier,
+                                    entityType = viewModel.entityType,
+                                    id = viewModel.id,
+                                    url = tabList[index].url.orEmpty(),
+                                    title = tabList[index].title.orEmpty(),
+                                    productTitle = viewModel.title,
+                                    productLogo = viewModel.productLogo,
+                                    productConfigRows = viewModel.productConfigRows,
+                                    productSheetTopPadding = with(density) { titleBarHeight.toDp() },
+                                    onViewUser = onViewUser,
+                                    onViewFeed = onViewFeed,
+                                    onOpenLink = onOpenLink,
+                                    onCopyText = onCopyText,
+                                    onReport = onReport,
                                 )
-                            }
-                        },
-                    ) { listModifier ->
-                        if (pagerState != null) {
-                            HorizontalPager(state = pagerState) { index ->
-                                TopBarScrollPage(pagerState.currentPage == index) {
-                                    TopicContentScreen(
-                                        refreshState = refreshState,
-                                        resetRefreshState = { refreshState = false },
-                                        paddingValues = listPadding,
-                                        listModifier = listModifier,
-                                        entityType = viewModel.entityType,
-                                        id = viewModel.id,
-                                        url = tabList[index].url.orEmpty(),
-                                        title = tabList[index].title.orEmpty(),
-                                        productTitle = viewModel.title,
-                                        productLogo = viewModel.productLogo,
-                                        productConfigRows = viewModel.productConfigRows,
-                                        productSheetTopPadding = with(density) { titleBarHeight.toDp() },
-                                        onViewUser = onViewUser,
-                                        onViewFeed = onViewFeed,
-                                        onOpenLink = onOpenLink,
-                                        onCopyText = onCopyText,
-                                        onReport = onReport,
-                                    )
-                                }
                             }
                         }
                     }
