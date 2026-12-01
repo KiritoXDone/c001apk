@@ -1,12 +1,16 @@
 package com.example.c001apk.compose.ui.component
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -18,6 +22,7 @@ internal class CollapsingTabsState(private val thresholdPx: Float) : NestedScrol
         private set
     private var direction = 0f
     private var distance = 0f
+    private var isScrollExcluded = false
 
     fun expand() {
         visible = true
@@ -25,11 +30,21 @@ internal class CollapsingTabsState(private val thresholdPx: Float) : NestedScrol
         distance = 0f
     }
 
+    fun excludeCurrentScroll() {
+        isScrollExcluded = true
+    }
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        isScrollExcluded = false
+        return Offset.Zero
+    }
+
     override fun onPostScroll(
         consumed: Offset,
         available: Offset,
         source: NestedScrollSource,
     ): Offset {
+        if (isScrollExcluded) return Offset.Zero
         if (available.y > 0f && consumed.y >= 0f) {
             visible = true
             distance = 0f
@@ -45,4 +60,19 @@ internal class CollapsingTabsState(private val thresholdPx: Float) : NestedScrol
         }
         return Offset.Zero
     }
+}
+
+// 在原生滚动的预分发阶段标记来源，不消费列表距离或改变滚动手势。
+@Composable
+internal fun Modifier.excludeFromCollapsingTabs(): Modifier {
+    val state = LocalCollapsingTabs.current ?: return this
+    val connection = remember(state) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                state.excludeCurrentScroll()
+                return Offset.Zero
+            }
+        }
+    }
+    return nestedScroll(connection)
 }

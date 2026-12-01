@@ -19,6 +19,8 @@ Top tabs use the same Miuix pager helper and read selection directly from the pa
 
 话题、数码详情的标签栏与首页采用相同的轮廓配置和间距，并作为 Scaffold 顶栏的固定底部。简介仍由原生折叠工具栏控制，顶栏为其保留实时高度，简介收起时标签随之上移，最终停在标题下方；标签不参与滚动隐藏。标题、简介区域与标签共用整块顶栏材质，只采样正文。正文随简介位移，并为固定标题和标签保留初始内容留白。普通顶栏沿用背景模糊，OS4 沿用渐进模糊；关闭模糊或设备不支持时使用主题实色。简介收起、标题显现、分页和重复选择刷新仍沿用原有状态与滚动 API。
 
+首页话题、数码的左侧分类栏使用连续背景和统一的最小 48 dp 行高，并关闭侧栏越界拉伸。列表保留完整视口，顶栏与底栏的避让使用内部内容留白，滚动条目可经过栏位后方参与背景采样。左侧原生嵌套滚动只标记本次来源，不消费滚动距离，也不触发外层标签收起；右侧内容继续遵循滚动收起偏好。点击分类仅在需要时通过原生可见区域请求完整显示该行，保留稳定条目锚点和数码各分类的右侧保存状态。
+
 The bottom bar and large-screen rail share a persistent display order. Selection, refresh triggers,
 account-switch navigation and unread badges use stable page IDs rather than display positions. Sorting
 does not change the Home launch/back destination. The main pager and its saved state use page identity.
