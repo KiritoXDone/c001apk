@@ -134,6 +134,9 @@
     <string name="profile_login">登录酷安</string>
     <string name="profile_login_summary">同步关注、收藏与消息</string>
     <string name="profile_collections_and_history">收藏与记录</string>
+    <string name="profile_interactions">我的互动</string>
+    <string name="profile_notifications_summary">赞、评论与 @我的</string>
+    <string name="profile_messages_summary">聊天与私信会话</string>
     <string name="profile_local_favorites">本地收藏</string>
     <string name="profile_cloud_favorites">云端收藏</string>
     <string name="profile_cloud_favorites_login">登录后可查看云端收藏</string>

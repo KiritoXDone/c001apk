@@ -6,19 +6,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -27,10 +19,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -39,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.ui.component.LocalBarColor
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.MiuixScaffoldDefaults
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
@@ -47,15 +41,20 @@ import com.example.c001apk.compose.ui.component.pullToRefreshTexts
 import com.example.c001apk.compose.util.decodeCookieValue
 import com.example.c001apk.compose.util.makeToast
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
+import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 private val PROFILE_CONTENT_MAX_WIDTH = 560.dp
 private val PROFILE_WIDE_MAX_WIDTH = 920.dp
 private val PROFILE_COLUMN_SPACING = 16.dp
-private val PROFILE_PAGE_PADDING = 14.dp
+private val PROFILE_PAGE_PADDING = 12.dp
+private val PROFILE_WIDE_PADDING = 24.dp
 
 @Composable
 internal fun MessageScreen(
@@ -83,6 +82,7 @@ internal fun MessageScreen(
     }
     var isAccountSwitcherOpen by rememberSaveable(prefs.accountRevision) { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val topBarScrollBehavior = MiuixScrollBehavior()
     val navigationInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     val viewModel =
         hiltViewModel<MessageViewModel, MessageViewModel.ViewModelFactory> { factory ->
@@ -95,24 +95,27 @@ internal fun MessageScreen(
         viewModel.unreadCount?.let(onBadgeChanged)
     }
 
+    val title = stringResource(R.string.profile)
     MiuixScaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MiuixTheme.colorScheme.surface,
         contentWindowInsets = MiuixScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
         topBar = {
-            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val contentWidth = if (canShowProfileColumns(maxWidth, LocalDensity.current.fontScale)) {
-                    PROFILE_WIDE_MAX_WIDTH
-                } else PROFILE_CONTENT_MAX_WIDTH
-                Row(
-                    modifier = Modifier.widthIn(max = contentWidth).fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
-                        .heightIn(min = 52.dp)
-                        .padding(start = PROFILE_PAGE_PADDING, end = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.weight(1f)) {
-                        ProfileAccountPill(account) { isAccountSwitcherOpen = true }
+            TopAppBar(
+                color = LocalBarColor.current,
+                title = title,
+                largeTitle = title,
+                scrollBehavior = topBarScrollBehavior,
+                actions = {
+                    MiuixToolbarIconButton(
+                        onClick = { isAccountSwitcherOpen = true },
+                        modifier = Modifier.testTag("profile_header"),
+                    ) {
+                        Icon(
+                            MiuixIcons.Glass.ContactsCircle,
+                            contentDescription = stringResource(R.string.accounts_switch),
+                            modifier = Modifier.size(24.dp),
+                        )
                     }
                     MiuixToolbarIconButton(onClick = onSettingsClick) {
                         Icon(
@@ -121,8 +124,8 @@ internal fun MessageScreen(
                             modifier = Modifier.size(24.dp),
                         )
                     }
-                }
-            }
+                },
+            )
         },
     ) { padding ->
         val topPadding = padding.calculateTopPadding() + 8.dp
@@ -136,7 +139,8 @@ internal fun MessageScreen(
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val hasColumns = canShowProfileColumns(maxWidth, LocalDensity.current.fontScale)
                 val contentWidth = if (hasColumns) PROFILE_WIDE_MAX_WIDTH else PROFILE_CONTENT_MAX_WIDTH
-                val horizontalPadding = ((maxWidth - contentWidth) / 2).coerceAtLeast(0.dp) + PROFILE_PAGE_PADDING
+                val edgePadding = if (hasColumns) PROFILE_WIDE_PADDING else PROFILE_PAGE_PADDING
+                val horizontalPadding = ((maxWidth - contentWidth) / 2).coerceAtLeast(0.dp) + edgePadding
                 val dashboard: @Composable () -> Unit = {
                     ProfileDashboard(
                         account = account,
@@ -156,7 +160,6 @@ internal fun MessageScreen(
                 }
                 val tools: @Composable () -> Unit = {
                     ProfileTools(
-                        useCompactRows = hasColumns,
                         onOpenHistory = { onViewHistory(it.name) },
                         onOpenAccountList = { type ->
                             if (accountId == null) onLogin()
@@ -166,9 +169,11 @@ internal fun MessageScreen(
                 }
                 TopBarScrollEffect { listState.animateScrollToItem(0) }
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize()
+                        .nestedScroll(topBarScrollBehavior.nestedScrollConnection)
+                        .scrollEndHaptic(),
                     state = listState,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(
                         start = horizontalPadding,
                         top = topPadding,
@@ -182,7 +187,7 @@ internal fun MessageScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(PROFILE_COLUMN_SPACING),
                             ) {
-                                Box(Modifier.weight(1.2f)) { dashboard() }
+                                Box(Modifier.weight(1f)) { dashboard() }
                                 Box(Modifier.weight(1f)) { tools() }
                             }
                         }
@@ -212,4 +217,4 @@ internal fun MessageScreen(
 }
 
 private fun canShowProfileColumns(availableWidth: Dp, fontScale: Float): Boolean =
-    minOf(availableWidth, PROFILE_WIDE_MAX_WIDTH) >= maxOf(640.dp, 620.dp * fontScale)
+    availableWidth >= maxOf(840.dp, 640.dp * fontScale)

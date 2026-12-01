@@ -1,11 +1,8 @@
 package com.example.c001apk.compose.ui.message
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,12 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -33,7 +26,6 @@ import com.example.c001apk.compose.ui.accounts.AccountsViewModel
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.GroupedListItem
 import com.example.c001apk.compose.ui.component.MiuixBottomSheet
-import com.example.c001apk.compose.ui.component.UserLevelBadge
 import com.example.c001apk.compose.ui.component.settings.BasicListItem
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
 import com.example.c001apk.compose.ui.component.settings.PreferenceSpacing
@@ -44,47 +36,10 @@ import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.AddCircle
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
 import top.yukonga.miuix.kmp.icon.glass.ContactsBook
 import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
 import top.yukonga.miuix.kmp.icon.glass.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-@Composable
-internal fun ProfileAccountPill(account: ProfileAccount?, onClick: () -> Unit) {
-    val name = account?.name?.takeIf(String::isNotBlank)
-        ?: stringResource(if (account == null) R.string.accounts_guest else R.string.accounts_default_name)
-    Row(
-        modifier = Modifier.testTag("profile_header").heightIn(min = 48.dp).clip(CircleShape)
-            .clickable(
-                onClickLabel = stringResource(R.string.accounts_switch),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(end = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ProfileAvatar(account?.avatar.orEmpty(), 36.dp)
-        Text(
-            text = name,
-            modifier = Modifier.weight(1f, fill = false),
-            style = MiuixTheme.textStyles.headline2,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        account?.level?.takeIf(String::isNotBlank)?.let {
-            UserLevelBadge(it, Modifier.testTag("profile_level"))
-        }
-        Icon(
-            MiuixIcons.Glass.ChevronForward,
-            contentDescription = null,
-            modifier = Modifier.size(13.dp).rotate(90f),
-            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
-    }
-}
 
 @Composable
 internal fun ProfileAccountSwitcher(
@@ -186,7 +141,7 @@ internal fun ProfileAccountSwitcher(
 }
 
 @Composable
-private fun ProfileAvatar(url: String, size: Dp) {
+internal fun ProfileAvatar(url: String, size: Dp) {
     val colors = MiuixTheme.colorScheme
     Box(
         modifier = Modifier.size(size).clip(CircleShape).background(colors.secondaryContainer),
