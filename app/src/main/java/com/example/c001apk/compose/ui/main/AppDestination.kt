@@ -38,6 +38,7 @@ sealed interface AppDestination {
     @Serializable data class Search(
         val title: String?, val pageType: String?, val pageParam: String?,
         val query: String = "",
+        val isFromBottomBar: Boolean = false,
     ) : AppDestination
     @Serializable data class SearchResult(
         val keyword: String, val title: String?, val pageType: String?, val pageParam: String?,

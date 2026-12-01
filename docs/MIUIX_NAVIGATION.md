@@ -1,6 +1,6 @@
 # Miuix navigation
 
-应用使用上游发布的 `miuix-nav` 处理页面导航、条目状态及 ViewModel 所有权、页面转场和预测返回。`AppNavHost` 使用库提供的 `NavDisplay`、`NavTransitions.MiuixDefault` 与设备圆角半径；应用不自行实现页面手势识别或转场曲线。
+应用使用上游发布的 `miuix-nav` 处理页面导航、条目状态及 ViewModel 所有权、页面转场和预测返回。`AppNavHost` 使用库提供的 `NavDisplay` 与设备圆角半径；常规页面采用 `NavTransitions.MiuixDefault`，底栏搜索通过公开的 `NavTransition` 适配视觉变换。两者共用原生导航进度和默认收敛物理，不另建页面手势识别、动画时钟或转场曲线。
 
 ## Routes and state
 
@@ -25,6 +25,12 @@ Home and Following use native filled icons; Profile uses the original Miuix `Con
 底栏未读数由 Activity 的 `MainViewModel` 持有，切换主页面和打开、返回详情不清零；账号切换、退出登录及接口返回的实际通知数决定更新。个人页清除某类角标或成功刷新通知数后，通过导航回调同步剩余未读总数，底栏与宽屏侧栏一起更新；打开通知分组不会提前清空组内其他分类，返回个人页后以刷新结果为准。OS4 底栏参照固定版本 example 保存 `GlassNavigationItem` 列表和角标回调，数字变化通过最新状态读取，避免普通重组重建图标与角标宿主。
 
 关注页的登录态标题使用透明的 Miuix 原生圆角文字按钮，文字和箭头共用点击区域与锚点，按钮标签为 `follow_category_selector`。标题菜单显式采用工具栏样式上下文：普通顶栏使用原生下拉，OS4 使用原生锚点变形，两者按按钮水平居中并遵循窗口边界。普通菜单的水平定位通过 `PopupPositionProvider` 适配，纵向避让和动画沿用原生实现。分类列表只显示单行名称和原生选中标记；选择后在原生退出完成回调中更新分类，避免标题宽度变化牵动收起动画。游客标题仍是不可点击的“本地关注”。
+
+窄屏的 OS4 与液态玻璃底栏在导航胶囊外提供独立搜索按钮，复用现有搜索路由，不增加主页面或改变导航排序与选中状态。OS4 使用原生 `trailingAction` 和 `GlassIconButton`；液态玻璃通过外层横排组合 `LiquidGlassIconButton`，按钮与导航面板共用折射、模糊、边缘光照和背景透明度，并共享一份重力光照状态。按钮使用原生点击与按压交互，不参与导航选中或拖拽切页；不支持运行时着色器时沿用实色回退。组合宽度包含按钮和间距，导航内容按剩余宽度布局。按钮使用 `bottom_navigation_search` 标签。仅在底部搜索入口显示时，首页和关注页隐藏顶栏搜索图标；首页加载状态遵循同一规则，经典、悬浮和宽屏侧栏布局保留顶栏入口。
+
+液态玻璃按钮直径等于导航胶囊的外高，最小为 64 dp，包含 56 dp 内容与上下各 4 dp 内边距。标签换行或字体放大时，两者采用同一份高度计算；先为圆形按钮和间距预留宽度，再核对剩余导航宽度下的两行标签高度，不通过跨帧测量回写改变尺寸。
+
+底栏搜索使用同一个 `AppDestination.Search`，通过默认关闭的 `isFromBottomBar` 区分入口。`AppNavTransition` 将原生深度映射为同步的竖向位移与淡入淡出：主页内容向上移动 106 dp，Android 12 及以上附带最多 16 dp 的过渡模糊；搜索内容从下方 106 dp 进入。底栏胶囊和独立按钮作为一组向下退出，位移使用包含安全区的实际高度，最终缩放为 85%。所有逐帧值都在图形层读取。原生注册按 `AppNavEntry` 类型共享，因此适配器只保存主页与底栏搜索的视觉边界，搜索出栈后延续该边界供退出使用；其他路由或新主页访问接管时清除。
 
 Home tab positions remain in Room and are preserved when the editor or Home ViewModel is recreated.
 When the enabled home tabs change, the tab strip and pager layout are recreated together with the pager state. Selection is restored by tab identity, not by the old page index.

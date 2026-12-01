@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun CapsuleNavigationBar(
     preferredWidth: Dp,
+    modifier: Modifier = Modifier,
     content: @Composable (Modifier, Dp) -> Unit,
 ) {
     val bottomInset =
@@ -34,7 +35,7 @@ internal fun CapsuleNavigationBar(
     val bottomPadding = if (bottomInset == 0.dp) 32.dp else bottomInset + 16.dp
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
             .padding(horizontal = 24.dp)
             .padding(bottom = bottomPadding),
         contentAlignment = Alignment.BottomCenter,

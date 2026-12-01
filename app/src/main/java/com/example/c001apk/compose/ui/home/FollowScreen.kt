@@ -65,6 +65,7 @@ fun FollowScreen(
     onOpenLink: (String, String?) -> Unit,
     onCopyText: (String?) -> Unit,
     onReport: (String, ReportType) -> Unit,
+    showSearchAction: Boolean = true,
 ) {
     val prefs = LocalUserPreferences.current
     val settings = hiltViewModel<FollowSettingsViewModel>()
@@ -82,8 +83,10 @@ fun FollowScreen(
                         )
                     },
                     actions = {
-                        MiuixToolbarIconButton(onClick = onSearch) {
-                            Icon(MiuixIcons.Glass.Search, stringResource(R.string.search_hint))
+                        if (showSearchAction) {
+                            MiuixToolbarIconButton(onClick = onSearch) {
+                                Icon(MiuixIcons.Glass.Search, stringResource(R.string.search_hint))
+                            }
                         }
                     },
                 )

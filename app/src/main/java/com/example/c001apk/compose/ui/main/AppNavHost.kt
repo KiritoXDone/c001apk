@@ -31,7 +31,6 @@ import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
-import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -48,6 +47,9 @@ internal fun AppNavHost(
 ) {
     val predictiveBack = LocalUserPreferences.current.predictiveBack
     val childGestures = remember(navigator) { NavigationGestureGate() }
+    val entries = navigator.controller.backStack.map { it as AppNavEntry }
+    val navigationTransition = remember(navigator) { AppNavTransition(entries) }
+    SideEffect { navigationTransition.updateBackStack(entries) }
     val activeEntryBackScopes = remember(navigator) { mutableStateMapOf<String, Boolean>() }
     val currentOnBack by rememberUpdatedState(onBack)
     // WebView owns its internal history; its BackHandler still receives system back first.
@@ -90,7 +92,7 @@ internal fun AppNavHost(
                 navController = navigator.controller,
                 modifier = modifier.clipToBounds().then(hiddenPane),
                 onBack = onBack,
-                transition = NavTransitions.MiuixDefault,
+                transition = navigationTransition,
                 effects = NavDisplayEffects(
                     cornerClipRadius = if (pane) 0.dp else screenCornerRadius,
                     backdropColor = if (transparentRoot) Color.Unspecified else MiuixTheme.colorScheme.background,
@@ -119,6 +121,9 @@ internal fun AppNavHost(
                     )
                     CompositionLocalProvider(
                         LocalFocusManager provides focusManager,
+                        LocalBottomSearchProgress provides remember(transition, navigationTransition) {
+                            { navigationTransition.mainSearchProgress(transition) }
+                        },
                         LocalParentNavigationGesture provides remember(childGestures, entry.id) {
                             ParentNavigationGesture(childGestures, entry.id)
                         },

@@ -9,7 +9,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
@@ -114,6 +118,12 @@ private val iosIndicatorSpecular: EdgeStroke =
         peak = EdgePeak.Axial,
     )
 
+internal object LiquidGlassBottomBarDefaults {
+    val MinContentHeight = 56.dp
+    val ContentPadding = 4.dp
+    val MinHeight = MinContentHeight + ContentPadding * 2
+}
+
 private object LiquidGlassParameters {
     val panelBlurRadius = 4.dp
     val panelRefractionHeight = 24.dp
@@ -163,7 +173,7 @@ private fun rememberQuantizedGravityAngle(): State<Float> {
  * and the secondary sits 180° opposite, reproducing the removed `dualPeak` two-peak sweep under
  * [EdgePeak.Axial]. Both keep their own `z`, colour and intensity.
  *
- * Read `.value` only at draw time (see [rememberQuantizedGravityAngle]); the rotated copy is
+ * Read `.value` only at draw time (see [rememberLiquidGlassGravityAngle]); the rotated copy is
  * cached, re-allocating only when the angle crosses a quantization step.
  */
 @Composable
@@ -184,6 +194,129 @@ private fun rememberGravityRotatedStroke(
                         y = LIGHT_REF_Y + sin(opposite),
                     ),
             )
+        }
+    }
+}
+
+@Composable
+internal fun rememberLiquidGlassGravityAngle(backdrop: Backdrop?): State<Float>? {
+    if (backdrop == null || !isMiuixRuntimeShaderAvailable()) return null
+    return rememberQuantizedGravityAngle()
+}
+
+@Composable
+private fun rememberLiquidGlassPanelModifier(
+    backdrop: Backdrop?,
+    stroke: State<EdgeStroke>?,
+    containerColor: Color,
+    isInLightTheme: Boolean,
+    pressProgress: () -> Float,
+): Modifier = remember(backdrop, stroke, containerColor, isInLightTheme, pressProgress) {
+    Modifier.dropShadow(
+        shape = CircleShape,
+        shadow = Shadow(
+            radius = 10.dp,
+            color = Color.Black,
+            alpha = if (isInLightTheme) 0.1f else 0.2f,
+        ),
+    ).then(
+        if (backdrop == null) {
+            Modifier.background(containerColor, CircleShape)
+                .border(
+                    width = 1.dp,
+                    color = if (isInLightTheme) Color.Black.copy(alpha = 0.06f)
+                        else Color.White.copy(alpha = 0.10f),
+                    shape = CircleShape,
+                )
+                .clip(CircleShape)
+        } else {
+            val panelStroke = requireNotNull(stroke)
+            Modifier.drawBackdrop(
+                backdrop = backdrop,
+                shape = { CircleShape },
+                effects = {
+                    padding = maxOf(padding, LiquidGlassParameters.panelMinPadding.toPx())
+                    vibrancy()
+                    val blurRadius = LiquidGlassParameters.panelBlurRadius.toPx()
+                    blur(blurRadius, blurRadius)
+                    lens(
+                        refractionHeight = LiquidGlassParameters.panelRefractionHeight.toPx(),
+                        refractionAmount = LiquidGlassParameters.panelRefractionAmount.toPx(),
+                    )
+                },
+                layerBlock = {
+                    val scale = lerp(
+                        start = 1f,
+                        stop = 1f + 16.dp.toPx() / size.width.coerceAtLeast(1f),
+                        fraction = pressProgress(),
+                    )
+                    scaleX = scale
+                    scaleY = scale
+                },
+                onDrawFront = {
+                    drawEdgeStroke(
+                        shape = CircleShape,
+                        stroke = panelStroke.value,
+                        alpha = LiquidGlassParameters.panelHighlightAlpha,
+                    )
+                },
+                onDrawSurface = { drawRect(containerColor) },
+            )
+        },
+    )
+}
+
+@Composable
+internal fun LiquidGlassIconButton(
+    onClick: () -> Unit,
+    backdrop: Backdrop?,
+    containerColor: Color,
+    isInLightTheme: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = LiquidGlassBottomBarDefaults.MinHeight,
+    gravityAngle: State<Float>? = null,
+    content: @Composable () -> Unit,
+) {
+    val liquidBackdrop = backdrop?.takeIf { isMiuixRuntimeShaderAvailable() }
+    val currentGravityAngle = gravityAngle ?: rememberLiquidGlassGravityAngle(liquidBackdrop)
+    val stroke = currentGravityAngle?.let {
+        rememberGravityRotatedStroke(it, iosIndicatorSpecular, extraDegrees = -45f)
+    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressProgress = animateFloatAsState(
+        targetValue = if (isPressed) 1f else 0f,
+        animationSpec = spring(0.7f, 300f),
+        label = "liquidGlassButtonPress",
+    )
+    val panelPressProgress = remember(pressProgress) { { pressProgress.value } }
+    val panelModifier = rememberLiquidGlassPanelModifier(
+        backdrop = liquidBackdrop,
+        stroke = stroke,
+        containerColor = containerColor,
+        isInLightTheme = isInLightTheme,
+        pressProgress = panelPressProgress,
+    )
+    Box(
+        modifier = modifier.size(size)
+            .then(panelModifier)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier.graphicsLayer {
+                val scale = lerp(1f, 1.2f, pressProgress.value)
+                scaleX = scale
+                scaleY = scale
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
         }
     }
 }
@@ -254,19 +387,20 @@ fun LiquidGlassBottomBar(
     contentColor: Color,
     activeContentColor: Color = accentColor,
     isInLightTheme: Boolean,
-    contentHeight: Dp = 56.dp,
+    contentHeight: Dp = LiquidGlassBottomBarDefaults.MinContentHeight,
+    gravityAngle: State<Float>? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val pillShape = remember { CircleShape }
     val liquidBackdrop = backdrop?.takeIf { isMiuixRuntimeShaderAvailable() }
-    val tabHeight = contentHeight.coerceAtLeast(56.dp)
+    val tabHeight = contentHeight.coerceAtLeast(LiquidGlassBottomBarDefaults.MinContentHeight)
     val tabsBackdrop = if (liquidBackdrop != null) rememberLayerBackdrop() else null
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
 
     var totalWidthPx by remember { mutableFloatStateOf(0f) }
-    val horizontalPaddingPx = with(density) { 4.dp.toPx() }
+    val horizontalPaddingPx = with(density) { LiquidGlassBottomBarDefaults.ContentPadding.toPx() }
     val contentWidthPx = (totalWidthPx - horizontalPaddingPx * 2).coerceAtLeast(0f)
 
     val offsetAnimation = remember { Animatable(0f) }
@@ -390,13 +524,13 @@ fun LiquidGlassBottomBar(
 
     // One native lifecycle-aware sensor subscription, mounted only for liquid rendering.
     // Keep State reads in drawing so sensor ticks never recompose the navigation bar.
-    val gravityAngle = if (liquidBackdrop != null) rememberQuantizedGravityAngle() else null
+    val currentGravityAngle = gravityAngle ?: rememberLiquidGlassGravityAngle(liquidBackdrop)
     val baseStroke =
-        gravityAngle?.let {
+        currentGravityAngle?.let {
             rememberGravityRotatedStroke(it, iosIndicatorSpecular, extraDegrees = -45f)
         }
     val pillStroke =
-        gravityAngle?.let {
+        currentGravityAngle?.let {
             rememberGravityRotatedStroke(it, iosIndicatorSpecular, extraDegrees = 90f)
         }
     val combinedBackdrop =
@@ -407,45 +541,14 @@ fun LiquidGlassBottomBar(
         }
 
     // Retain callback identities across recompositions so miuix can reuse backdrop nodes.
-    val panelBackdropModifier = remember(liquidBackdrop, pillShape, dampedDragAnimation, baseStroke, containerColor) {
-        if (liquidBackdrop == null) Modifier else
-        Modifier.drawBackdrop(
-            backdrop = liquidBackdrop,
-            shape = { pillShape },
-            effects = {
-                padding =
-                    maxOf(padding, LiquidGlassParameters.panelMinPadding.toPx())
-                vibrancy()
-                val blurRadius = LiquidGlassParameters.panelBlurRadius.toPx()
-                blur(blurRadius, blurRadius)
-                lens(
-                    refractionHeight =
-                        LiquidGlassParameters.panelRefractionHeight.toPx(),
-                    refractionAmount =
-                        LiquidGlassParameters.panelRefractionAmount.toPx(),
-                )
-            },
-            layerBlock = {
-                val width = size.width.coerceAtLeast(1f)
-                val scale =
-                    lerp(
-                        start = 1f,
-                        stop = 1f + 16.dp.toPx() / width,
-                        fraction = dampedDragAnimation.pressProgress,
-                    )
-                scaleX = scale
-                scaleY = scale
-            },
-            onDrawFront = {
-                drawEdgeStroke(
-                    shape = pillShape,
-                    stroke = requireNotNull(baseStroke).value,
-                    alpha = LiquidGlassParameters.panelHighlightAlpha,
-                )
-            },
-            onDrawSurface = { drawRect(containerColor) },
-        )
-    }
+    val panelPressProgress = remember(dampedDragAnimation) { { dampedDragAnimation.pressProgress } }
+    val panelBackdropModifier = rememberLiquidGlassPanelModifier(
+        backdrop = liquidBackdrop,
+        stroke = baseStroke,
+        containerColor = containerColor,
+        isInLightTheme = isInLightTheme,
+        pressProgress = panelPressProgress,
+    )
     val tabsBackdropModifier = remember(liquidBackdrop, pillShape, containerColor) {
         if (liquidBackdrop == null) Modifier else
         Modifier.drawBackdrop(
@@ -524,29 +627,7 @@ fun LiquidGlassBottomBar(
                 Modifier.fillMaxWidth()
                     .onSizeChanged { totalWidthPx = it.width.toFloat() }
                     .graphicsLayer { translationX = panelOffset }
-                    .dropShadow(
-                        shape = pillShape,
-                        shadow =
-                            Shadow(
-                                radius = 10.dp,
-                                color = Color.Black,
-                                alpha = if (isInLightTheme) 0.1f else 0.2f,
-                            ),
-                    )
-                    .then(
-                        if (liquidBackdrop != null) {
-                            Modifier.then(panelBackdropModifier)
-                        } else {
-                            Modifier.background(containerColor, pillShape)
-                                .border(
-                                    width = 1.dp,
-                                    color = if (isInLightTheme) Color.Black.copy(alpha = 0.06f)
-                                        else Color.White.copy(alpha = 0.10f),
-                                    shape = pillShape,
-                                )
-                                .clip(pillShape)
-                        }
-                    )
+                    .then(panelBackdropModifier)
                     .then(
                         if (interactiveHighlight != null) {
                             interactiveHighlight.modifier.then(interactiveHighlight.gestureModifier)
@@ -555,8 +636,8 @@ fun LiquidGlassBottomBar(
                         }
                     )
                     .then(dampedDragAnimation.modifier(tabsCount to isLtr))
-                    .height(tabHeight + 8.dp)
-                    .padding(4.dp),
+                    .height(tabHeight + LiquidGlassBottomBarDefaults.ContentPadding * 2)
+                    .padding(LiquidGlassBottomBarDefaults.ContentPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
             )
@@ -578,7 +659,7 @@ fun LiquidGlassBottomBar(
                             .then(tabsBackdropModifier)
                             .then(interactiveHighlight?.modifier ?: Modifier)
                             .height(tabHeight)
-                            .padding(horizontal = 4.dp),
+                            .padding(horizontal = LiquidGlassBottomBarDefaults.ContentPadding),
                         verticalAlignment = Alignment.CenterVertically,
                         content = content,
                     )
@@ -595,7 +676,7 @@ fun LiquidGlassBottomBar(
 
                 if (combinedBackdrop != null) {
                     Box(
-                        Modifier.padding(horizontal = 4.dp)
+                        Modifier.padding(horizontal = LiquidGlassBottomBarDefaults.ContentPadding)
                             .graphicsLayer(block = indicatorOffset)
                             .then(indicatorBackdropModifier)
                             .innerShadow(shape = pillShape) {
@@ -610,10 +691,13 @@ fun LiquidGlassBottomBar(
                     )
                 } else {
                     val activeContentWidthDp =
-                        with(density) { (totalWidthPx - 8.dp.toPx()).coerceAtLeast(0f).toDp() }
+                        with(density) {
+                            (totalWidthPx - LiquidGlassBottomBarDefaults.ContentPadding.toPx() * 2)
+                                .coerceAtLeast(0f).toDp()
+                        }
                     Box(
                         modifier =
-                            Modifier.padding(horizontal = 4.dp)
+                            Modifier.padding(horizontal = LiquidGlassBottomBarDefaults.ContentPadding)
                                 .graphicsLayer(block = indicatorOffset)
                                 .clip(pillShape)
                                 .background(accentColor.copy(alpha = 0.15f), pillShape)
