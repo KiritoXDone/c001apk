@@ -1,6 +1,7 @@
 package com.example.c001apk.compose.ui.component.cards
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,13 +19,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.R
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
@@ -33,12 +40,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.c001apk.compose.constant.Constants.PREFIX_HTTP
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
-import com.example.c001apk.compose.ui.component.ImageView
+import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.UserLevelBadge
 import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.util.DateUtils.fromToday
+import com.example.c001apk.compose.util.ImageShowUtil
 import com.example.c001apk.compose.util.Utils.richToString
 import com.example.c001apk.compose.util.copyText
 import top.yukonga.miuix.kmp.basic.Button
@@ -55,6 +64,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal object UserProfileDefaults {
     val CoverHeight = 232.dp
+    val CoverTopScrimHeight = 64.dp
+    val CoverBottomFadeHeight = 28.dp
     val AvatarSize = 80.dp
     val AvatarBorder = 4.dp
     val AvatarOverlap = 24.dp
@@ -83,24 +94,47 @@ fun UserProfileHeader(
 
     Box(Modifier.fillMaxWidth().testTag("user_profile_header")) {
         Box(
-            Modifier.fillMaxWidth().height(coverHeight).background(colors.secondaryContainer),
+            Modifier.fillMaxWidth().height(coverHeight)
+                .background(colors.surface)
+                .graphicsLayer {
+                    compositingStrategy = CompositingStrategy.Offscreen
+                    clip = true
+                }
+                .drawWithCache {
+                    val topScrimHeightPx = UserProfileDefaults.CoverTopScrimHeight.toPx()
+                    val bottomFadeHeightPx = UserProfileDefaults.CoverBottomFadeHeight.toPx()
+                    val bottomFadeStartPx = size.height - bottomFadeHeightPx
+                    val topScrim = Brush.verticalGradient(
+                        colors = listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent),
+                        endY = topScrimHeightPx,
+                    )
+                    val fadeStepCount = 16
+                    val bottomFadeStops = Array(fadeStepCount + 1) { step ->
+                        val fraction = step.toFloat() / fadeStepCount
+                        val alpha = 1f - fraction * fraction * (3f - 2f * fraction)
+                        fraction to Color.White.copy(alpha = alpha)
+                    }
+                    val bottomFadeMask = Brush.verticalGradient(
+                        *bottomFadeStops,
+                        startY = bottomFadeStartPx,
+                        endY = size.height,
+                    )
+                    // 只衰减封面层的透明度，两端放缓并透出层外的正文底色。
+                    onDrawWithContent {
+                        drawContent()
+                        drawRect(topScrim, size = Size(size.width, topScrimHeightPx))
+                        drawRect(bottomFadeMask, blendMode = BlendMode.DstIn)
+                    }
+                }
+                .background(colors.secondaryContainer),
         ) {
             if (!data.cover.isNullOrBlank()) {
-                ImageView(
-                    Modifier.fillMaxSize().semantics { contentDescription = coverDescription },
+                UserProfileImage(
+                    modifier = Modifier.fillMaxSize(),
                     url = data.cover,
+                    description = coverDescription,
                 )
             }
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.62f),
-                        0.42f to Color.Transparent,
-                        0.62f to Color.Transparent,
-                        1f to colors.surface,
-                    ),
-                ),
-            )
         }
         Column(
             Modifier.fillMaxWidth().padding(
@@ -124,9 +158,10 @@ fun UserProfileHeader(
                 ) {
                     Text(data.username.orEmpty().take(1), style = MiuixTheme.textStyles.title1)
                     if (!data.userAvatar.isNullOrBlank()) {
-                        ImageView(
-                            Modifier.fillMaxSize().semantics { contentDescription = avatarDescription },
+                        UserProfileImage(
+                            modifier = Modifier.fillMaxSize(),
                             url = data.userAvatar,
+                            description = avatarDescription,
                         )
                     }
                 }
@@ -231,6 +266,30 @@ fun UserProfileHeader(
             }
         }
     }
+}
+
+@Composable
+private fun UserProfileImage(
+    modifier: Modifier,
+    url: String,
+    description: String,
+) {
+    val context = LocalContext.current
+    val userAgent = LocalUserPreferences.current.userAgent
+    CoilLoader(
+        modifier = modifier.semantics { contentDescription = description }
+            .clickable(role = Role.Button, onClickLabel = description) {
+                if (url.startsWith(PREFIX_HTTP)) {
+                    ImageShowUtil.startBigImgViewSimple(
+                        context = context,
+                        urlList = listOf(url),
+                        userAgent = userAgent,
+                    )
+                }
+            },
+        url = url,
+        shouldApplyDarkFilter = false,
+    )
 }
 
 @Composable
