@@ -483,7 +483,7 @@ fun SettingsScreen(
                                         }
                                         SwitchListItem(
                                             value = prefs.recordHistory,
-                                            leadingImageVector = MiuixIconVectors.recent,
+                                            leadingImageVector = MiuixIconVectors.clockOutline,
                                             headlineText = stringResource(R.string.settings_record_history),
                                         ) {
                                             viewModel.setRecordHistory(it)

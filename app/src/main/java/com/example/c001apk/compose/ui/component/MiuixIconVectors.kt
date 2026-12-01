@@ -109,6 +109,7 @@ internal object MiuixIconVectors {
     val bottomSplitScreen1 by vector { MiuixIcons.Symbol.BottomSplitScreen1 }
     val chevronBackward by vector { MiuixIcons.Symbol.ChevronBackward }
     val chevronForward by vector { MiuixIcons.Symbol.ChevronForward }
+    val clockOutline: ImageVector get() = clockOutlineIcon
     val close1 by vector { MiuixIcons.Symbol.Close1 }
     val closeSetCircleBottom by vector { MiuixIcons.Symbol.CloseSetCircleBottom }
     val collapseList by vector { MiuixIcons.Symbol.CollapseList }

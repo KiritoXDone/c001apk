@@ -36,6 +36,8 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 传统图片占位 Drawable 使用 `res/drawable/miuix_refresh.xml`，路径与变换直接转换自 Miuix rc02 的 `Glass.Regular.Refresh`，保留上游版权与 Apache-2.0 声明。排序手柄与投票勾号分别使用原生 `Menu` 和 `Ok`，交互和选择语义仍由所在控件提供。
 
+浏览历史入口与记录浏览历史开关沿用 Miuix rc02 的 `Glass.Regular.ClockOutline` 矢量路径。
+
 回复工具栏的 `outline_image_24.xml` 和正文图片占位的 `ic_photo.xml` 均转换自 Miuix rc02 的 `Glass.Regular.ImageFill`，保留原有资源名和上游版权声明。
 
 ## BoxProxy 界面适配

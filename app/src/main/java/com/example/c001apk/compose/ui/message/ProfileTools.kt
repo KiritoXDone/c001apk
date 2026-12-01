@@ -39,7 +39,7 @@ internal fun ProfileTools(
                 ProfileToolRow(
                     type = FFFListType.HISTORY,
                     title = stringResource(R.string.profile_history),
-                    icon = MiuixIconVectors.recent,
+                    icon = MiuixIconVectors.clockOutline,
                     onClick = { onOpenHistory(HistoryType.HISTORY) },
                 )
                 ProfileToolRow(
