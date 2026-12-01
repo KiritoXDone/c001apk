@@ -26,11 +26,9 @@ import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.markdown.MarkdownContent
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
-import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
-import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.feed.resolveReplyCardLink
 import com.example.c001apk.compose.util.DateUtils.fromToday
 import com.example.c001apk.compose.util.ReportType
@@ -38,7 +36,6 @@ import com.example.c001apk.compose.util.largeImagePreviewUrl
 import org.jsoup.Jsoup
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -50,7 +47,6 @@ internal fun LikedContentPreviewCard(
     onViewFeed: (String, Boolean) -> Unit,
     onOpenLink: (String, String?) -> Unit,
     onCopyText: (String?) -> Unit,
-    onLike: ((String, Int, LikeType) -> Unit)?,
     onReport: ((String, ReportType) -> Unit)?,
     onDelete: ((String, LikeType, String?) -> Unit)?,
     onBlockUser: (String) -> Unit,
@@ -84,8 +80,6 @@ internal fun LikedContentPreviewCard(
         ?: data.extraPic?.takeIf(String::isNotBlank)
     val openLabel = stringResource(if (isReply) R.string.action_view_replies else R.string.notice_view_post)
     val colors = MiuixTheme.colorScheme
-    val like = data.userAction?.like
-    val isLogin = LocalUserPreferences.current.isLogin
 
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
@@ -105,22 +99,6 @@ internal fun LikedContentPreviewCard(
                     modifier = Modifier.size(16.dp),
                     tint = colors.onSurfaceVariantSummary,
                 )
-            }
-            if (isLogin && onLike != null && id != null && like != null) {
-                val liked = like == 1
-                IconButton(
-                    modifier = Modifier.size(44.dp),
-                    onClick = rememberHapticClick {
-                        onLike(id, like, if (isReply) LikeType.REPLY else LikeType.FEED)
-                    },
-                ) {
-                    Icon(
-                        if (liked) MiuixIconVectors.likeSelected else MiuixIconVectors.outlineLike,
-                        contentDescription = stringResource(if (liked) R.string.action_unlike else R.string.action_like),
-                        modifier = Modifier.size(18.dp),
-                        tint = if (liked) colors.primary else colors.onSurfaceVariantSummary,
-                    )
-                }
             }
             if (!isReply && id != null) {
                 FeedOverflowMenu(data, onReport = onReport, onDelete = onDelete, onBlockUser = onBlockUser)

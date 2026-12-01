@@ -228,7 +228,6 @@ fun FeedListEntry(
             onViewFeed = onViewFeed,
             onOpenLink = onOpenLink,
             onCopyText = onCopyText,
-            onLike = onLike,
             onReport = onReport,
             onDelete = onDelete,
             onBlockUser = { onBlockUser(it, null) },
