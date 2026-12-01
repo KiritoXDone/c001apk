@@ -20,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -32,18 +31,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
-import com.example.c001apk.compose.ui.component.LocalBarColor
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.MiuixScaffoldDefaults
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
+import com.example.c001apk.compose.ui.component.MiuixTopBar
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
 import com.example.c001apk.compose.ui.component.pullToRefreshTexts
 import com.example.c001apk.compose.util.decodeCookieValue
 import com.example.c001apk.compose.util.makeToast
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
@@ -82,7 +79,6 @@ internal fun MessageScreen(
     }
     var isAccountSwitcherOpen by rememberSaveable(prefs.accountRevision) { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    val topBarScrollBehavior = MiuixScrollBehavior()
     val navigationInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     val viewModel =
         hiltViewModel<MessageViewModel, MessageViewModel.ViewModelFactory> { factory ->
@@ -95,17 +91,13 @@ internal fun MessageScreen(
         viewModel.unreadCount?.let(onBadgeChanged)
     }
 
-    val title = stringResource(R.string.profile)
     MiuixScaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MiuixTheme.colorScheme.surface,
         contentWindowInsets = MiuixScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
         topBar = {
-            TopAppBar(
-                color = LocalBarColor.current,
-                title = title,
-                largeTitle = title,
-                scrollBehavior = topBarScrollBehavior,
+            MiuixTopBar(
+                title = stringResource(R.string.profile),
                 actions = {
                     MiuixToolbarIconButton(
                         onClick = { isAccountSwitcherOpen = true },
@@ -169,9 +161,7 @@ internal fun MessageScreen(
                 }
                 TopBarScrollEffect { listState.animateScrollToItem(0) }
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize()
-                        .nestedScroll(topBarScrollBehavior.nestedScrollConnection)
-                        .scrollEndHaptic(),
+                    modifier = Modifier.fillMaxSize().scrollEndHaptic(),
                     state = listState,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(
