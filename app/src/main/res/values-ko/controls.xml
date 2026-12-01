@@ -193,7 +193,6 @@
     <string name="follow_apps">팔로우한 앱</string>
     <string name="follow_all">전체 팔로우</string>
     <string name="follow_local_title">로컬 팔로우</string>
-    <string name="follow_current_category">현재 분류</string>
     <string name="follow_quiet_hint">비공개 팔로우를 켠 후 사용자, 주제 또는 기기 페이지에서 비공개 팔로우를 선택하세요.</string>
     <string name="follow_local_hint">사용자, 주제 또는 기기 페이지에서 로컬 팔로우를 선택하면 여기에 게시물이 표시됩니다.</string>
     <string name="follow_mine">내 팔로우</string>

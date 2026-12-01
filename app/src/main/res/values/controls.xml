@@ -193,7 +193,6 @@
     <string name="follow_apps">应用关注</string>
     <string name="follow_all">全部关注</string>
     <string name="follow_local_title">本地关注</string>
-    <string name="follow_current_category">当前分类</string>
     <string name="follow_quiet_hint">开启悄悄关注后，在用户、话题或设备页面选择“悄悄关注”。</string>
     <string name="follow_local_hint">在用户、话题或设备页面选择“本地关注”，即可在这里查看动态。</string>
     <string name="follow_mine">我关注的人</string>
