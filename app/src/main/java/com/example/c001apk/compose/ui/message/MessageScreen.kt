@@ -54,6 +54,8 @@ import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val PROFILE_CONTENT_MAX_WIDTH = 560.dp
+private val PROFILE_WIDE_MAX_WIDTH = 920.dp
+private val PROFILE_COLUMN_SPACING = 16.dp
 private val PROFILE_PAGE_PADDING = 14.dp
 
 @Composable
@@ -99,9 +101,12 @@ internal fun MessageScreen(
         containerColor = MiuixTheme.colorScheme.surface,
         contentWindowInsets = MiuixScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
         topBar = {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val contentWidth = if (canShowProfileColumns(maxWidth, LocalDensity.current.fontScale)) {
+                    PROFILE_WIDE_MAX_WIDTH
+                } else PROFILE_CONTENT_MAX_WIDTH
                 Row(
-                    modifier = Modifier.widthIn(max = PROFILE_CONTENT_MAX_WIDTH).fillMaxWidth()
+                    modifier = Modifier.widthIn(max = contentWidth).fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
                         .heightIn(min = 52.dp)
                         .padding(start = PROFILE_PAGE_PADDING, end = 10.dp),
@@ -130,8 +135,39 @@ internal fun MessageScreen(
             refreshTexts = pullToRefreshTexts(),
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                val horizontalPadding = ((maxWidth - PROFILE_CONTENT_MAX_WIDTH) / 2).coerceAtLeast(0.dp) +
-                    PROFILE_PAGE_PADDING
+                val hasColumns = canShowProfileColumns(maxWidth, LocalDensity.current.fontScale)
+                val contentWidth = if (hasColumns) PROFILE_WIDE_MAX_WIDTH else PROFILE_CONTENT_MAX_WIDTH
+                val horizontalPadding = ((maxWidth - contentWidth) / 2).coerceAtLeast(0.dp) + PROFILE_PAGE_PADDING
+                val dashboard: @Composable () -> Unit = {
+                    ProfileDashboard(
+                        account = account,
+                        statistics = viewModel.fffList,
+                        counts = if (accountId == null) emptyMap() else viewModel.badgeCounts,
+                        onOpenAccount = { if (accountId == null) onLogin() else onViewUser(accountId) },
+                        onOpenStatistic = { type -> onViewFFFList(accountId, type.name) },
+                        onViewNotice = { type ->
+                            if (accountId == null) {
+                                onLogin()
+                            } else {
+                                onBadgeChanged(viewModel.clearBadge(type))
+                                onViewNotice(type.name)
+                            }
+                        },
+                        onOpenRecent = {
+                            if (accountId == null) onLogin() else onViewFFFList(accountId, FFFListType.RECENT.name)
+                        },
+                    )
+                }
+                val tools: @Composable () -> Unit = {
+                    ProfileTools(
+                        useCompactRows = hasColumns,
+                        onOpenHistory = { onViewHistory(it.name) },
+                        onOpenAccountList = { type ->
+                            if (accountId == null) onLogin()
+                            else onViewFFFList(accountId.takeUnless { type == FFFListType.COLLECTION }, type.name)
+                        },
+                    )
+                }
                 TopBarScrollEffect { listState.animateScrollToItem(0) }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -144,34 +180,19 @@ internal fun MessageScreen(
                         bottom = maxOf(bottomPadding, padding.calculateBottomPadding(), navigationInset) + 16.dp,
                     ),
                 ) {
-                    item(key = "dashboard") {
-                        ProfileDashboard(
-                            account = account,
-                            statistics = viewModel.fffList,
-                            counts = if (accountId == null) emptyMap() else viewModel.badgeCounts,
-                            onOpenAccount = { if (accountId == null) onLogin() else onViewUser(accountId) },
-                            onOpenStatistic = { type -> onViewFFFList(accountId, type.name) },
-                            onViewNotice = { type ->
-                                if (accountId == null) {
-                                    onLogin()
-                                } else {
-                                    onBadgeChanged(viewModel.clearBadge(type))
-                                    onViewNotice(type.name)
-                                }
-                            },
-                            onOpenRecent = {
-                                if (accountId == null) onLogin() else onViewFFFList(accountId, FFFListType.RECENT.name)
-                            },
-                        )
-                    }
-                    item(key = "tools") {
-                        ProfileTools(
-                            onOpenHistory = { onViewHistory(it.name) },
-                            onOpenAccountList = { type ->
-                                if (accountId == null) onLogin()
-                                else onViewFFFList(accountId.takeUnless { type == FFFListType.COLLECTION }, type.name)
-                            },
-                        )
+                    if (hasColumns) {
+                        item(key = "dashboard") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(PROFILE_COLUMN_SPACING),
+                            ) {
+                                Box(Modifier.weight(1.2f)) { dashboard() }
+                                Box(Modifier.weight(1f)) { tools() }
+                            }
+                        }
+                    } else {
+                        item(key = "dashboard") { dashboard() }
+                        item(key = "tools") { tools() }
                     }
                 }
             }
@@ -193,3 +214,6 @@ internal fun MessageScreen(
         viewModel.resetToastText()
     }
 }
+
+private fun canShowProfileColumns(availableWidth: Dp, fontScale: Float): Boolean =
+    minOf(availableWidth, PROFILE_WIDE_MAX_WIDTH) >= maxOf(640.dp, 620.dp * fontScale)
