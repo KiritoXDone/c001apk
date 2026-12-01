@@ -104,7 +104,10 @@ internal fun PersonalReplyCard(
                     } else {
                         Modifier
                     }
-                    Box(Modifier.size(44.dp).then(avatarModifier), contentAlignment = Alignment.CenterStart) {
+                    Box(
+                        modifier = Modifier.heightIn(min = 44.dp).then(avatarModifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         ActivityCardAvatar(
                             data.userAvatar?.takeIf(String::isNotBlank)
                                 ?: data.userInfo?.userAvatar?.takeIf(String::isNotBlank)
