@@ -34,7 +34,7 @@ class MessageEntryTest {
             MessageEntry.entries.map { it.destination },
         )
         assertEquals(
-            listOf(NoticeType.NOTIFICATION, NoticeType.AT, NoticeType.COMMENT, NoticeType.LIKE, NoticeType.FOLLOW),
+            listOf(NoticeType.NOTIFICATION, NoticeType.LIKE, NoticeType.FOLLOW, NoticeType.AT, NoticeType.COMMENT),
             notificationCategories,
         )
         assertEquals("/v6/notification/feedLikeList", NoticeType.LIKE.url)

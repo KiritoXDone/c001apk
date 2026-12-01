@@ -91,6 +91,7 @@ class MessageSectionTest {
 
     @Test fun notificationTabsSupportSwipesClicksAndRestoreListPositions() {
         lateinit var pager: PagerState
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val lists = mutableMapOf<NoticeType, LazyListState>()
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
@@ -125,32 +126,30 @@ class MessageSectionTest {
         awaitPage(0, NoticeType.NOTIFICATION)
         compose.onNodeWithTag("list-NOTIFICATION").performScrollToIndex(25)
         compose.onNodeWithTag("list-NOTIFICATION").performTouchInput { swipeLeft() }
-        awaitPage(1, NoticeType.AT)
-        compose.onNodeWithText("@我的评论").performClick()
-        awaitPage(2, NoticeType.COMMENT)
+        awaitPage(1, NoticeType.LIKE)
+        compose.onNodeWithTag("list-LIKE").performTouchInput { swipeLeft() }
+        awaitPage(2, NoticeType.FOLLOW)
+        compose.onNodeWithTag("list-FOLLOW").performTouchInput { swipeLeft() }
+        awaitPage(3, NoticeType.AT)
+        compose.onNodeWithText(context.getString(NoticeType.COMMENT.titleRes)).performClick()
+        awaitPage(4, NoticeType.COMMENT)
         compose.onNodeWithTag("list-COMMENT").performScrollToIndex(18)
         compose.onNodeWithTag("list-COMMENT").performTouchInput { swipeRight() }
-        awaitPage(1, NoticeType.AT)
-        compose.onNodeWithText("信息").performClick()
-        awaitPage(0, NoticeType.NOTIFICATION)
-        compose.runOnIdle { assertEquals(25, lists.getValue(NoticeType.NOTIFICATION).firstVisibleItemIndex) }
-        compose.onNodeWithText("@我的评论").performClick()
-        awaitPage(2, NoticeType.COMMENT)
+        awaitPage(3, NoticeType.AT)
+        compose.onNodeWithText(context.getString(NoticeType.COMMENT.titleRes)).performClick()
+        awaitPage(4, NoticeType.COMMENT)
         compose.runOnIdle { assertEquals(18, lists.getValue(NoticeType.COMMENT).firstVisibleItemIndex) }
-
-        compose.onNodeWithTag("list-COMMENT").performTouchInput { swipeLeft() }
-        awaitPage(3, NoticeType.LIKE)
-        compose.onNodeWithTag("list-LIKE").performTouchInput { swipeLeft() }
-        awaitPage(4, NoticeType.FOLLOW)
-        compose.onNodeWithTag("list-FOLLOW").performTouchInput { swipeRight() }
-        awaitPage(3, NoticeType.LIKE)
-        compose.onNodeWithTag("list-LIKE").performTouchInput { swipeRight() }
-        awaitPage(2, NoticeType.COMMENT)
 
         restoration.emulateSavedInstanceStateRestore()
-        awaitPage(2, NoticeType.COMMENT)
+        awaitPage(4, NoticeType.COMMENT)
         compose.runOnIdle { assertEquals(18, lists.getValue(NoticeType.COMMENT).firstVisibleItemIndex) }
-        compose.onNodeWithText("信息").performClick()
+        compose.onNodeWithTag("list-COMMENT").performTouchInput { swipeRight() }
+        awaitPage(3, NoticeType.AT)
+        compose.onNodeWithTag("list-AT").performTouchInput { swipeRight() }
+        awaitPage(2, NoticeType.FOLLOW)
+        compose.onNodeWithTag("list-FOLLOW").performTouchInput { swipeRight() }
+        awaitPage(1, NoticeType.LIKE)
+        compose.onNodeWithText(context.getString(NoticeType.NOTIFICATION.titleRes)).performClick()
         awaitPage(0, NoticeType.NOTIFICATION)
         compose.runOnIdle {
             assertEquals(25, lists.getValue(NoticeType.NOTIFICATION).firstVisibleItemIndex)
