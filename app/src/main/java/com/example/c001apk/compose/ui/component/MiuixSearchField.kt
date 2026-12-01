@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.R
@@ -36,8 +37,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.withResumed
+import androidx.lifecycle.withStateAtLeast
 import top.yukonga.miuix.kmp.basic.Icon
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -61,15 +63,18 @@ fun MiuixSearchField(
     enabled: Boolean = true,
     shouldAutoFocus: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
+    isAutoFocusReady: Boolean = true,
+    minimumAutoFocusState: Lifecycle.State = Lifecycle.State.RESUMED,
+    textStyle: TextStyle = MiuixTheme.textStyles.main,
 ) {
     if (shouldAutoFocus) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         var hasRequestedInitialFocus by rememberSaveable { mutableStateOf(false) }
         val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
-        LaunchedEffect(lifecycle) {
-            // 首次可交互时展开，避开导航清焦点；从结果页返回时不重复弹出输入法。
-            if (!hasRequestedInitialFocus) {
-                lifecycle.withResumed {
+        LaunchedEffect(lifecycle, isAutoFocusReady, minimumAutoFocusState) {
+            // 搜索页可在入场首帧展开，其他入口保持原有生命周期门槛；返回时不重复弹键盘。
+            if (isAutoFocusReady && !hasRequestedInitialFocus) {
+                lifecycle.withStateAtLeast(minimumAutoFocusState) {
                     currentOnExpandedChange(true)
                     hasRequestedInitialFocus = true
                 }
@@ -80,6 +85,7 @@ fun MiuixSearchField(
     val isFocused by fieldInteraction.collectIsFocusedAsState()
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
     val currentOnQueryChange by rememberUpdatedState(onQueryChange)
     // Android 8 的输入框可能在清焦点后重新获得焦点。
@@ -95,7 +101,8 @@ fun MiuixSearchField(
         modifier = modifier.then(expandOnTap).focusRequester(focusRequester).onFocusChanged {
             if (it.isFocused) currentOnExpandedChange(true)
         },
-        label = label.takeUnless { expanded || query.isNotEmpty() }.orEmpty(),
+        label = label,
+        textStyle = textStyle,
         enabled = isFieldEnabled,
         interactionSource = fieldInteraction,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -104,6 +111,7 @@ fun MiuixSearchField(
     LaunchedEffect(expanded, enabled) {
         if (expanded && enabled) {
             focusRequester.requestFocus()
+            keyboardController?.show()
         } else if (isFocused) {
             delay(100)
             if (isFocused) {

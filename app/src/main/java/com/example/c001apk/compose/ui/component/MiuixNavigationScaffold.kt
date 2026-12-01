@@ -5,18 +5,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.R
@@ -24,8 +29,11 @@ import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
 import com.example.c001apk.compose.ui.component.liquid.LiquidGlassBottomBar
+import com.example.c001apk.compose.ui.component.liquid.LiquidGlassBottomBarDefaults
 import com.example.c001apk.compose.ui.component.liquid.LiquidGlassBottomBarItem
+import com.example.c001apk.compose.ui.component.liquid.LiquidGlassIconButton
 import com.example.c001apk.compose.ui.component.liquid.isMiuixRuntimeShaderAvailable
+import com.example.c001apk.compose.ui.component.liquid.rememberLiquidGlassGravityAngle
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
@@ -38,9 +46,13 @@ import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -53,6 +65,9 @@ fun MiuixNavigationScaffold(
     onSelect: (Int) -> Unit,
     showRail: Boolean = true,
     badgeIndex: Int = 2,
+    onSearch: (() -> Unit)? = null,
+    contentModifier: Modifier = Modifier,
+    bottomBarModifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val prefs = LocalUserPreferences.current
@@ -142,14 +157,28 @@ fun MiuixNavigationScaffold(
                                 if (fontScale >= 1.6f) GlassNavigationBarDefaults.LargeLabelSize.toSp()
                                 else GlassNavigationBarDefaults.LabelSize.toSp()
                             }
+                            val searchAction: (@Composable () -> Unit)? = if (onSearch != null) {
+                                {
+                                    BottomNavigationSearchButton(
+                                        onClick = onSearch,
+                                        backdrop = backdrop?.rawBackdrop,
+                                        size = GlassNavigationBarDefaults.Height,
+                                        containerColor = container,
+                                    )
+                                }
+                            } else null
+                            val actionWidth = if (onSearch != null) {
+                                GlassNavigationBarDefaults.Height + GlassNavigationBarDefaults.ActionSpacing
+                            } else 0.dp
                             CapsuleNavigationBar(
+                                modifier = bottomBarModifier,
                                 preferredWidth = capsuleNavigationBarWidth(
                                     labels = items.map { it.second },
                                     labelStyle = MiuixTheme.textStyles.footnote2.copy(fontSize = labelSize),
                                     minItemWidth = 72.dp,
                                     itemHorizontalPadding = GlassNavigationBarDefaults.IndicatorOverhang + 8.dp,
                                     horizontalPadding = GlassNavigationBarDefaults.ContentPaddingHorizontal,
-                                ),
+                                ) + actionWidth,
                             ) { modifier, _ ->
                                 MiuixTheme(colors = MiuixTheme.colorScheme.copy(surfaceContainer = container.copy(alpha = 1f))) {
                                     GlassNavigationBar(
@@ -161,6 +190,7 @@ fun MiuixNavigationScaffold(
                                         defaultWindowInsetsPadding = false,
                                         stroke = if (backdrop != null) GlassNavigationBarDefaults.stroke() else null,
                                         shadow = if (backdrop != null) GlassShadows.Float else null,
+                                        trailingAction = searchAction,
                                     )
                                 }
                             }
@@ -174,17 +204,19 @@ fun MiuixNavigationScaffold(
                                 textAlign = TextAlign.Center,
                             )
                             val liquidBackdrop = backdrop?.rawBackdrop?.takeIf { isMiuixRuntimeShaderAvailable() }
-                            CapsuleNavigationBar(
-                                preferredWidth = capsuleNavigationBarWidth(
-                                    labels = items.map { it.second },
-                                    labelStyle = labelStyle,
-                                    minItemWidth = 76.dp,
-                                    itemHorizontalPadding = 12.dp,
-                                    horizontalPadding = 4.dp,
-                                ),
-                            ) { modifier, width ->
+                            val gravityAngle = rememberLiquidGlassGravityAngle(liquidBackdrop)
+                            val liquidContainerColor = if (liquidBackdrop != null) container.copy(alpha = 0.32f) else container
+                            val preferredBarWidth = capsuleNavigationBarWidth(
+                                labels = items.map { it.second },
+                                labelStyle = labelStyle,
+                                minItemWidth = 76.dp,
+                                itemHorizontalPadding = 12.dp,
+                                horizontalPadding = LiquidGlassBottomBarDefaults.ContentPadding,
+                            )
+                            fun measureContentHeight(navigationWidth: Dp): Dp {
                                 val labelWidthPx = with(density) {
-                                    ((width - 8.dp) / items.size - 12.dp).roundToPx().coerceAtLeast(1)
+                                    ((navigationWidth.roundToPx() - LiquidGlassBottomBarDefaults.ContentPadding.roundToPx() * 2) /
+                                        items.size - 6.dp.roundToPx() * 2).coerceAtLeast(1)
                                 }
                                 val labelHeightPx = items.maxOf { item ->
                                     measurer.measure(
@@ -195,44 +227,103 @@ fun MiuixNavigationScaffold(
                                         overflow = TextOverflow.Ellipsis,
                                     ).size.height
                                 }
-                                val contentHeight = with(density) {
-                                    maxOf(56.dp, 28.dp + 1.dp + labelHeightPx.toDp() + 8.dp)
+                                return with(density) {
+                                    maxOf(
+                                        LiquidGlassBottomBarDefaults.MinContentHeight,
+                                        28.dp + 1.dp + labelHeightPx.toDp() + 8.dp,
+                                    )
                                 }
-                                LiquidGlassBottomBar(
-                                    modifier = modifier,
-                                    selectedIndex = { selectedIndex },
-                                    onSelected = onSelect,
-                                    backdrop = liquidBackdrop,
-                                    tabsCount = items.size,
-                                    accentColor = MiuixTheme.colorScheme.primary,
-                                    containerColor = if (liquidBackdrop != null) container.copy(alpha = 0.32f) else container,
-                                    contentColor = MiuixTheme.colorScheme.onSurface,
-                                    isInLightTheme = isLight,
-                                    contentHeight = contentHeight,
+                            }
+                            val preferredContentHeight = measureContentHeight(preferredBarWidth)
+                            val hasSearch = onSearch != null
+                            val actionWidth = if (hasSearch) {
+                                preferredContentHeight + LiquidGlassBottomBarDefaults.ContentPadding * 2 +
+                                    GlassNavigationBarDefaults.ActionSpacing
+                            } else 0.dp
+                            CapsuleNavigationBar(
+                                modifier = bottomBarModifier,
+                                preferredWidth = preferredBarWidth + actionWidth,
+                            ) { modifier, width ->
+                                val contentHeight = remember(
+                                    width, preferredContentHeight, items, labelStyle, density, measurer, hasSearch,
                                 ) {
-                                    items.forEachIndexed { index, item ->
-                                        val description = navigationDescription(item.second, index, badgeIndex, unreadCount)
-                                        LiquidGlassBottomBarItem(
-                                            index,
-                                            Modifier.padding(horizontal = 6.dp)
-                                                .semantics { contentDescription = description },
-                                        ) {
-                                            BadgedBox(badge = {
-                                                if (index == badgeIndex && unreadCount > 0) badge()
-                                            }) {
-                                                Icon(
-                                                    imageVector = item.first,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(28.dp),
-                                                    tint = top.yukonga.miuix.kmp.theme.LocalContentColor.current,
+                                    var height = preferredContentHeight
+                                    // 按钮直径影响标签换行，在两行上限内收敛尺寸，不跨帧回写测量状态。
+                                    while (true) {
+                                        val navigationWidth = with(density) {
+                                            val actionWidthPx = if (hasSearch) {
+                                                (height + LiquidGlassBottomBarDefaults.ContentPadding * 2).roundToPx() +
+                                                    GlassNavigationBarDefaults.ActionSpacing.roundToPx()
+                                            } else 0
+                                            (width.roundToPx() - actionWidthPx).toDp()
+                                        }
+                                        val measuredHeight = measureContentHeight(navigationWidth)
+                                        if (measuredHeight <= height) break
+                                        height = measuredHeight
+                                    }
+                                    height
+                                }
+                                val searchButtonSize = contentHeight + LiquidGlassBottomBarDefaults.ContentPadding * 2
+                                Row(
+                                    modifier = modifier,
+                                    horizontalArrangement = Arrangement.spacedBy(GlassNavigationBarDefaults.ActionSpacing),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    LiquidGlassBottomBar(
+                                        modifier = Modifier.weight(1f),
+                                        selectedIndex = { selectedIndex },
+                                        onSelected = onSelect,
+                                        backdrop = liquidBackdrop,
+                                        tabsCount = items.size,
+                                        accentColor = MiuixTheme.colorScheme.primary,
+                                        containerColor = liquidContainerColor,
+                                        contentColor = MiuixTheme.colorScheme.onSurface,
+                                        isInLightTheme = isLight,
+                                        contentHeight = contentHeight,
+                                        gravityAngle = gravityAngle,
+                                    ) {
+                                        items.forEachIndexed { index, item ->
+                                            val description = navigationDescription(item.second, index, badgeIndex, unreadCount)
+                                            LiquidGlassBottomBarItem(
+                                                index,
+                                                Modifier.padding(horizontal = 6.dp)
+                                                    .semantics { contentDescription = description },
+                                            ) {
+                                                BadgedBox(badge = {
+                                                    if (index == badgeIndex && unreadCount > 0) badge()
+                                                }) {
+                                                    Icon(
+                                                        imageVector = item.first,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(28.dp),
+                                                        tint = top.yukonga.miuix.kmp.theme.LocalContentColor.current,
+                                                    )
+                                                }
+                                                Text(
+                                                    text = item.second,
+                                                    style = labelStyle,
+                                                    color = top.yukonga.miuix.kmp.theme.LocalContentColor.current,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
                                             }
-                                            Text(
-                                                text = item.second,
-                                                style = labelStyle,
-                                                color = top.yukonga.miuix.kmp.theme.LocalContentColor.current,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
+                                        }
+                                    }
+                                    if (onSearch != null) {
+                                        LiquidGlassIconButton(
+                                            onClick = onSearch,
+                                            backdrop = liquidBackdrop,
+                                            containerColor = liquidContainerColor,
+                                            isInLightTheme = isLight,
+                                            modifier = Modifier.testTag("bottom_navigation_search"),
+                                            size = searchButtonSize,
+                                            gravityAngle = gravityAngle,
+                                        ) {
+                                            Icon(
+                                                imageVector = MiuixIcons.Glass.Search,
+                                                contentDescription = stringResource(R.string.search_hint),
+                                                modifier = Modifier.size(28.dp),
+                                                tint = MiuixTheme.colorScheme.onSurface,
                                             )
                                         }
                                     }
@@ -243,8 +334,34 @@ fun MiuixNavigationScaffold(
                 }
             },
         ) { padding ->
-            Box(Modifier.fillMaxSize().consumeWindowInsets(padding)) { content(padding) }
+            Box(Modifier.fillMaxSize().consumeWindowInsets(padding).then(contentModifier)) { content(padding) }
         }
+    }
+}
+
+@Composable
+private fun BottomNavigationSearchButton(
+    onClick: () -> Unit,
+    backdrop: Backdrop?,
+    size: Dp,
+    containerColor: Color,
+) {
+    GlassIconButton(
+        onClick = onClick,
+        modifier = Modifier.testTag("bottom_navigation_search").semantics { role = Role.Button },
+        inheritTopBarMaterial = false,
+        backdrop = backdrop,
+        size = size,
+        fill = containerColor,
+        stroke = if (backdrop != null) GlassNavigationBarDefaults.stroke() else null,
+        shadow = if (backdrop != null) GlassShadows.Float else null,
+    ) {
+        Icon(
+            imageVector = MiuixIcons.Glass.Search,
+            contentDescription = stringResource(R.string.search_hint),
+            modifier = Modifier.size(28.dp),
+            tint = MiuixTheme.colorScheme.onSurface,
+        )
     }
 }
 

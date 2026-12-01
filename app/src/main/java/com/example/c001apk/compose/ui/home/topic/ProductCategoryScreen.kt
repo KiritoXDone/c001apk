@@ -2,28 +2,15 @@ package com.example.c001apk.compose.ui.home.topic
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.logic.model.ProductCategory
 import com.example.c001apk.compose.logic.model.TopicBean
 import com.example.c001apk.compose.ui.carousel.CarouselContentScreen
-import com.example.c001apk.compose.ui.component.LocalTabContentPadding
-import com.example.c001apk.compose.ui.component.TopBarScrollEffect
 import com.example.c001apk.compose.ui.theme.cardBg
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ProductCategoryScreen(
@@ -63,22 +50,21 @@ internal fun ProductCategoryLayout(
     val target = parent.children.firstOrNull { it.url == childUrl } ?: parent.page
     val listState = rememberLazyListState()
     val contentState = rememberSaveableStateHolder()
-    TopBarScrollEffect { listState.animateScrollToItem(0) }
 
     Row(Modifier.fillMaxSize().background(cardBg())) {
-        LazyColumn(
+        CategorySidebar(
             state = listState,
-            modifier = Modifier.fillMaxHeight().weight(0.22f).selectableGroup(),
-            contentPadding = PaddingValues(
-                top = paddingValues.calculateTopPadding() +
-                    LocalTabContentPadding.current.calculateTopPadding(),
-                bottom = paddingValues.calculateBottomPadding(),
-            ),
+            modifier = Modifier.weight(0.22f),
+            paddingValues = paddingValues,
         ) {
             categories.forEach { category ->
                 val expanded = category.page.url == parent.page.url
                 item(key = category.page.url) {
-                    CategoryRow(category.page.title, target.url == category.page.url, expanded) {
+                    CategorySidebarItem(
+                        title = category.page.title,
+                        isSelected = target.url == category.page.url,
+                        isExpanded = expanded,
+                    ) {
                         parentUrl = category.page.url
                         childUrl = null
                     }
@@ -86,7 +72,11 @@ internal fun ProductCategoryLayout(
                 if (expanded) {
                     category.children.forEach { child ->
                         item(key = category.page.url + ":" + child.url) {
-                            CategoryRow(child.title, target.url == child.url, false, true) {
+                            CategorySidebarItem(
+                                title = child.title,
+                                isSelected = target.url == child.url,
+                                isChild = true,
+                            ) {
                                 childUrl = child.url
                             }
                         }
@@ -97,36 +87,5 @@ internal fun ProductCategoryLayout(
         Box(Modifier.fillMaxHeight().weight(0.78f)) {
             contentState.SaveableStateProvider(target.url) { content(target) }
         }
-    }
-}
-
-@Composable
-private fun CategoryRow(
-    title: String,
-    selected: Boolean,
-    expanded: Boolean,
-    child: Boolean = false,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min)
-            .background(if (expanded || child) cardBg() else MiuixTheme.colorScheme.surface)
-            .selectable(selected, role = Role.Tab, onClick = onClick)
-            .heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(3.dp).fillMaxHeight().then(
-            if (selected) Modifier.background(MiuixTheme.colorScheme.primary) else Modifier,
-        ))
-        Text(
-            title,
-            modifier = Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 8.dp),
-            textAlign = TextAlign.Center,
-            fontSize = if (child) 12.sp else 14.sp,
-            fontWeight = if (expanded || selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) MiuixTheme.colorScheme.primary
-                else if (child) MiuixTheme.colorScheme.onSurfaceVariantSummary
-                else MiuixTheme.colorScheme.onSurface,
-        )
     }
 }

@@ -5,19 +5,57 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
+import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import top.yukonga.miuix.kmp.nav.core.NavController
 import top.yukonga.miuix.kmp.nav.core.rememberNavController
 
 /** App-specific actions over Miuix's persisted back stack. */
 @Stable
 class AppNavigator(val controller: NavController) {
+    private var pendingFeedExpansion: FeedExpansionRequest? = null
+    private val feedPreviews = mutableMapOf<String, FeedExpansionRequest>()
+
     val currentEntry: AppNavEntry get() = controller.backStack.last() as AppNavEntry
     val currentDestination: AppDestination get() = currentEntry.destination
     val canGoBack: Boolean get() = controller.backStack.size > 1
 
     fun navigate(destination: AppDestination) {
         // Ignore a second tap on the already-opening page, while allowing repeated visits later.
-        if (currentDestination != destination) controller.push(AppNavEntry(destination))
+        if (currentDestination == destination) return
+        val expansion = pendingFeedExpansion?.takeIf {
+            it.originId == currentEntry.id && it.entry.destination == destination
+        }
+        val entry = expansion?.entry ?: AppNavEntry(destination)
+        if (expansion != null) feedPreviews[entry.id] = expansion
+        controller.push(entry)
+    }
+
+    internal fun withFeedExpansion(
+        entry: ExpandedFeedNavEntry,
+        originId: String,
+        accountRevision: Long,
+        preview: HomeFeedResponse.Data,
+        onOpen: () -> Unit,
+    ): Boolean {
+        val previous = pendingFeedExpansion
+        pendingFeedExpansion = FeedExpansionRequest(entry, originId, accountRevision, preview.copy())
+        try {
+            onOpen()
+            return controller.backStack.contains(entry)
+        } finally {
+            pendingFeedExpansion = previous
+        }
+    }
+
+    internal fun feedPreview(entryId: String, accountRevision: Long): HomeFeedResponse.Data? =
+        feedPreviews[entryId]?.takeIf { it.accountRevision == accountRevision }?.preview
+
+    internal fun releaseFeedPreview(entryId: String) {
+        feedPreviews.remove(entryId)
+    }
+
+    internal fun retainFeedPreviews(entryIds: Set<String>) {
+        feedPreviews.keys.retainAll(entryIds)
     }
 
     fun popBackStack(): Boolean = controller.pop()
@@ -37,6 +75,7 @@ class AppNavigator(val controller: NavController) {
     }
 
     fun reset(destination: AppDestination = AppDestination.Main) {
+        feedPreviews.clear()
         Snapshot.withMutableSnapshot {
             controller.backStack.clear()
             controller.push(AppNavEntry(destination))

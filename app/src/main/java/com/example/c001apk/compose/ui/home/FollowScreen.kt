@@ -1,17 +1,15 @@
 package com.example.c001apk.compose.ui.home
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -21,8 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -31,9 +30,12 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.CommonScreen
+import com.example.c001apk.compose.ui.component.LocalToolbarMenu
 import com.example.c001apk.compose.ui.component.MiuixHeader
 import com.example.c001apk.compose.ui.component.MiuixMenu
+import com.example.c001apk.compose.ui.component.MiuixMenuBox
 import com.example.c001apk.compose.ui.component.MiuixMenuItem
+import com.example.c001apk.compose.ui.component.MiuixMenuTextButton
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
 import com.example.c001apk.compose.ui.component.rememberTopBarScrollState
@@ -45,7 +47,6 @@ import com.example.c001apk.compose.ui.follow.LocalFollowWarning
 import com.example.c001apk.compose.ui.home.feed.HomeFeedScreen
 import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.ChevronForward
@@ -64,6 +65,7 @@ fun FollowScreen(
     onOpenLink: (String, String?) -> Unit,
     onCopyText: (String?) -> Unit,
     onReport: (String, ReportType) -> Unit,
+    showSearchAction: Boolean = true,
 ) {
     val prefs = LocalUserPreferences.current
     val settings = hiltViewModel<FollowSettingsViewModel>()
@@ -81,8 +83,10 @@ fun FollowScreen(
                         )
                     },
                     actions = {
-                        MiuixToolbarIconButton(onClick = onSearch) {
-                            Icon(MiuixIcons.Glass.Search, stringResource(R.string.search_hint))
+                        if (showSearchAction) {
+                            MiuixToolbarIconButton(onClick = onSearch) {
+                                Icon(MiuixIcons.Glass.Search, stringResource(R.string.search_hint))
+                            }
                         }
                     },
                 )
@@ -184,44 +188,44 @@ internal fun FollowTitle(
     )
     val title = labels[selectedCategory] ?: R.string.follow_users
     var expanded by remember { mutableStateOf(false) }
+    var pendingCategory by remember { mutableStateOf<Int?>(null) }
 
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Box {
-            Row(
-                modifier = Modifier.clickable(role = Role.Button) { expanded = true }
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(stringResource(title))
-                Icon(MiuixIcons.Glass.ChevronForward, null, Modifier.size(12.dp).rotate(90f))
-            }
-            MiuixMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                alignment = PopupPositionProvider.Align.Start,
-                enableWindowDim = false,
-            ) {
-                labels.forEach { (value, label) ->
-                    MiuixMenuItem(
-                        isSelected = selectedCategory == value,
-                        text = {
-                            Column {
-                                Text(stringResource(label))
-                                if (selectedCategory == value) {
-                                    Text(
-                                        stringResource(R.string.follow_current_category),
-                                        style = MiuixTheme.textStyles.body2,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    )
-                                }
-                            }
-                        },
-                        onClick = {
-                            expanded = false
-                            onSelectCategory(value)
-                        },
+    CompositionLocalProvider(LocalToolbarMenu provides true) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            MiuixMenuBox {
+                MiuixMenuTextButton(
+                    onClick = { expanded = true },
+                    modifier = Modifier.testTag("follow_category_selector"),
+                ) {
+                    Text(
+                        text = stringResource(title),
+                        modifier = Modifier.weight(1f, fill = false),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    Icon(MiuixIcons.Glass.ChevronForward, null, Modifier.size(12.dp).rotate(90f))
+                }
+                MiuixMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    onDismissFinished = {
+                        val category = pendingCategory
+                        pendingCategory = null
+                        category?.let(onSelectCategory)
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    enableWindowDim = false,
+                ) {
+                    labels.forEach { (value, label) ->
+                        MiuixMenuItem(
+                            isSelected = selectedCategory == value,
+                            text = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            onClick = {
+                                pendingCategory = value
+                                expanded = false
+                            },
+                        )
+                    }
                 }
             }
         }

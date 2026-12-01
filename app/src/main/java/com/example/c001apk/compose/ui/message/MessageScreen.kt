@@ -19,7 +19,6 @@ import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
 import com.example.c001apk.compose.ui.component.cards.MessageFFFCard
 import com.example.c001apk.compose.ui.component.cards.MessageHeaderCard
-import com.example.c001apk.compose.ui.component.cards.MessageLevelCard
 import com.example.c001apk.compose.ui.component.cards.MessageWidgetCard
 import com.example.c001apk.compose.ui.component.cards.ProfileLayoutDefaults
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
@@ -139,6 +138,9 @@ fun MessageScreen(
                                 isLogin = prefs.isLogin,
                                 userAvatar = prefs.userAvatar,
                                 userName = prefs.username,
+                                level = prefs.level,
+                                experience = prefs.experience,
+                                nextLevelExperience = prefs.nextLevelExperience,
                                 onLogin = onLogin,
                                 onViewUser = onViewUser,
                             )
@@ -151,15 +153,6 @@ fun MessageScreen(
                                             .padding(bottom = ProfileLayoutDefaults.SectionSpacing),
                                     fffList = viewModel.fffList,
                                     onViewFFFList = onViewFFFList,
-                                )
-                            }
-                            item(key = "level") {
-                                MessageLevelCard(
-                                    modifier = Modifier.padding(horizontal = ProfileLayoutDefaults.HorizontalMargin)
-                                        .padding(bottom = ProfileLayoutDefaults.SectionSpacing),
-                                    level = prefs.level,
-                                    experience = prefs.experience,
-                                    nextLevelExperience = prefs.nextLevelExperience,
                                 )
                             }
                         }

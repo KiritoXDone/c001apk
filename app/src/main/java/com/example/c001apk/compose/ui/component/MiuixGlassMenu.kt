@@ -55,12 +55,21 @@ internal fun MiuixGlassMenu(
     modifier: Modifier,
     alignment: PopupPositionProvider.Align,
     enableWindowDim: Boolean,
+    horizontalAlignment: Alignment.Horizontal? = null,
     content: @Composable () -> Unit,
 ) {
+    val resolvedHorizontalAlignment = horizontalAlignment ?: when (alignment) {
+        PopupPositionProvider.Align.Start,
+        PopupPositionProvider.Align.TopStart,
+        PopupPositionProvider.Align.BottomStart -> Alignment.Start
+        PopupPositionProvider.Align.End,
+        PopupPositionProvider.Align.TopEnd,
+        PopupPositionProvider.Align.BottomEnd -> Alignment.End
+    }
     // 独立 Dialog 的菜单沿用窗口宿主，避免被父窗口盖住。
     if (LocalPopupRootView.current != LocalView.current.rootView) {
         MiuixWindowGlassMenu(
-            expanded, onDismissRequest, onDismissFinished, modifier, alignment, enableWindowDim, content,
+            expanded, onDismissRequest, onDismissFinished, modifier, resolvedHorizontalAlignment, enableWindowDim, content,
         )
         return
     }
@@ -87,14 +96,6 @@ internal fun MiuixGlassMenu(
     val anchor = LocalMiuixMenuAnchor.current
     val currentExpanded by rememberUpdatedState(expanded)
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
-    val horizontalAlignment = when (alignment) {
-        PopupPositionProvider.Align.Start,
-        PopupPositionProvider.Align.TopStart,
-        PopupPositionProvider.Align.BottomStart -> Alignment.Start
-        PopupPositionProvider.Align.End,
-        PopupPositionProvider.Align.TopEnd,
-        PopupPositionProvider.Align.BottomEnd -> Alignment.End
-    }
     MiuixPopupOverlay(expanded, onDismissFinished) { visible, reportContent ->
         val menuContent: @Composable () -> Unit = {
             reportContent()
@@ -109,7 +110,7 @@ internal fun MiuixGlassMenu(
                 backdrop = backdrop,
                 modifier = modifier,
                 visuals = visuals,
-                horizontalAlignment = horizontalAlignment,
+                horizontalAlignment = resolvedHorizontalAlignment,
             ) { menuContent() }
         } else {
             GlassPopup(
@@ -119,7 +120,7 @@ internal fun MiuixGlassMenu(
                 backdrop = backdrop,
                 modifier = modifier,
                 visuals = visuals,
-                horizontalAlignment = horizontalAlignment,
+                horizontalAlignment = resolvedHorizontalAlignment,
             ) { menuContent() }
         }
     }
@@ -131,7 +132,7 @@ private fun MiuixWindowGlassMenu(
     onDismissRequest: () -> Unit,
     onDismissFinished: (() -> Unit)?,
     modifier: Modifier,
-    alignment: PopupPositionProvider.Align,
+    horizontalAlignment: Alignment.Horizontal,
     enableWindowDim: Boolean,
     content: @Composable () -> Unit,
 ) {
@@ -203,12 +204,7 @@ private fun MiuixWindowGlassMenu(
                     backdrop = null,
                     modifier = modifier,
                     visuals = GlassPopupDefaults.visuals(material = null),
-                    horizontalAlignment = when (alignment) {
-                        PopupPositionProvider.Align.Start,
-                        PopupPositionProvider.Align.TopStart,
-                        PopupPositionProvider.Align.BottomStart -> Alignment.Start
-                        else -> Alignment.End
-                    },
+                    horizontalAlignment = horizontalAlignment,
                 ) {
                     // GlassPopup 在原生退出动画结束后卸载内容。
                     DisposableEffect(Unit) {

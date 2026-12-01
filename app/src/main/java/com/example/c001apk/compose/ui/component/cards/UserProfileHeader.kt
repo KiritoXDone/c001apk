@@ -1,40 +1,53 @@
 package com.example.c001apk.compose.ui.component.cards
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.R
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.c001apk.compose.constant.Constants.PREFIX_HTTP
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
-import com.example.c001apk.compose.ui.component.ImageView
+import com.example.c001apk.compose.ui.component.CoilLoader
+import com.example.c001apk.compose.ui.component.UserLevelBadge
 import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.util.DateUtils.fromToday
+import com.example.c001apk.compose.util.ImageShowUtil
 import com.example.c001apk.compose.util.Utils.richToString
 import com.example.c001apk.compose.util.copyText
 import top.yukonga.miuix.kmp.basic.Button
@@ -51,13 +64,16 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal object UserProfileDefaults {
     val CoverHeight = 232.dp
-    val AvatarSize = 84.dp
+    val CoverTopScrimHeight = 64.dp
+    val CoverBottomFadeHeight = 28.dp
+    val AvatarSize = 80.dp
     val AvatarBorder = 4.dp
-    val AvatarOverlap = 52.dp
+    val AvatarOverlap = 24.dp
     val ContentPadding = 20.dp
     val SectionSpacing = 12.dp
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UserProfileHeader(
     data: HomeFeedResponse.Data,
@@ -78,24 +94,47 @@ fun UserProfileHeader(
 
     Box(Modifier.fillMaxWidth().testTag("user_profile_header")) {
         Box(
-            Modifier.fillMaxWidth().height(coverHeight).background(colors.secondaryContainer),
+            Modifier.fillMaxWidth().height(coverHeight)
+                .background(colors.surface)
+                .graphicsLayer {
+                    compositingStrategy = CompositingStrategy.Offscreen
+                    clip = true
+                }
+                .drawWithCache {
+                    val topScrimHeightPx = UserProfileDefaults.CoverTopScrimHeight.toPx()
+                    val bottomFadeHeightPx = UserProfileDefaults.CoverBottomFadeHeight.toPx()
+                    val bottomFadeStartPx = size.height - bottomFadeHeightPx
+                    val topScrim = Brush.verticalGradient(
+                        colors = listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent),
+                        endY = topScrimHeightPx,
+                    )
+                    val fadeStepCount = 16
+                    val bottomFadeStops = Array(fadeStepCount + 1) { step ->
+                        val fraction = step.toFloat() / fadeStepCount
+                        val alpha = 1f - fraction * fraction * (3f - 2f * fraction)
+                        fraction to Color.White.copy(alpha = alpha)
+                    }
+                    val bottomFadeMask = Brush.verticalGradient(
+                        *bottomFadeStops,
+                        startY = bottomFadeStartPx,
+                        endY = size.height,
+                    )
+                    // 只衰减封面层的透明度，两端放缓并透出层外的正文底色。
+                    onDrawWithContent {
+                        drawContent()
+                        drawRect(topScrim, size = Size(size.width, topScrimHeightPx))
+                        drawRect(bottomFadeMask, blendMode = BlendMode.DstIn)
+                    }
+                }
+                .background(colors.secondaryContainer),
         ) {
             if (!data.cover.isNullOrBlank()) {
-                ImageView(
-                    Modifier.fillMaxSize().semantics { contentDescription = coverDescription },
+                UserProfileImage(
+                    modifier = Modifier.fillMaxSize(),
                     url = data.cover,
+                    description = coverDescription,
                 )
             }
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.62f),
-                        0.42f to Color.Transparent,
-                        0.62f to Color.Transparent,
-                        1f to colors.surface,
-                    ),
-                ),
-            )
         }
         Column(
             Modifier.fillMaxWidth().padding(
@@ -104,55 +143,68 @@ fun UserProfileHeader(
                 top = coverHeight - UserProfileDefaults.AvatarOverlap,
             ),
         ) {
-            Box(
-                Modifier.size(UserProfileDefaults.AvatarSize + UserProfileDefaults.AvatarBorder * 2)
-                    .squircleBackground(colors.surface, 28.dp)
-                    .padding(UserProfileDefaults.AvatarBorder)
-                    .squircleClip(24.dp)
-                    .squircleBackground(colors.secondaryContainer, 24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(data.username.orEmpty().take(1), style = MiuixTheme.textStyles.title1)
-                if (!data.userAvatar.isNullOrBlank()) {
-                    ImageView(
-                        Modifier.fillMaxSize().semantics { contentDescription = avatarDescription },
-                        url = data.userAvatar,
-                    )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                ProfileCopyText(
-                    text = data.username.orEmpty(),
-                    onClick = { context.copyText(data.username.orEmpty()) },
-                    modifier = Modifier.weight(1f, fill = false).testTag("user_copy_name"),
-                    textStyle = MiuixTheme.textStyles.title2.copy(fontSize = 24.sp, fontWeight = FontWeight.SemiBold),
-                    maxLines = 2,
-                )
-                data.level?.let { level ->
-                    Text(
-                        "Lv.$level",
-                        modifier = Modifier.squircleBackground(colors.tertiaryContainer, 6.dp)
-                            .padding(horizontal = 6.dp, vertical = 3.dp),
-                        fontSize = 11.sp,
-                        color = colors.onTertiaryContainer,
+                Box(
+                    Modifier.size(UserProfileDefaults.AvatarSize + UserProfileDefaults.AvatarBorder * 2)
+                        .squircleBackground(colors.surface, 28.dp)
+                        .padding(UserProfileDefaults.AvatarBorder)
+                        .squircleClip(24.dp)
+                        .squircleBackground(colors.secondaryContainer, 24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(data.username.orEmpty().take(1), style = MiuixTheme.textStyles.title1)
+                    if (!data.userAvatar.isNullOrBlank()) {
+                        UserProfileImage(
+                            modifier = Modifier.fillMaxSize(),
+                            url = data.userAvatar,
+                            description = avatarDescription,
+                        )
+                    }
+                }
+                Column(
+                    // 头像可跨过封面下沿，身份文字始终从纯色内容区开始。
+                    modifier = Modifier.weight(1f).padding(top = UserProfileDefaults.AvatarOverlap + 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ProfileCopyText(
+                            text = data.username.orEmpty(),
+                            onClick = { context.copyText(data.username.orEmpty()) },
+                            modifier = Modifier.testTag("user_copy_name"),
+                            textStyle = MiuixTheme.textStyles.title2.copy(fontSize = 24.sp, fontWeight = FontWeight.SemiBold),
+                            maxLines = 2,
+                        )
+                        data.level?.let { level ->
+                            UserLevelBadge(level = level)
+                        }
+                    }
+                    ProfileCopyText(
+                        text = "UID ${data.uid.orEmpty()}",
+                        onClick = { context.copyText(data.uid.orEmpty()) },
+                        modifier = Modifier.testTag("user_copy_uid"),
+                        textStyle = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
+                        color = colors.onSurfaceVariantSummary,
                         maxLines = 1,
                     )
+                    if ((data.logintime ?: 0) > 0) {
+                        Text(
+                            text = stringResource(R.string.user_active_at, fromToday(data.logintime ?: 0)),
+                            modifier = Modifier.testTag("user_active"),
+                            style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
+                            color = colors.onSurfaceVariantSummary,
+                        )
+                    }
                 }
             }
-            ProfileCopyText(
-                text = buildString {
-                    append("UID ${data.uid.orEmpty()}")
-                    if ((data.logintime ?: 0) > 0) append(" · " + stringResource(R.string.user_active_at, fromToday(data.logintime ?: 0)))
-                },
-                onClick = { context.copyText(data.uid.orEmpty()) },
-                modifier = Modifier.padding(top = 6.dp).testTag("user_copy_uid"),
-                textStyle = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
-                color = colors.onSurfaceVariantSummary,
-            )
             if (!data.bio.isNullOrBlank()) {
                 ProfileCopyText(
                     text = data.bio.richToString(),
@@ -216,7 +268,30 @@ fun UserProfileHeader(
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun UserProfileImage(
+    modifier: Modifier,
+    url: String,
+    description: String,
+) {
+    val context = LocalContext.current
+    val userAgent = LocalUserPreferences.current.userAgent
+    CoilLoader(
+        modifier = modifier.semantics { contentDescription = description }
+            .clickable(role = Role.Button, onClickLabel = description) {
+                if (url.startsWith(PREFIX_HTTP)) {
+                    ImageShowUtil.startBigImgViewSimple(
+                        context = context,
+                        urlList = listOf(url),
+                        userAgent = userAgent,
+                    )
+                }
+            },
+        url = url,
+        shouldApplyDarkFilter = false,
+    )
+}
+
 @Composable
 private fun UserStatistic(
     label: String,
@@ -225,14 +300,27 @@ private fun UserStatistic(
     onClick: (() -> Unit)? = null,
 ) {
     val content: @Composable () -> Unit = {
-        // 字号放大时标签换行，不再被单行宽度截断。
-        FlowRow(
-            Modifier.padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(value, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(label, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, maxLines = 1)
+            Text(
+                text = value,
+                modifier = Modifier.fillMaxWidth(),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = label,
+                modifier = Modifier.fillMaxWidth(),
+                fontSize = 12.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
+            )
         }
     }
     if (onClick == null) {

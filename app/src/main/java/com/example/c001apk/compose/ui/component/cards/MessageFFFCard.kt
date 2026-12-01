@@ -1,6 +1,7 @@
 package com.example.c001apk.compose.ui.component.cards
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,6 +17,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.util.CookieUtil
@@ -52,24 +54,28 @@ fun MessageFFFCard(
                 },
                 showIndication = true,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = ProfileLayoutDefaults.StatisticMinHeight),
-                    horizontalArrangement = Arrangement.spacedBy(ProfileLayoutDefaults.StatisticSpacing, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = ProfileLayoutDefaults.StatisticMinHeight)
+                        .padding(vertical = ProfileLayoutDefaults.ItemSpacing),
+                    verticalArrangement = Arrangement.spacedBy(
+                        ProfileLayoutDefaults.StatisticSpacing,
+                        Alignment.CenterVertically,
+                    ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         text = fffList.getOrNull(index) ?: "—",
-                        modifier = Modifier.weight(1f, fill = false),
                         fontSize = ProfileLayoutDefaults.StatisticValueFontSize,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                     )
                     Text(
                         text = title,
                         fontSize = ProfileLayoutDefaults.StatisticLabelFontSize,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        maxLines = 1,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }

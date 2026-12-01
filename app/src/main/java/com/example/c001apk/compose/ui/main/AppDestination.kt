@@ -1,17 +1,8 @@
 package com.example.c001apk.compose.ui.main
 
 import com.example.c001apk.compose.logic.model.UpdateCheckItem
-import java.util.UUID
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import top.yukonga.miuix.kmp.nav.core.NavKey
-
-/** A visit has its own identity, even when the same destination occurs twice in the stack. */
-@Serializable
-data class AppNavEntry(
-    val destination: AppDestination,
-    val id: String = UUID.randomUUID().toString(),
-) : NavKey
 
 @Serializable
 sealed interface AppDestination {
@@ -38,6 +29,7 @@ sealed interface AppDestination {
     @Serializable data class Search(
         val title: String?, val pageType: String?, val pageParam: String?,
         val query: String = "",
+        val isFromBottomBar: Boolean = false,
     ) : AppDestination
     @Serializable data class SearchResult(
         val keyword: String, val title: String?, val pageType: String?, val pageParam: String?,

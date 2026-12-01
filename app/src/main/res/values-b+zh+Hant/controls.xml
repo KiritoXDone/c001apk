@@ -193,7 +193,6 @@
     <string name="follow_apps">應用關注</string>
     <string name="follow_all">全部關注</string>
     <string name="follow_local_title">本地關注</string>
-    <string name="follow_current_category">當前分類</string>
     <string name="follow_quiet_hint">開啟悄悄關注後，在使用者、話題或裝置頁面選擇「悄悄關注」。</string>
     <string name="follow_local_hint">在使用者、話題或裝置頁面選擇「本地關注」，即可在這裡查看動態。</string>
     <string name="follow_mine">我關注的人</string>

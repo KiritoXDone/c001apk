@@ -235,12 +235,16 @@ fun HomeScreen(
     onViewApp: (String) -> Unit,
     onCheckUpdate: (List<UpdateCheckItem>) -> Unit,
     onReport: (String, ReportType) -> Unit,
+    showSearchAction: Boolean = true,
 ) {
 
     val storedMenus by viewModel.homeMenus.collectAsStateWithLifecycle()
     val menus = storedMenus
     if (menus == null) {
-        Scaffold(modifier = Modifier.fillMaxSize(), topBar = { HomeTopBar(onSearch) }) {}
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = { HomeTopBar(onSearch = onSearch, showSearchAction = showSearchAction) },
+        ) {}
         return
     }
 
@@ -281,6 +285,7 @@ fun HomeScreen(
                 androidx.compose.foundation.layout.Column {
                     HomeTopBar(
                         onSearch = onSearch,
+                        showSearchAction = showSearchAction,
                         actions = {
                             if (canPublish) {
                                 MiuixToolbarIconButton(
@@ -379,11 +384,14 @@ fun HomeScreen(
 @Composable
 private fun HomeTopBar(
     onSearch: () -> Unit,
+    showSearchAction: Boolean,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(title = stringResource(R.string.home), actions = {
-        MiuixToolbarIconButton(onClick = onSearch) {
-            Icon(MiuixIcons.Glass.Search, contentDescription = stringResource(R.string.search_hint), modifier = Modifier.size(24.dp))
+        if (showSearchAction) {
+            MiuixToolbarIconButton(onClick = onSearch) {
+                Icon(MiuixIcons.Glass.Search, contentDescription = stringResource(R.string.search_hint), modifier = Modifier.size(24.dp))
+            }
         }
         actions()
     })

@@ -193,7 +193,6 @@
     <string name="follow_apps">Followed apps</string>
     <string name="follow_all">All follows</string>
     <string name="follow_local_title">Local follows</string>
-    <string name="follow_current_category">Current category</string>
     <string name="follow_quiet_hint">Enable quiet follows, then choose Follow quietly on a user, topic, or device page.</string>
     <string name="follow_local_hint">Choose Follow locally on a user, topic, or device page to see its posts here.</string>
     <string name="follow_mine">People I follow</string>

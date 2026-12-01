@@ -39,6 +39,7 @@ fun CoilLoader(
     colorFilter: Long? = null,
     contentScale: ContentScale = ContentScale.Crop,
     allowHardware: Boolean = true,
+    shouldApplyDarkFilter: Boolean = true,
     onSuccess: ((Drawable) -> Unit)? = null,
 ) {
     val prefs = LocalUserPreferences.current
@@ -78,7 +79,8 @@ fun CoilLoader(
                                         )
                                     }
                                 if (
-                                    !isGif &&
+                                    shouldApplyDarkFilter &&
+                                        !isGif &&
                                         colorFilter == null &&
                                         prefs.isDarkMode() &&
                                         CookieUtil.imageFilter

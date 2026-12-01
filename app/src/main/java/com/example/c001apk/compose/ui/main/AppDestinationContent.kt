@@ -72,6 +72,9 @@ internal fun AppDestinationContent(
                 onSearch = {
                     navigator.navigateToSearch(null, null, null)
                 },
+                onBottomSearch = {
+                    navigator.navigate(AppDestination.Search(null, null, null, isFromBottomBar = true))
+                },
                 onOpenLink = onOpenLink,
                 onCopyText = navigator::navigateToCopyText,
                 onViewApp = navigator::navigateToApp,

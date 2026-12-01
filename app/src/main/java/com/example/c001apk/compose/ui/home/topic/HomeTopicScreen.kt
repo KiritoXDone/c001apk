@@ -1,18 +1,12 @@
 package com.example.c001apk.compose.ui.home.topic
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.PagerState
@@ -22,9 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.TopicBean
@@ -32,13 +24,10 @@ import com.example.c001apk.compose.logic.model.productCategories
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.carousel.CarouselContentScreen
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
-import com.example.c001apk.compose.ui.component.TopBarScrollEffect
 import com.example.c001apk.compose.ui.component.TopBarScrollPage
 import com.example.c001apk.compose.ui.home.TabType
 import com.example.c001apk.compose.ui.theme.cardBg
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Created by bggRGjQaUbCoE on 2024/6/11 */
 @Composable
@@ -126,51 +115,17 @@ fun HomeTopicScreen(
                     Row(
                         modifier = Modifier.fillMaxSize().background(cardBg()),
                     ) {
-                        TopBarScrollEffect { listState.animateScrollToItem(0) }
-                        LazyColumn(
+                        CategorySidebar(
                             state = listState,
-                            contentPadding = paddingValues,
-                            modifier = Modifier.fillMaxHeight().weight(0.22f),
+                            paddingValues = paddingValues,
+                            modifier = Modifier.weight(0.22f),
                         ) {
                             itemsIndexed(it, key = { _, item -> item.title }) { index, item ->
-                                Row(
-                                    modifier =
-                                        Modifier.height(IntrinsicSize.Min)
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                scope.launch {
-                                                    pageState.scrollToPage(index)
-                                                }
-                                            },
+                                CategorySidebarItem(
+                                    title = item.title,
+                                    isSelected = index == pageState.currentPage,
                                 ) {
-                                    Box(
-                                        modifier =
-                                            Modifier.fillMaxHeight()
-                                                .width(3.dp)
-                                                .background(
-                                                    if (index == pageState.currentPage)
-                                                        MiuixTheme.colorScheme.primary
-                                                    else MiuixTheme.colorScheme.surface,
-                                                ),
-                                    )
-                                    Text(
-                                        text = item.title,
-                                        modifier =
-                                            Modifier.weight(1f)
-                                                .background(
-                                                    if (index == pageState.currentPage)
-                                                        MiuixTheme.colorScheme.surfaceContainer
-                                                    else MiuixTheme.colorScheme.surface,
-                                                )
-                                                .padding(8.dp)
-                                                .align(Alignment.CenterVertically),
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 14.sp,
-                                        color =
-                                            if (index == pageState.currentPage)
-                                                MiuixTheme.colorScheme.primary
-                                            else MiuixTheme.colorScheme.onSurface,
-                                    )
+                                    scope.launch { pageState.scrollToPage(index) }
                                 }
                             }
                         }

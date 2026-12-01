@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.model.MainNavigationOrder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ internal fun MainScreen(
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     onSearch: () -> Unit,
+    onBottomSearch: () -> Unit,
     onOpenLink: (String, String?) -> Unit,
     onCopyText: (String?) -> Unit,
     onViewApp: (String) -> Unit,
@@ -46,7 +48,13 @@ internal fun MainScreen(
     widthSizeClass: WindowWidthSizeClass,
 ) {
 
-    val order = LocalUserPreferences.current.mainNavigationOrder
+    val preferences = LocalUserPreferences.current
+    val order = preferences.mainNavigationOrder
+    val wide = widthSizeClass != WindowWidthSizeClass.Compact
+    val hasBottomSearch = !wide && when (preferences.effectiveBottomBarStyle) {
+        BottomBarStyle.OS4, BottomBarStyle.LiquidGlass -> true
+        BottomBarStyle.Classic, BottomBarStyle.Floating -> false
+    }
     val screens = order.map { listOf(Router.HOME, Router.FOLLOW, Router.PROFILE)[it] }
     val selectedPageId = pageState.selectedIndex
     val selectedPosition = order.indexOf(selectedPageId)
@@ -62,15 +70,19 @@ internal fun MainScreen(
         }
     }
     val savableStateHolder = rememberSaveableStateHolder()
+    val bottomSearchProgress = LocalBottomSearchProgress.current
 
     MiuixNavigationScaffold(
         items = mainNavigationItems(selectedPageId, order),
         selectedIndex = selectedPosition,
-        wide = widthSizeClass != WindowWidthSizeClass.Compact,
+        wide = wide,
         unreadCount = badge,
         onSelect = { position -> onSelect(order[position]) },
         showRail = false,
         badgeIndex = order.indexOf(MainNavigationOrder.PROFILE),
+        onSearch = onBottomSearch.takeIf { hasBottomSearch },
+        contentModifier = Modifier.bottomSearchContent(bottomSearchProgress),
+        bottomBarModifier = Modifier.bottomSearchBar(bottomSearchProgress),
     ) { mainPadding ->
         HorizontalPager(
             state = pagerState,
@@ -95,6 +107,7 @@ internal fun MainScreen(
                                 onViewUser = onViewUser,
                                 onViewFeed = onViewFeed,
                                 onSearch = onSearch,
+                                showSearchAction = !hasBottomSearch,
                                 onOpenLink = onOpenLink,
                                 onCopyText = onCopyText,
                                 onViewApp = onViewApp,
@@ -108,6 +121,7 @@ internal fun MainScreen(
                                 refreshState = pageState.followRefreshing,
                                 resetRefreshState = { pageState.followRefreshing = false },
                                 onSearch = onSearch,
+                                showSearchAction = !hasBottomSearch,
                                 onLogin = onLogin,
                                 onViewUser = onViewUser,
                                 onViewFeed = onViewFeed,

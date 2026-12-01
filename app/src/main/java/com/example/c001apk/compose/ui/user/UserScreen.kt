@@ -20,11 +20,14 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -32,17 +35,25 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.component.pullToRefreshTexts
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.FooterCard
 import com.example.c001apk.compose.ui.component.ItemCard
@@ -65,6 +76,7 @@ import com.example.c001apk.compose.util.copyText
 import com.example.c001apk.compose.util.getShareText
 import com.example.c001apk.compose.util.makeToast
 import com.example.c001apk.compose.util.shareText
+import kotlinx.coroutines.flow.collect
 import top.yukonga.miuix.kmp.basic.Icon
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton as IconButton
 import top.yukonga.miuix.kmp.basic.RefreshState
@@ -128,33 +140,46 @@ fun UserScreen(
     val colors = MiuixTheme.colorScheme
     val topInset = WindowInsets.statusBars.union(WindowInsets.displayCutout).asPaddingValues().calculateTopPadding()
     val coverHeight = maxOf(UserProfileDefaults.CoverHeight, topInset + 144.dp)
-    val collapseDistance = with(LocalDensity.current) {
-        (coverHeight - UserProfileDefaults.AvatarOverlap - topInset - 52.dp).coerceAtLeast(1.dp).toPx()
-    }
-    val topBarProgress by remember(profile != null, collapseDistance) {
+    val coverHeightPx = with(LocalDensity.current) { coverHeight.toPx() }
+    var topBarHeightPx by remember { mutableIntStateOf(0) }
+    val topBarProgress = remember(profile != null, coverHeightPx, lazyListState) {
         derivedStateOf {
+            val collapseDistancePx = (coverHeightPx - topBarHeightPx).coerceAtLeast(1f)
             when {
                 profile == null || lazyListState.firstVisibleItemIndex > 0 -> 1f
-                else -> (lazyListState.firstVisibleItemScrollOffset / collapseDistance).coerceIn(0f, 1f)
+                else -> (lazyListState.firstVisibleItemScrollOffset / collapseDistancePx).coerceIn(0f, 1f)
             }
         }
     }
-    val foreground = if (topBarProgress < 0.5f) Color.White else colors.onSurface
-    val buttonBackground = if (topBarProgress < 0.5f) Color.Black.copy(alpha = 0.24f) else Color.Unspecified
+    val collapsedButtonBackground = if (prefs.topBarStyle == TopBarStyle.OS4) {
+        colors.surfaceContainer.copy(alpha = 1f)
+    } else Color.Transparent
     val view = LocalView.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val darkTheme = prefs.isDarkMode()
-    androidx.lifecycle.compose.LifecycleResumeEffect(topBarProgress < 0.5f, darkTheme) {
-        val window = (context as? android.app.Activity)?.window
-        val controller = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
-        controller?.isAppearanceLightStatusBars = topBarProgress >= 0.5f && !darkTheme
-        onPauseOrDispose { controller?.isAppearanceLightStatusBars = !darkTheme }
+    LaunchedEffect(lifecycleOwner, view, topBarProgress, darkTheme) {
+        val window = (context as? android.app.Activity)?.window ?: return@LaunchedEffect
+        val controller = androidx.core.view.WindowCompat.getInsetsController(window, view)
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            try {
+                snapshotFlow { topBarProgress.value >= 0.5f && !darkTheme }.collect { useDarkIcons ->
+                    controller.isAppearanceLightStatusBars = useDarkIcons
+                }
+            } finally {
+                controller.isAppearanceLightStatusBars = !darkTheme
+            }
+        }
     }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        topBarColor = colors.surface.copy(alpha = topBarProgress),
+        topBarBackgroundAlpha = { topBarProgress.value },
         topBar = {
+            val progress = topBarProgress.value
+            val foreground = lerp(Color.White, colors.onSurface, progress)
+            val buttonBackground = lerp(Color.Black.copy(alpha = 0.24f), collapsedButtonBackground, progress)
             MiuixHeader(
+                modifier = Modifier.onSizeChanged { topBarHeightPx = it.height },
                 color = Color.Transparent,
                 centerTitle = true,
                 windowInsets =
@@ -169,14 +194,17 @@ fun UserScreen(
                     }
                 },
                 title = {
-                    if (topBarProgress >= 0.8f) {
-                        Text(
-                            text = profile?.username ?: stringResource(R.string.user_profile),
-                            color = foreground,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text(
+                        text = profile?.username ?: stringResource(R.string.user_profile),
+                        modifier = Modifier.graphicsLayer {
+                            alpha = ((topBarProgress.value - 0.5f) * 2f).coerceIn(0f, 1f)
+                        }.then(
+                            if (progress <= 0.5f) Modifier.clearAndSetSemantics {} else Modifier,
+                        ),
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                 },
                 actions = {
                     if (profile != null) {
