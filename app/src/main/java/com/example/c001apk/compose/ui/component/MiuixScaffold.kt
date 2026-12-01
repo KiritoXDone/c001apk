@@ -57,7 +57,7 @@ fun MiuixScaffold(
                     ),
             topBar = {
                 if (topBar != null) {
-                    Box(Modifier.topBarTap()) {
+                    Box(Modifier.topBarTap().feedExpansionBar()) {
                         val background = when {
                             topBarColor != containerColor || backdrop == null -> Modifier.background(topBarColor)
                             topBarStyle == TopBarStyle.OS4 -> Modifier.progressiveBarBlur(backdrop)
@@ -75,7 +75,7 @@ fun MiuixScaffold(
             },
             bottomBar = {
                 if (bottomBar != null) {
-                    Box {
+                    Box(Modifier.feedExpansionBar()) {
                         val background = when {
                             floatingBottomBar -> Modifier
                             backdrop != null -> Modifier.barBlur(backdrop)

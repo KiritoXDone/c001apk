@@ -26,9 +26,13 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.ui.component.FeedExpansionChrome
+import com.example.c001apk.compose.ui.component.FeedExpansionChromeHost
 import com.example.c001apk.compose.ui.component.FeedPreview
+import com.example.c001apk.compose.ui.component.LocalFeedExpansionChrome
 import com.example.c001apk.compose.ui.component.LocalFeedExpansionNavigation
 import com.example.c001apk.compose.ui.component.LocalFeedPreview
+import com.example.c001apk.compose.ui.component.feedExpansionChromeHost
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -54,6 +58,7 @@ internal fun AppNavHost(
     val childGestures = remember(navigator) { NavigationGestureGate() }
     val entries = navigator.controller.backStack.map { it as AppNavEntry }
     val navigationTransition = remember(navigator) { AppNavTransition(entries) }
+    val feedChromeHost = remember(navigator) { FeedExpansionChromeHost() }
     val feedSurface = MiuixTheme.colorScheme.surface
     val feedExpansionTransition = remember(feedSurface) {
         NavTransitions.expansion(containerColor = feedSurface)
@@ -102,7 +107,7 @@ internal fun AppNavHost(
         CompositionLocalProvider(LocalFocusManager provides navigationFocus) {
             NavDisplay(
                 navController = navigator.controller,
-                modifier = modifier.clipToBounds().then(hiddenPane),
+                modifier = modifier.clipToBounds().then(hiddenPane).feedExpansionChromeHost(feedChromeHost),
                 onBack = onBack,
                 transition = navigationTransition,
                 effects = NavDisplayEffects(
@@ -113,6 +118,19 @@ internal fun AppNavHost(
                 val renderEntry: @Composable (AppNavEntry) -> Unit = { entry ->
                     val transition = LocalNavTransitionScope.current
                     val accountRevision = LocalUserPreferences.current.accountRevision
+                    val feedChrome = remember(entry.id, feedExpansionEnabled) {
+                        if (feedExpansionEnabled) FeedExpansionChrome() else null
+                    }
+                    SideEffect {
+                        val entryIndex = entries.indexOfFirst { it.id == entry.id }
+                        feedChrome?.update(transition, if (entryIndex >= 0) entries.getOrNull(entryIndex + 1) else null)
+                    }
+                    DisposableEffect(feedChromeHost, feedChrome) {
+                        if (feedChrome != null) feedChromeHost.entries.add(feedChrome)
+                        onDispose {
+                            if (feedChrome != null) feedChromeHost.entries.remove(feedChrome)
+                        }
+                    }
                     val feedNavigation = remember(navigator, entry.id, accountRevision, feedExpansionEnabled) {
                         if (feedExpansionEnabled) {
                             AppFeedExpansionNavigation(navigator, entry.id, accountRevision)
@@ -145,6 +163,7 @@ internal fun AppNavHost(
                     CompositionLocalProvider(
                         LocalFocusManager provides focusManager,
                         LocalFeedExpansionNavigation provides feedNavigation,
+                        LocalFeedExpansionChrome provides feedChrome,
                         LocalFeedPreview provides feedPreview,
                         LocalBottomSearchProgress provides remember(transition, navigationTransition) {
                             { navigationTransition.mainSearchProgress(transition) }

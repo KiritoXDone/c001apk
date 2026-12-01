@@ -45,6 +45,7 @@ internal fun rememberFeedCardExpansion(
     val navigation = LocalFeedExpansionNavigation.current ?: return null
     val feedId = data.id?.takeIf(String::isNotBlank) ?: return null
     val transition = LocalNavTransitionScope.current
+    val chrome = LocalFeedExpansionChrome.current
     val currentOnOpen by rememberUpdatedState(onOpen)
     var visitId by rememberSaveable(navigation.originId, feedId) {
         mutableStateOf(UUID.randomUUID().toString())
@@ -72,7 +73,10 @@ internal fun rememberFeedCardExpansion(
             sourceKey = visitId,
         ),
         onOpen = {
-            if (navigation.open(entry, data) { currentOnOpen() }) wasOpened = true
+            if (navigation.open(entry, data) { currentOnOpen() }) {
+                wasOpened = true
+                chrome?.open(entry)
+            }
         },
     )
 }
