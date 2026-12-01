@@ -29,11 +29,7 @@ import top.yukonga.miuix.kmp.basic.Card as Surface
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.icon.glass.Ok
-import top.yukonga.miuix.kmp.icon.glass.SettingsFill
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -66,7 +62,7 @@ fun ProductConfigListCard(
                 TextButton(onClick = onShowComparison) {
                     Text(stringResource(R.string.product_compare))
                     Icon(
-                        imageVector = MiuixIcons.Glass.ChevronForward,
+                        imageVector = MiuixIconVectors.chevronForward,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -91,7 +87,7 @@ fun ProductConfigListCard(
             ) {
                 Text(stringResource(R.string.product_compare_cross, selectedCompareIds.size))
                 Icon(
-                    imageVector = MiuixIcons.Glass.ChevronForward,
+                    imageVector = MiuixIconVectors.chevronForward,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
@@ -139,7 +135,7 @@ private fun ProductConfigRow(
                     onClick = { onViewConfig(config) },
                 ) {
                     Icon(
-                        MiuixIcons.Glass.SettingsFill,
+                        MiuixIconVectors.appSettings,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
@@ -154,7 +150,7 @@ private fun ProductConfigRow(
                     onClick = { onToggleCompare(config) },
                 ) {
                     Icon(
-                        if (selectedForCompare) MiuixIcons.Glass.Ok else MiuixIcons.Glass.Add,
+                        if (selectedForCompare) MiuixIconVectors.ok else MiuixIconVectors.add,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
@@ -270,7 +266,7 @@ private fun ProductListRow(
                         insideMargin = PaddingValues(horizontal = 9.dp),
                     ) {
                         Icon(
-                            if (selectedForCompare) MiuixIcons.Glass.Ok else MiuixIcons.Glass.Add,
+                            if (selectedForCompare) MiuixIconVectors.ok else MiuixIconVectors.add,
                             contentDescription = null,
                             modifier = Modifier.size(15.dp),
                         )

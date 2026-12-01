@@ -27,8 +27,6 @@ import com.example.c001apk.compose.util.logImageFailure
 import jp.wasabeef.transformers.coil.ColorFilterTransformation
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Created by bggRGjQaUbCoE on 2024/6/11 */
@@ -117,7 +115,7 @@ fun CoilLoader(
                         },
                     ) {
                         Icon(
-                            MiuixIcons.Glass.Refresh,
+                            MiuixIconVectors.refresh,
                             contentDescription = stringResource(R.string.image_retry),
                             modifier = Modifier.size(20.dp),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,

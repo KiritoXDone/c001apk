@@ -50,10 +50,7 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalDivider
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Share
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -212,7 +209,7 @@ private fun ComparisonContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onDismiss) {
-                Icon(MiuixIcons.Glass.Close, contentDescription = stringResource(R.string.action_close))
+                Icon(MiuixIconVectors.close1, contentDescription = stringResource(R.string.action_close))
             }
             Text(
                 text = state.title,
@@ -240,7 +237,7 @@ private fun ComparisonContent(
                     context.startActivity(Intent.createChooser(intent, state.title))
                 },
             ) {
-                Icon(MiuixIcons.Glass.Share, contentDescription = stringResource(R.string.action_share))
+                Icon(MiuixIconVectors.share, contentDescription = stringResource(R.string.action_share))
             }
         }
         HorizontalDivider()
@@ -358,7 +355,7 @@ private fun ComparisonHeader(
                     TextButton(onClick = onAddComparison) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
-                                MiuixIcons.Glass.Add,
+                                MiuixIconVectors.add,
                                 contentDescription = null,
                                 modifier = Modifier.size(36.dp),
                             )
@@ -398,7 +395,7 @@ private fun ProductComparisonHeaderColumn(
                     modifier = Modifier.size(28.dp).align(Alignment.TopEnd),
                 ) {
                     Icon(
-                        MiuixIcons.Glass.Close,
+                        MiuixIconVectors.close1,
                         contentDescription = stringResource(R.string.action_remove),
                         modifier = Modifier.size(18.dp),
                     )

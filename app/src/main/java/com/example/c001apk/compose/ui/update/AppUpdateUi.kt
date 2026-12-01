@@ -24,10 +24,7 @@ import com.example.c001apk.compose.util.makeToast
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.More
-import top.yukonga.miuix.kmp.icon.glass.Refresh
-import top.yukonga.miuix.kmp.icon.glass.Update
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 @HiltViewModel class AppUpdateViewModel @Inject constructor(val updates: AppUpdates) : ViewModel()
 
@@ -75,7 +72,7 @@ fun AppUpdateHost(navigator: AppNavigator, model: AppUpdateViewModel = hiltViewM
                         holdDownState = isMenuHeldDown,
                         modifier = Modifier.size(40.dp),
                     ) {
-                        Icon(MiuixIcons.Glass.More, stringResource(R.string.update_more), Modifier.size(24.dp))
+                        Icon(MiuixIconVectors.more, stringResource(R.string.update_more), Modifier.size(24.dp))
                     }
                     MiuixMenu(
                         expanded = isMenuExpanded,
@@ -148,7 +145,7 @@ fun AppUpdateSettings(model: AppUpdateViewModel = hiltViewModel()) {
     val state by model.updates.state.collectAsStateWithLifecycle()
     SwitchListItem(
         value = prefs.automatic,
-        leadingImageVector = MiuixIcons.Glass.Update,
+        leadingImageVector = MiuixIconVectors.update,
         headlineText = stringResource(R.string.update_auto_check),
         supportingText = stringResource(R.string.update_auto_check_summary),
         onValueChanged = model.updates::setAutomatic,
@@ -157,7 +154,7 @@ fun AppUpdateSettings(model: AppUpdateViewModel = hiltViewModel()) {
         headlineText =
             if (state.checking) stringResource(R.string.update_checking)
             else stringResource(R.string.update_check),
-        leadingImageVector = MiuixIcons.Glass.Refresh,
+        leadingImageVector = MiuixIconVectors.refresh,
         enabled = !state.checking,
         onClick = { model.updates.check() },
     )

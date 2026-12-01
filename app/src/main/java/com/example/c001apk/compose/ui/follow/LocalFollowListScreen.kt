@@ -22,8 +22,7 @@ import com.example.c001apk.compose.ui.component.*
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
 import com.example.c001apk.compose.util.makeToast
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -142,7 +141,7 @@ internal fun LocalFollowUserRow(user: LocalFollowUser, onUser: () -> Unit, onRem
         onOpen = onUser,
         onRemove = onRemove,
         startAction = {
-            if (user.avatar.isBlank()) Icon(MiuixIcons.Glass.ContactsCircle, null, Modifier.size(40.dp))
+            if (user.avatar.isBlank()) Icon(MiuixIconVectors.contactsCircle, null, Modifier.size(40.dp))
             else CoilLoader(url = user.avatar, modifier = Modifier.size(40.dp).clip(CircleShape))
         },
     )

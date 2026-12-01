@@ -42,9 +42,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Hide
-import top.yukonga.miuix.kmp.icon.glass.Show
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -125,7 +123,7 @@ internal fun LoginPasswordField(
                     }
                     IconButton(onClick = onTogglePasswordVisibility) {
                         Icon(
-                            imageVector = if (isPasswordHidden) MiuixIcons.Glass.Show else MiuixIcons.Glass.Hide,
+                            imageVector = if (isPasswordHidden) MiuixIconVectors.show else MiuixIconVectors.hide,
                             contentDescription = stringResource(
                                 if (isPasswordHidden) R.string.login_show_password else R.string.login_hide_password,
                             ),

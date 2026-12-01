@@ -36,8 +36,7 @@ import com.example.c001apk.compose.util.DateUtils.fromToday
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -84,7 +83,7 @@ fun MessageCard(
                 CoilLoader(modifier = Modifier.fillMaxSize(), url = data.messageUserAvatar)
             } else {
                 Icon(
-                    MiuixIcons.Glass.ContactsCircle,
+                    MiuixIconVectors.contactsCircle,
                     contentDescription = null,
                     modifier = Modifier.size(26.dp),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,

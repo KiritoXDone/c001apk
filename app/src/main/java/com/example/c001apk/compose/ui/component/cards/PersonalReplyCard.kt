@@ -38,7 +38,7 @@ import com.example.c001apk.compose.ui.component.IconText
 import com.example.c001apk.compose.ui.component.LinkText
 import com.example.c001apk.compose.ui.component.MiuixMenuItem
 import com.example.c001apk.compose.ui.component.MiuixMoreMenu
-import com.example.c001apk.compose.ui.component.OutlineLike
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.contentfilter.FilteredContentNotice
 import com.example.c001apk.compose.ui.feed.resolveReplyCardLink
 import com.example.c001apk.compose.util.CookieUtil
@@ -47,9 +47,6 @@ import com.example.c001apk.compose.util.ReportType
 import com.example.c001apk.compose.util.largeImagePreviewUrl
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.LikeSelected
-import top.yukonga.miuix.kmp.icon.glass.Reply
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -166,14 +163,14 @@ internal fun PersonalReplyCard(
             ) {
                 IconText(
                     modifier = Modifier.padding(vertical = 10.dp),
-                    imageVector = MiuixIcons.Glass.Reply,
+                    imageVector = MiuixIconVectors.reply,
                     title = data.replynum ?: "0",
                     contentDescription = openLabel,
                     onClick = onOpen,
                 )
                 IconText(
                     modifier = Modifier.padding(vertical = 10.dp),
-                    imageVector = if (like == 1) MiuixIcons.Glass.LikeSelected else MiuixIcons.Glass.OutlineLike,
+                    imageVector = if (like == 1) MiuixIconVectors.likeSelected else MiuixIconVectors.outlineLike,
                     title = data.likenum ?: "0",
                     contentDescription = stringResource(if (like == 1) R.string.action_unlike else R.string.action_like),
                     onClick = if (preferences.isLogin && onLike != null && id != null) {

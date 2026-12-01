@@ -13,8 +13,7 @@ import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.util.noRippleClickable
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -47,7 +46,7 @@ fun TitleCard(
 
         if (url.isNotEmpty()) {
             Icon(
-                imageVector = MiuixIcons.Glass.ChevronForward,
+                imageVector = MiuixIconVectors.chevronForward,
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.size(15.dp),

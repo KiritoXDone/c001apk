@@ -6,12 +6,7 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.component.settings.BasicListItem
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
 import com.example.c001apk.compose.ui.component.settings.SwitchListItem
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.GridView
-import top.yukonga.miuix.kmp.icon.glass.ListView
-import top.yukonga.miuix.kmp.icon.glass.Slideshow
-import top.yukonga.miuix.kmp.icon.glass.Smile
-import top.yukonga.miuix.kmp.icon.glass.Tags
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 @Composable
 internal fun HomeContentPreferences(
@@ -27,35 +22,35 @@ internal fun HomeContentPreferences(
 ) {
     PreferenceGroup(title = stringResource(R.string.settings_group_home_content)) {
         BasicListItem(
-            leadingImageVector = MiuixIcons.Glass.ListView,
+            leadingImageVector = MiuixIconVectors.listView,
             headlineText = stringResource(R.string.settings_home_tabs),
             supportingText = stringResource(R.string.settings_home_tabs_summary),
             onClick = onHomeTabsClick,
         )
         SwitchListItem(
             value = showCarousel,
-            leadingImageVector = MiuixIcons.Glass.Slideshow,
+            leadingImageVector = MiuixIconVectors.slideshow,
             headlineText = stringResource(R.string.settings_show_carousel),
             supportingText = stringResource(R.string.settings_show_carousel_summary),
             onValueChanged = onShowCarousel,
         )
         SwitchListItem(
             value = showChannels,
-            leadingImageVector = MiuixIcons.Glass.GridView,
+            leadingImageVector = MiuixIconVectors.gridView,
             headlineText = stringResource(R.string.settings_show_channels),
             supportingText = stringResource(R.string.settings_show_channels_summary),
             onValueChanged = onShowChannels,
         )
         SwitchListItem(
             value = showTopics,
-            leadingImageVector = MiuixIcons.Glass.Tags,
+            leadingImageVector = MiuixIconVectors.tags,
             headlineText = stringResource(R.string.settings_show_topics),
             supportingText = stringResource(R.string.settings_show_topics_summary),
             onValueChanged = onShowTopics,
         )
         SwitchListItem(
             value = showEmoji,
-            leadingImageVector = MiuixIcons.Glass.Smile,
+            leadingImageVector = MiuixIconVectors.smile,
             headlineText = stringResource(R.string.settings_show_emoji),
             supportingText = stringResource(R.string.settings_show_emoji_summary),
             onValueChanged = onShowEmoji,

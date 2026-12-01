@@ -26,9 +26,7 @@ import com.example.c001apk.compose.ui.component.TopBarScrollEffect
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
-import top.yukonga.miuix.kmp.icon.glass.Remove
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -107,13 +105,13 @@ internal fun BlackListContent(
                                 Modifier.size(40.dp).squircleSurface(MiuixTheme.colorScheme.surfaceContainerHigh, 12.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (users) Icon(MiuixIcons.Glass.ContactsCircle, null, Modifier.size(24.dp))
+                                if (users) Icon(MiuixIconVectors.contactsCircle, null, Modifier.size(24.dp))
                                 else Text("#", style = MiuixTheme.textStyles.title3)
                             }
                         },
                         endActions = {
                             IconButton(onClick = { onRemove(entry.data) }) {
-                                Icon(MiuixIcons.Glass.Remove, stringResource(if (users) R.string.blocklist_remove_user else R.string.blocklist_remove_topic, entry.data),
+                                Icon(MiuixIconVectors.remove2, stringResource(if (users) R.string.blocklist_remove_user else R.string.blocklist_remove_topic, entry.data),
                                     Modifier.size(22.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                             }
                         },

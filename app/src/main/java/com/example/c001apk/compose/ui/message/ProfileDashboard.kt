@@ -32,9 +32,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Email
-import top.yukonga.miuix.kmp.icon.glass.NotificationOutline
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -86,7 +84,7 @@ private fun ProfileMessageRow(
         if (entry == MessageEntry.NOTICES) R.string.profile_notifications_summary
         else R.string.profile_messages_summary,
     )
-    val icon = if (entry == MessageEntry.NOTICES) MiuixIcons.Glass.NotificationOutline else MiuixIcons.Glass.Email
+    val icon = if (entry == MessageEntry.NOTICES) MiuixIconVectors.notifications else MiuixIconVectors.email
     val description = if (count > 0) {
         stringResource(R.string.unread_description, label, count.toString())
     } else {

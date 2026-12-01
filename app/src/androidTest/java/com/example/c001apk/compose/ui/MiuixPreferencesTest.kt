@@ -22,8 +22,7 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Theme
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 class MiuixPreferencesTest {
     private val compose = createComposeRule()
@@ -47,7 +46,7 @@ class MiuixPreferencesTest {
                 var enabled by remember { mutableStateOf(false) }
                 var saves by remember { mutableIntStateOf(0) }
                 Column {
-                    SwitchListItem(enabled, MiuixIcons.Theme, "系统主题色") {
+                    SwitchListItem(enabled, MiuixIconVectors.theme, "系统主题色") {
                         enabled = it
                         saves++
                     }

@@ -51,11 +51,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.LockFill
-import top.yukonga.miuix.kmp.icon.glass.Send
-import top.yukonga.miuix.kmp.icon.glass.Share
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -146,7 +142,7 @@ class ReplyVisibilityChipView @JvmOverloads constructor(context: Context, attrs:
                     horizontalArrangement = Arrangement.spacedBy(ReplyEditorDefaults.ChipSpacing),
                 ) {
                     Icon(
-                        if (isReply) MiuixIcons.Glass.Share else MiuixIcons.Glass.LockFill,
+                        if (isReply) MiuixIconVectors.share else MiuixIconVectors.lock,
                         null,
                         Modifier.size(ReplyEditorDefaults.ChipIconSize),
                     )
@@ -177,7 +173,7 @@ class ReplyPublishButtonView @JvmOverloads constructor(context: Context, attrs: 
                 cornerRadius = ReplyEditorDefaults.SendSize / 2,
             ) {
                 Icon(
-                    MiuixIcons.Glass.Send,
+                    MiuixIconVectors.send,
                     actionLabel,
                     Modifier.size(24.dp),
                 )
@@ -240,7 +236,7 @@ class ReplyAttachmentDeleteView @JvmOverloads constructor(context: Context, attr
                 minHeight = 24.dp,
             ) {
                 Icon(
-                    MiuixIcons.Glass.Close,
+                    MiuixIconVectors.close1,
                     stringResource(R.string.image_remove),
                     Modifier.size(14.dp),
                     tint = Color.White,

@@ -34,11 +34,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.AddCircle
-import top.yukonga.miuix.kmp.icon.glass.ContactsBook
-import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
-import top.yukonga.miuix.kmp.icon.glass.Ok
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -85,7 +81,7 @@ internal fun ProfileAccountSwitcher(
                         startAction = { ProfileAvatar(account.avatar, 40.dp) },
                         endActions = {
                             if (isCurrent) {
-                                Icon(MiuixIcons.Glass.Ok, contentDescription = null, tint = MiuixTheme.colorScheme.primary)
+                                Icon(MiuixIconVectors.ok, contentDescription = null, tint = MiuixTheme.colorScheme.primary)
                             }
                         },
                         enabled = !model.busy,
@@ -105,20 +101,20 @@ internal fun ProfileAccountSwitcher(
                         BasicListItem(
                             modifier = Modifier.testTag("profile_switch_add_account"),
                             headlineText = stringResource(R.string.accounts_add),
-                            leadingImageVector = MiuixIcons.Glass.AddCircle,
+                            leadingImageVector = MiuixIconVectors.addCircle,
                             enabled = !model.busy,
                             onClick = closeAndLogin,
                         )
                         BasicListItem(
                             headlineText = stringResource(R.string.accounts_guest),
                             supportingText = if (accountId == null) stringResource(R.string.accounts_guest_active) else null,
-                            leadingImageVector = MiuixIcons.Glass.ContactsCircle,
+                            leadingImageVector = MiuixIconVectors.contactsCircle,
                             enabled = !model.busy && accountId != null,
                             onClick = model::guest,
                         )
                         BasicListItem(
                             headlineText = stringResource(R.string.settings_accounts),
-                            leadingImageVector = MiuixIcons.Glass.ContactsBook,
+                            leadingImageVector = MiuixIconVectors.contactsBook,
                             enabled = !model.busy,
                             onClick = {
                                 onDismiss()
@@ -148,7 +144,7 @@ internal fun ProfileAvatar(url: String, size: Dp) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            MiuixIcons.Glass.ContactsCircle,
+            MiuixIconVectors.contactsCircle,
             contentDescription = null,
             modifier = Modifier.size(size * 0.62f),
             tint = colors.onSecondaryContainer,

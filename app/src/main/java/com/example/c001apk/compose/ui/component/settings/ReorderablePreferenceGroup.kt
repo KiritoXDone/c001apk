@@ -46,8 +46,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Menu
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Moves one entry; the remaining entries keep their relative order. */
@@ -336,6 +335,6 @@ private fun ReorderHandle(
                 ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(MiuixIcons.Glass.Menu, contentDescription = null, modifier = Modifier.size(20.dp), tint = color)
+        Icon(MiuixIconVectors.menu, contentDescription = null, modifier = Modifier.size(20.dp), tint = color)
     }
 }

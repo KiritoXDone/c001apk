@@ -40,8 +40,7 @@ import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Delete
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -78,7 +77,7 @@ internal fun MyCollectionsScreen(
                     actions = {
                         if (pagerState.currentPage == 0 && localFavorites.isNotEmpty()) {
                             MiuixToolbarIconButton(onClick = { showClearDialog = true }) {
-                                Icon(MiuixIcons.Glass.Delete, contentDescription = stringResource(R.string.history_clear))
+                                Icon(MiuixIconVectors.delete, contentDescription = stringResource(R.string.history_clear))
                             }
                         }
                     },

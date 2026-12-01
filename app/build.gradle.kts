@@ -177,10 +177,9 @@ dependencies {
     implementation(libs.miuix.ui)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.nav)
     implementation(libs.miuix.glass)
-    implementation(libs.miuix.glassIcons)
     implementation(libs.kotlinx.serialization.json)
 
     androidTestImplementation(libs.androidx.junit)

@@ -14,8 +14,7 @@ import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.*
 import com.example.c001apk.compose.ui.component.settings.*
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Filter
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -27,7 +26,7 @@ fun ContentFilterScreen(onBack: () -> Unit, onEdit: (String?) -> Unit, onRemoteR
         LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp)) {
             item {
                 PreferenceGroup(title = stringResource(R.string.filter_local)) {
-                    SwitchListItem(prefs.enabled, MiuixIcons.Glass.Filter, stringResource(R.string.filter_enable), stringResource(R.string.filter_enable_summary), enabled = !model.saving) {
+                    SwitchListItem(prefs.enabled, MiuixIconVectors.filter, stringResource(R.string.filter_enable), stringResource(R.string.filter_enable_summary), enabled = !model.saving) {
                         enabled -> model.update { it.copy(enabled = enabled) }
                     }
                     FilterScope.entries.forEach { scope ->

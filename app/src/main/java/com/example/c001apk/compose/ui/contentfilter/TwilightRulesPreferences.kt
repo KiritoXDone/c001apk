@@ -9,8 +9,7 @@ import com.example.c001apk.compose.ui.component.MiuixAlertDialog
 import com.example.c001apk.compose.ui.component.MiuixDialogButton
 import com.example.c001apk.compose.ui.component.settings.*
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Security
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 internal fun LazyListScope.twilightRulesPreferences(
     preferences: ContentFilterPreferences,
@@ -33,7 +32,7 @@ internal fun LazyListScope.twilightRulesPreferences(
             if (rules != null) {
                 BasicListItem(headlineText = stringResource(R.string.twilight_details),
                     supportingText = stringResource(R.string.twilight_details_summary, rules.revision, rules.rules.size), onClick = onDetails)
-                SwitchListItem(preferences.twilightStrict, MiuixIcons.Glass.Security, stringResource(R.string.twilight_strict),
+                SwitchListItem(preferences.twilightStrict, MiuixIconVectors.security2, stringResource(R.string.twilight_strict),
                     stringResource(R.string.twilight_strict_summary), enabled = !busy) { strict ->
                     onUpdate { it.copy(twilightStrict = strict) }
                 }

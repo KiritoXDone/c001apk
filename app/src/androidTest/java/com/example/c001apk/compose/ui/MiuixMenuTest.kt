@@ -47,9 +47,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Forward
-import top.yukonga.miuix.kmp.icon.extended.Search
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 class MiuixMenuTest {
     private val compose = createComposeRule()
@@ -81,7 +79,7 @@ class MiuixMenuTest {
                                             selected = label
                                             expanded = false
                                         },
-                                        trailingIcon = { Icon(MiuixIcons.Forward, null) },
+                                        trailingIcon = { Icon(MiuixIconVectors.forward, null) },
                                     )
                                 }
                             }
@@ -160,14 +158,14 @@ class MiuixMenuTest {
                                 text = { Text("带图标的长菜单选项") },
                                 onClick = { action = "点击" },
                                 onLongClick = { action = "长按" },
-                                leadingIcon = { Icon(MiuixIcons.Search, null) },
-                                trailingIcon = { Icon(MiuixIcons.Forward, null) },
+                                leadingIcon = { Icon(MiuixIconVectors.search, null) },
+                                trailingIcon = { Icon(MiuixIconVectors.forward, null) },
                             )
                             MiuixMenuItem(
                                 text = { Text("禁用选项") },
                                 onClick = { action = "错误" },
                                 enabled = false,
-                                trailingIcon = { Icon(MiuixIcons.Forward, null) },
+                                trailingIcon = { Icon(MiuixIconVectors.forward, null) },
                             )
                         }
                         Text("操作：$action")

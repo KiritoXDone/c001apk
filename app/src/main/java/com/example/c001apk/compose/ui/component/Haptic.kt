@@ -14,8 +14,6 @@ import com.example.c001apk.compose.logic.model.HapticStrength
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.util.performConfiguredHapticFeedback
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.More
 
 @Composable
 fun rememberHapticClick(
@@ -59,7 +57,7 @@ fun MoreMenuButton(holdDownState: Boolean = false, onClick: () -> Unit) {
         holdDownState = holdDownState,
     ) {
         Icon(
-            imageVector = MiuixIcons.Glass.More,
+            imageVector = MiuixIconVectors.more,
             contentDescription = stringResource(R.string.update_more),
             modifier = Modifier.size(21.dp),
         )

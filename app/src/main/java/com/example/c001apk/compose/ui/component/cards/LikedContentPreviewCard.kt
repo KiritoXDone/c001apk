@@ -29,7 +29,7 @@ import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
-import com.example.c001apk.compose.ui.component.OutlineLike
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.feed.resolveReplyCardLink
 import com.example.c001apk.compose.util.DateUtils.fromToday
@@ -40,9 +40,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.LikeSelected
-import top.yukonga.miuix.kmp.icon.glass.LockFill
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -103,7 +100,7 @@ internal fun LikedContentPreviewCard(
             ActivityCardAuthor(data, onViewUser, Modifier.weight(1f))
             if (data.publishStatus == 1) {
                 Icon(
-                    MiuixIcons.Glass.LockFill,
+                    MiuixIconVectors.lock,
                     contentDescription = stringResource(R.string.label_private),
                     modifier = Modifier.size(16.dp),
                     tint = colors.onSurfaceVariantSummary,
@@ -118,7 +115,7 @@ internal fun LikedContentPreviewCard(
                     },
                 ) {
                     Icon(
-                        if (liked) MiuixIcons.Glass.LikeSelected else MiuixIcons.Glass.OutlineLike,
+                        if (liked) MiuixIconVectors.likeSelected else MiuixIconVectors.outlineLike,
                         contentDescription = stringResource(if (liked) R.string.action_unlike else R.string.action_like),
                         modifier = Modifier.size(18.dp),
                         tint = if (liked) colors.primary else colors.onSurfaceVariantSummary,

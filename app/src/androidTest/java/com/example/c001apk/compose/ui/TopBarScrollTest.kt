@@ -75,9 +75,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassShadow
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ContactsBook
-import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -228,7 +226,7 @@ class TopBarScrollTest {
                                     val density = LocalDensity.current
                                     SideEffect { actionDensity = density }
                                     MiuixToolbarIconButton(onClick = {}) {
-                                        Icon(MiuixIcons.Glass.SettingsOutline, contentDescription = "设置")
+                                        Icon(MiuixIconVectors.settings, contentDescription = "设置")
                                     }
                                 },
                             )
@@ -267,10 +265,10 @@ class TopBarScrollTest {
                             val density = LocalDensity.current
                             SideEffect { actionDensity = density }
                             MiuixToolbarIconButton(onClick = { calls += "账号" }) {
-                                Icon(MiuixIcons.Glass.ContactsBook, contentDescription = "账号")
+                                Icon(MiuixIconVectors.contactsBook, contentDescription = "账号")
                             }
                             MiuixToolbarIconButton(onClick = { calls += "设置" }) {
-                                Icon(MiuixIcons.Glass.SettingsOutline, contentDescription = "设置")
+                                Icon(MiuixIconVectors.settings, contentDescription = "设置")
                             }
                         },
                     )

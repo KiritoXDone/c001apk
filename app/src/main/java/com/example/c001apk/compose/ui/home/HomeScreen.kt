@@ -56,11 +56,7 @@ import com.example.c001apk.compose.util.CookieUtil.isLogin
 import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
-import top.yukonga.miuix.kmp.icon.glass.Edit
-import top.yukonga.miuix.kmp.icon.glass.Search
-import top.yukonga.miuix.kmp.icon.glass.Update
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -120,7 +116,7 @@ fun HomeTabEditorScreen(
                 title = stringResource(R.string.settings_home_tabs),
                 navigationIcon = {
                     MiuixToolbarIconButton(onClick = { if (!saving) onBackClick() }, enabled = !saving) {
-                        Icon(MiuixIcons.Glass.ChevronBackward, contentDescription = stringResource(R.string.action_back))
+                        Icon(MiuixIconVectors.chevronBackward, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -301,13 +297,13 @@ fun HomeScreen(
                                         context.startActivity(intent, animationBundle)
                                     },
                                 ) {
-                                    Icon(MiuixIcons.Glass.Edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
+                                    Icon(MiuixIconVectors.edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
                                 }
                             }
                             if (currentTabType == TabType.APP) {
                                 updateAction?.let { onUpdate ->
                                     MiuixToolbarIconButton(onClick = onUpdate) {
-                                        Icon(MiuixIcons.Glass.Update, contentDescription = stringResource(R.string.settings_check_app_updates), modifier = Modifier.size(24.dp))
+                                        Icon(MiuixIconVectors.update, contentDescription = stringResource(R.string.settings_check_app_updates), modifier = Modifier.size(24.dp))
                                     }
                                 }
                             }
@@ -390,7 +386,7 @@ private fun HomeTopBar(
     TopAppBar(title = stringResource(R.string.home), actions = {
         if (showSearchAction) {
             MiuixToolbarIconButton(onClick = onSearch) {
-                Icon(MiuixIcons.Glass.Search, contentDescription = stringResource(R.string.search_hint), modifier = Modifier.size(24.dp))
+                Icon(MiuixIconVectors.search, contentDescription = stringResource(R.string.search_hint), modifier = Modifier.size(24.dp))
             }
         }
         actions()

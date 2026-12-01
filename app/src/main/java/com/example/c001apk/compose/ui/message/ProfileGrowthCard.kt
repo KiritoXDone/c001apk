@@ -29,8 +29,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
@@ -187,7 +186,7 @@ private fun ProfileIdentityHeader(account: ProfileAccount, onOpenAccount: () -> 
             }
         }
         Icon(
-            imageVector = MiuixIcons.Glass.ChevronForward,
+            imageVector = MiuixIconVectors.chevronForward,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = colors.onSurfaceVariantSummary.copy(alpha = 0.65f),

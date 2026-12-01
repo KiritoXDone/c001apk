@@ -25,10 +25,7 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
-import top.yukonga.miuix.kmp.icon.glass.ContactsBook
-import top.yukonga.miuix.kmp.icon.glass.HomeOutline
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 class NavigationAppearanceTest {
     private val compose = createComposeRule()
@@ -55,9 +52,9 @@ class NavigationAppearanceTest {
                 C001apkComposeTheme(materialYou = false) {
                     MiuixNavigationScaffold(
                         items = listOf(
-                            MiuixIcons.Glass.HomeOutline to "首页",
-                            MiuixIcons.FavoritesFill to "关注",
-                            MiuixIcons.Glass.ContactsBook to "我的",
+                            MiuixIconVectors.desktop to "首页",
+                            MiuixIconVectors.favoritesFill to "关注",
+                            MiuixIconVectors.contactsBook to "我的",
                         ),
                         selectedIndex = selected.intValue,
                         wide = false,

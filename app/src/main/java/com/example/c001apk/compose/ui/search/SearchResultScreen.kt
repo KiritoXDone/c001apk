@@ -28,8 +28,7 @@ import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.More
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 /** Created by bggRGjQaUbCoE on 2024/6/9 */
 enum class SearchType {
@@ -183,7 +182,7 @@ fun SearchResultScreen(
                         ) {
                             MiuixCascadingMenu(entries = listOf(filterMenu)) {
                                 Icon(
-                                    imageVector = MiuixIcons.Glass.More,
+                                    imageVector = MiuixIconVectors.more,
                                     contentDescription = stringResource(R.string.search_filter),
                                     modifier = Modifier.size(21.dp),
                                 )

@@ -39,7 +39,7 @@ toolbarCompose = "2.3.5"
 viewpager2 = "1.1.0"
 webkit = "1.11.0"
 
-miuix = "0.9.5-rc02"
+miuix = "0.9.5-rc03"
 
 [libraries]
 desugar-jdk = { module = "com.android.tools:desugar_jdk_libs", version = "2.1.5" }
@@ -100,10 +100,9 @@ toolbar-compose = { module = "me.onebone:toolbar-compose", version.ref = "toolba
 miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui", version.ref = "miuix" }
 miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur", version.ref = "miuix" }
 miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference", version.ref = "miuix" }
-miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons", version.ref = "miuix" }
+miuix-icons-symbol = { module = "top.yukonga.miuix.kmp:miuix-icons-symbol", version.ref = "miuix" }
 miuix-nav = { module = "top.yukonga.miuix.kmp:miuix-nav", version.ref = "miuix" }
 miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass", version.ref = "miuix" }
-miuix-glassIcons = { module = "top.yukonga.miuix.kmp:miuix-glass-icons", version.ref = "miuix" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

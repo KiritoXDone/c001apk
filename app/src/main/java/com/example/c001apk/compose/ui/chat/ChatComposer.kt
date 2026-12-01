@@ -52,12 +52,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Album
-import top.yukonga.miuix.kmp.icon.glass.Delete
-import top.yukonga.miuix.kmp.icon.glass.File
-import top.yukonga.miuix.kmp.icon.glass.Send
-import top.yukonga.miuix.kmp.icon.glass.Smile
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -121,7 +116,7 @@ internal fun ChatComposerContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ChatComposerIcon(
-                icon = MiuixIcons.Glass.Smile,
+                icon = MiuixIconVectors.smile,
                 description = stringResource(if (showEmojiPanel) R.string.emoji_collapse else R.string.emoji_pick),
                 selected = showEmojiPanel,
                 onClick = {
@@ -154,14 +149,14 @@ internal fun ChatComposerContent(
             )
             if (!shouldShowSendBtn) {
                 Row {
-                    ChatComposerIcon(MiuixIcons.Glass.Album, stringResource(R.string.image_pick), onClick = onPickImage)
+                    ChatComposerIcon(MiuixIconVectors.image, stringResource(R.string.image_pick), onClick = onPickImage)
                     IconButton(
                         onClick = onPickOtherImage,
                         modifier = Modifier.size(44.dp),
                         backgroundColor = Color.Transparent,
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Glass.File,
+                            imageVector = MiuixIconVectors.file,
                             contentDescription = stringResource(R.string.image_pick_file),
                             modifier = Modifier.size(22.dp),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -170,7 +165,7 @@ internal fun ChatComposerContent(
                 }
             } else {
                 ChatComposerIcon(
-                    icon = MiuixIcons.Glass.Send,
+                    icon = MiuixIconVectors.send,
                     description = stringResource(R.string.action_send),
                     primary = true,
                     onClick = { onSendMessage(textInput) },
@@ -235,7 +230,7 @@ internal fun ChatComposerContent(
                                         )
                                     } else if (it == 27) {
                                         Icon(
-                                            imageVector = MiuixIcons.Glass.Delete,
+                                            imageVector = MiuixIconVectors.delete,
                                             contentDescription = stringResource(R.string.emoji_delete),
                                             modifier = Modifier.size(28.dp),
                                         )

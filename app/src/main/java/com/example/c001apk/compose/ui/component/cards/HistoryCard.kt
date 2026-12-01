@@ -39,8 +39,7 @@ import com.example.c001apk.compose.util.Utils.richToString
 import com.example.c001apk.compose.util.copyText
 import com.example.c001apk.compose.util.getShareText
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.MyDevice
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -162,7 +161,7 @@ fun HistoryHeader(
                     end.linkTo(parent.end)
                     width = Dimension.fillToConstraints
                 },
-            imageVector = MiuixIcons.Glass.MyDevice,
+            imageVector = MiuixIconVectors.myDevice,
             title = data.device.richToString(),
             textSize = 13f,
         )

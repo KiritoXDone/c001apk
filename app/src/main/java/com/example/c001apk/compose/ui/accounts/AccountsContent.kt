@@ -17,9 +17,7 @@ import com.example.c001apk.compose.ui.component.*
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
 import com.example.c001apk.compose.util.decodeCookieValue
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.AddCircle
-import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -65,14 +63,14 @@ internal fun AccountsContent(
                     summary = stringResource(R.string.accounts_add_summary),
                     enabled = !busy,
                     onClick = onLogin,
-                    startAction = { Icon(MiuixIcons.Glass.AddCircle, null, Modifier.size(24.dp)) },
+                    startAction = { Icon(MiuixIconVectors.addCircle, null, Modifier.size(24.dp)) },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.accounts_guest),
                     summary = stringResource(if (activeUid == null) R.string.accounts_guest_active else R.string.accounts_guest_summary),
                     enabled = !busy && activeUid != null,
                     onClick = onGuest,
-                    startAction = { Icon(MiuixIcons.Glass.ContactsCircle, null, Modifier.size(24.dp)) },
+                    startAction = { Icon(MiuixIconVectors.contactsCircle, null, Modifier.size(24.dp)) },
                 )
             }
             Text(
@@ -104,7 +102,7 @@ private fun AccountRow(
         enabled = !busy,
         onClick = onSelect,
         startAction = {
-            if (account.avatar.isBlank()) Icon(MiuixIcons.Glass.ContactsCircle, null, Modifier.size(40.dp))
+            if (account.avatar.isBlank()) Icon(MiuixIconVectors.contactsCircle, null, Modifier.size(40.dp))
             else CoilLoader(url = account.avatar, modifier = Modifier.size(40.dp).clip(CircleShape))
         },
         endActions = {

@@ -22,7 +22,7 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 ## Miuix
 
-应用从 Maven Central 使用 [compose-miuix-ui/miuix v0.9.5-rc02](https://github.com/compose-miuix-ui/miuix/releases/tag/v0.9.5-rc02)（`e636bd6`）发布的 UI、偏好设置、图标、导航、模糊和玻璃组件。Gradle 版本统一固定在 `gradle/libs.versions.toml`。完整 Apache-2.0 许可随应用收录于 [Miuix-Apache-2.0.txt](../app/src/main/assets/licenses/Miuix-Apache-2.0.txt)。
+应用从 Maven Central 使用 [compose-miuix-ui/miuix v0.9.5-rc03](https://github.com/compose-miuix-ui/miuix/releases/tag/v0.9.5-rc03)（`9620ddb`）发布的 UI、偏好设置、符号图标、导航、模糊和玻璃组件。Gradle 版本统一固定在 `gradle/libs.versions.toml`。完整 Apache-2.0 许可随应用收录于 [Miuix-Apache-2.0.txt](../app/src/main/assets/licenses/Miuix-Apache-2.0.txt)。
 
 登录密码框使用 Compose 原生 `BasicSecureTextField`；`LoginPasswordField.kt` 的边框、浮动标签布局与动画适配同一固定版本 `TextField.kt` 的装饰部分，沿用 Apache-2.0。普通输入框使用 Miuix 的 `TextFieldState` 重载，输入限制通过 `InputTransformation` 处理。
 
@@ -30,13 +30,13 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 顶部三点菜单的锚点接线对照同版本 example 的 `MainPage.kt`：按钮使用 `glassPopupAnchor`，图标使用 `glassPopupAnchorContent`，弹层复用同一个 `rememberGlassPopupAnchor`。动态详情、应用、话题、用户资料、聊天与网页页的触发按钮和菜单分别位于同一 `MiuixMenuBox` 内；OS4 展开和关闭期间保留玻璃按钮，定位与变形交给原生 `GlassTransformPopup`，不把外侧间距计入按钮锚点。搜索页沿用已有级联菜单锚点。
 
-应用动作与设置图标统一使用该固定版本的 `MiuixIcons.Glass`，搜索清除按钮沿用组件原生的 `Basic.SearchCleanup`。更多菜单使用 `More` 三点；点赞、收藏、合集、私信和阅读分栏分别使用拇指、书签、文件夹、信封和分栏图标，同一操作跨页面保持一致。评论数、回复操作及评论筛选统一使用 `Reply` 线框气泡，私信使用 `Email` 信封，与评论区分。AI 摘要使用 `AiWriting`，官方 AI 助手使用 `Ai`；品牌、头像和内容表情沿用各自资源。
+应用动作与设置图标使用该版本的 `MiuixIcons.Symbol`。`MiuixIconVectors` 将符号缓存为导航和列表组件所需的 `ImageVector`。搜索清除沿用原生 `SearchClearButton`。更多菜单使用 `More` 三点，收藏、私信和阅读分栏分别使用书签、信封和分栏图标。评论数、回复操作及评论筛选使用 `Reply` 气泡，私信使用 `Email`。AI 摘要使用 `AiWriting`，官方 AI 助手使用 `Ai`。
 
-图标统一使用 Regular 字重，按入口、操作与选中状态选择线框或填充造型。“我的”页关注和我的赞使用线框图标；点赞操作未选中时使用同版本 Miuix `Regular.LikeSelected` 路径改为描边的 `OutlineLike`，选中时使用原生填充拇指并以主题色突出。常去使用 Miuix `MapAlbum`。通知、设置、收藏、历史和合集使用 Outline，私信使用线框信封，回复使用线框气泡。主导航我的为 `ContactsCircle` 人物，选中状态通过颜色与原生指示器表达。设置前置图标参照同版本 example 的 `ArrowSection`：使用前景色 `onBackground`、尾部 8 dp 留白与 Glass 原生 28 dp 尺寸，禁用时跟随 `disabledOnSecondaryVariant`；普通项、开关、单选和排序项共用此规则。
+图标使用符号默认字重。“我的”页入口使用单色图标，常去使用 `MapAlbum`。点赞操作未选中时使用基于 Miuix rc02 `Regular.LikeSelected` 路径的描边拇指，选中时使用原生填充拇指并以主题色突出。主导航「我的」使用 `ContactsCircle`，选中状态通过颜色与原生指示器表达。设置前置图标使用 28 dp 尺寸、8 dp 尾部留白与 `onBackground` 前景色，禁用时跟随 `disabledOnSecondaryVariant`。
 
-传统图片占位 Drawable 使用 `res/drawable/miuix_refresh.xml`，路径与变换直接转换自同一固定版本的 `Glass.Regular.Refresh`，保留上游版权与 Apache-2.0 声明。排序手柄与投票勾号分别使用原生 `Menu` 和 `Ok`，交互和选择语义仍由所在控件提供。
+传统图片占位 Drawable 使用 `res/drawable/miuix_refresh.xml`，路径与变换直接转换自 Miuix rc02 的 `Glass.Regular.Refresh`，保留上游版权与 Apache-2.0 声明。排序手柄与投票勾号分别使用原生 `Menu` 和 `Ok`，交互和选择语义仍由所在控件提供。
 
-回复工具栏的 `outline_image_24.xml` 和正文图片占位的 `ic_photo.xml` 均转换自该版本的 `Glass.Regular.ImageFill`，保留原有资源名和上游版权声明，与 Compose 图片图标保持一致。
+回复工具栏的 `outline_image_24.xml` 和正文图片占位的 `ic_photo.xml` 均转换自 Miuix rc02 的 `Glass.Regular.ImageFill`，保留原有资源名和上游版权声明。
 
 ## BoxProxy 界面适配
 

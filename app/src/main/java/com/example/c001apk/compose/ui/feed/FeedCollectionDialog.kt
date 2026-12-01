@@ -15,8 +15,7 @@ import com.example.c001apk.compose.ui.component.MiuixDialogButton
 import top.yukonga.miuix.kmp.basic.*
 import com.example.c001apk.compose.ui.component.LocalDialogClose
 import top.yukonga.miuix.kmp.window.WindowDialog
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Add
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import androidx.compose.foundation.text.KeyboardOptions
@@ -56,7 +55,7 @@ fun FeedCollectionDialog(collections: FeedCollections) {
                         modifier = Modifier.size(40.dp),
                     ) {
                         Icon(
-                            MiuixIcons.Glass.Add,
+                            MiuixIconVectors.add,
                             contentDescription = stringResource(R.string.collection_create),
                             modifier = Modifier.size(24.dp),
                         )

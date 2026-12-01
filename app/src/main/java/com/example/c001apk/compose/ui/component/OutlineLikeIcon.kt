@@ -11,16 +11,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 
-// 对齐同版本 Regular.ClockOutline 和 BookmarkOutline 的 85～86 单位边框。
+// 对齐 rc02 Regular.ClockOutline 和 BookmarkOutline 的 85～86 单位边框。
 private const val OUTLINE_LIKE_STROKE_WIDTH = 86f
 
-// 沿用 Miuix Regular.LikeSelected 的路径，以描边补齐未点赞状态。
-internal val MiuixIcons.Glass.OutlineLike: ImageVector
-    get() = outlineLikeIcon
-
-private val outlineLikeIcon: ImageVector by lazy {
+// 沿用 Miuix rc02 Regular.LikeSelected 的路径，以描边补齐未点赞状态。
+internal val outlineLikeIcon: ImageVector by lazy {
     ImageVector.Builder(
         name = "OutlineLike",
         defaultWidth = 28.dp,

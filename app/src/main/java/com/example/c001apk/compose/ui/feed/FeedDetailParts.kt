@@ -24,9 +24,7 @@ import com.example.c001apk.compose.ui.component.cards.FeedVisibilityNotice
 import com.example.c001apk.compose.util.DateUtils.fromToday
 import com.example.c001apk.compose.util.Utils.richToString
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.icon.glass.MyDevice
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
@@ -103,7 +101,7 @@ fun FeedDetailAuthor(
                                         ),
                                     ) {
                                         Icon(
-                                            MiuixIcons.Glass.MyDevice,
+                                            MiuixIconVectors.myDevice,
                                             null,
                                             Modifier.fillMaxSize(),
                                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -118,7 +116,7 @@ fun FeedDetailAuthor(
                     )
                 }
                 Icon(
-                    MiuixIcons.Glass.ChevronForward,
+                    MiuixIconVectors.chevronForward,
                     contentDescription = stringResource(R.string.user_view_profile),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                     modifier = Modifier.size(18.dp),

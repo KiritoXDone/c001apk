@@ -48,9 +48,7 @@ import com.example.c001apk.compose.ui.home.feed.HomeFeedScreen
 import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.icon.glass.Search
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -85,7 +83,7 @@ fun FollowScreen(
                     actions = {
                         if (showSearchAction) {
                             MiuixToolbarIconButton(onClick = onSearch) {
-                                Icon(MiuixIcons.Glass.Search, stringResource(R.string.search_hint))
+                                Icon(MiuixIconVectors.search, stringResource(R.string.search_hint))
                             }
                         }
                     },
@@ -203,7 +201,7 @@ internal fun FollowTitle(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Icon(MiuixIcons.Glass.ChevronForward, null, Modifier.size(12.dp).rotate(90f))
+                    Icon(MiuixIconVectors.chevronForward, null, Modifier.size(12.dp).rotate(90f))
                 }
                 MiuixMenu(
                     expanded = expanded,

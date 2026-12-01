@@ -20,8 +20,7 @@ import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.FooterCard
 import com.example.c001apk.compose.ui.component.cards.*
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Close
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Original comment and replies remain lazy, with one continuous surface for the reply group. */
@@ -63,7 +62,7 @@ fun ReplyThreadContent(
                 fontWeight = FontWeight.SemiBold,
             )
             IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterEnd)) {
-                Icon(MiuixIcons.Glass.Close, stringResource(R.string.feed_close_replies), Modifier.size(20.dp))
+                Icon(MiuixIconVectors.close1, stringResource(R.string.feed_close_replies), Modifier.size(20.dp))
             }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

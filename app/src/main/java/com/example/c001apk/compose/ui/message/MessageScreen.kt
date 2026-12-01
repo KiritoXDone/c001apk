@@ -41,9 +41,7 @@ import com.example.c001apk.compose.util.decodeCookieValue
 import com.example.c001apk.compose.util.makeToast
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
-import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
@@ -104,14 +102,14 @@ internal fun MessageScreen(
                         modifier = Modifier.testTag("profile_header"),
                     ) {
                         Icon(
-                            MiuixIcons.Glass.ContactsCircle,
+                            MiuixIconVectors.contactsCircle,
                             contentDescription = stringResource(R.string.accounts_switch),
                             modifier = Modifier.size(24.dp),
                         )
                     }
                     MiuixToolbarIconButton(onClick = onSettingsClick) {
                         Icon(
-                            MiuixIcons.Glass.SettingsOutline,
+                            MiuixIconVectors.settings,
                             contentDescription = stringResource(R.string.settings),
                             modifier = Modifier.size(24.dp),
                         )

@@ -42,8 +42,7 @@ import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Ok
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -234,7 +233,7 @@ private fun VoteChoiceIndicator(checked: Boolean, multiSelect: Boolean, enabled:
             }
         }
         if (multiSelect && checked) {
-            Icon(MiuixIcons.Glass.Ok, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.onPrimary)
+            Icon(MiuixIconVectors.ok, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.onPrimary)
         }
     }
 }

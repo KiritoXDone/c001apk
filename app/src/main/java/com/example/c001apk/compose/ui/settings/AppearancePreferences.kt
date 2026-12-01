@@ -15,25 +15,7 @@ import com.example.c001apk.compose.ui.component.settings.SelectionItem
 import com.example.c001apk.compose.ui.component.settings.SelectionListItem
 import com.example.c001apk.compose.ui.component.settings.SwitchListItem
 import com.example.c001apk.compose.ui.theme.paletteStyleOptions
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Background
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
-import top.yukonga.miuix.kmp.icon.glass.CollapseList
-import top.yukonga.miuix.kmp.icon.glass.Custom
-import top.yukonga.miuix.kmp.icon.glass.DisplayBrightness
-import top.yukonga.miuix.kmp.icon.glass.EyeProtection
-import top.yukonga.miuix.kmp.icon.glass.HapticIntensity
-import top.yukonga.miuix.kmp.icon.glass.HighlighterPen
-import top.yukonga.miuix.kmp.icon.glass.ImageOutline
-import top.yukonga.miuix.kmp.icon.glass.Layers
-import top.yukonga.miuix.kmp.icon.glass.Rename
-import top.yukonga.miuix.kmp.icon.glass.RotateLeft
-import top.yukonga.miuix.kmp.icon.glass.ScreenSize
-import top.yukonga.miuix.kmp.icon.glass.Sort
-import top.yukonga.miuix.kmp.icon.glass.SoundVibration
-import top.yukonga.miuix.kmp.icon.glass.Theme
-import top.yukonga.miuix.kmp.icon.glass.Tune
-import top.yukonga.miuix.kmp.icon.glass.VerticalSplit
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 @Composable
 private fun themeModeItems() =
@@ -64,13 +46,13 @@ internal fun LazyListScope.appearancePreferences(
         PreferenceGroup {
             SwitchListItem(
                 value = prefs.materialYou,
-                leadingImageVector = MiuixIcons.Glass.Theme,
+                leadingImageVector = MiuixIconVectors.theme,
                 headlineText = stringResource(R.string.settings_material_you),
                 onValueChanged = viewModel::setMaterialYou,
             )
             if (!prefs.materialYou) {
                 SelectionListItem(
-                    leadingImageVector = MiuixIcons.Glass.HighlighterPen,
+                    leadingImageVector = MiuixIconVectors.highlighterPen,
                     title = stringResource(R.string.settings_theme_color),
                     value = prefs.themeType,
                     selections =
@@ -84,7 +66,7 @@ internal fun LazyListScope.appearancePreferences(
                 )
                 if (prefs.themeType != ThemeType.Default && prefs.themeType != ThemeType.UNRECOGNIZED) {
                     SelectionListItem(
-                        leadingImageVector = MiuixIcons.Glass.Custom,
+                        leadingImageVector = MiuixIconVectors.custom,
                         title = stringResource(R.string.settings_palette_style),
                         value = prefs.paletteStyle,
                         selections =
@@ -96,7 +78,7 @@ internal fun LazyListScope.appearancePreferences(
                 }
             }
             SelectionListItem(
-                leadingImageVector = MiuixIcons.Glass.DisplayBrightness,
+                leadingImageVector = MiuixIconVectors.displayBrightness,
                 title = stringResource(R.string.settings_dark_theme),
                 value = prefs.themeMode,
                 selections = themeModeItems(),
@@ -105,13 +87,13 @@ internal fun LazyListScope.appearancePreferences(
             if (prefs.themeMode != ThemeMode.ALWAYS_OFF) {
                 SwitchListItem(
                     value = prefs.pureBlack,
-                    leadingImageVector = MiuixIcons.Glass.Background,
+                    leadingImageVector = MiuixIconVectors.background,
                     headlineText = stringResource(R.string.settings_pure_black),
                     onValueChanged = viewModel::setPureBlack,
                 )
                 SwitchListItem(
                     value = prefs.imageFilter,
-                    leadingImageVector = MiuixIcons.Glass.EyeProtection,
+                    leadingImageVector = MiuixIconVectors.eyeProtection,
                     headlineText = stringResource(R.string.settings_dim_images),
                     onValueChanged = viewModel::setImageFilter,
                 )
@@ -126,11 +108,11 @@ internal fun LazyListScope.appearancePreferences(
                 onTopBarStyleChange = viewModel::setTopBarStyle,
                 onBottomBarStyleChange = viewModel::setBottomBarStyle,
             )
-            BasicListItem(headlineText = stringResource(R.string.settings_bar_order), leadingImageVector = MiuixIcons.Glass.Sort, onClick = onNavigationOrder)
+            BasicListItem(headlineText = stringResource(R.string.settings_bar_order), leadingImageVector = MiuixIconVectors.sort1, onClick = onNavigationOrder)
             SwitchListItem(
                 value = prefs.blurBars && Build.VERSION.SDK_INT >= 33,
                 enabled = Build.VERSION.SDK_INT >= 33,
-                leadingImageVector = MiuixIcons.Glass.Layers,
+                leadingImageVector = MiuixIconVectors.layers,
                 headlineText = stringResource(R.string.settings_blur_bars),
                 supportingText =
                     if (Build.VERSION.SDK_INT < 33) stringResource(R.string.settings_blur_bars_needs_android13)
@@ -139,7 +121,7 @@ internal fun LazyListScope.appearancePreferences(
             )
             SwitchListItem(
                 value = prefs.collapseTabsOnScroll,
-                leadingImageVector = MiuixIcons.Glass.CollapseList,
+                leadingImageVector = MiuixIconVectors.collapseList,
                 headlineText = stringResource(R.string.settings_collapse_tabs),
                 onValueChanged = viewModel::setCollapseTabsOnScroll,
             )
@@ -148,7 +130,7 @@ internal fun LazyListScope.appearancePreferences(
     item(key = "Appearance_scale") {
         PreferenceGroup {
             SelectionListItem(
-                leadingImageVector = MiuixIcons.Glass.ImageOutline,
+                leadingImageVector = MiuixIconVectors.image,
                 title = stringResource(R.string.settings_feed_photo_layout),
                 value = prefs.useLargeFeedDetailImages,
                 selections = listOf(
@@ -157,10 +139,10 @@ internal fun LazyListScope.appearancePreferences(
                 ),
                 onSelected = viewModel::setUseLargeFeedDetailImages,
             )
-            BasicListItem(headlineText = stringResource(R.string.settings_font_size), leadingImageVector = MiuixIcons.Glass.Rename, onClick = onFontSize)
-            BasicListItem(headlineText = stringResource(R.string.settings_content_size), leadingImageVector = MiuixIcons.Glass.ScreenSize, onClick = onContentScale)
+            BasicListItem(headlineText = stringResource(R.string.settings_font_size), leadingImageVector = MiuixIconVectors.rename, onClick = onFontSize)
+            BasicListItem(headlineText = stringResource(R.string.settings_content_size), leadingImageVector = MiuixIconVectors.screenSize, onClick = onContentScale)
             SelectionListItem(
-                leadingImageVector = MiuixIcons.Glass.VerticalSplit,
+                leadingImageVector = MiuixIconVectors.verticalSplit,
                 title = stringResource(R.string.settings_split_reading),
                 value = prefs.readingMode,
                 selections = readingModeItems(),
@@ -172,26 +154,26 @@ internal fun LazyListScope.appearancePreferences(
         PreferenceGroup {
             SwitchListItem(
                 value = prefs.predictiveBack,
-                leadingImageVector = MiuixIcons.Glass.ChevronBackward,
+                leadingImageVector = MiuixIconVectors.chevronBackward,
                 headlineText = stringResource(R.string.settings_predictive_back),
                 onValueChanged = viewModel::setPredictiveBack,
             )
             SwitchListItem(
                 value = prefs.hapticFeedback,
-                leadingImageVector = MiuixIcons.Glass.SoundVibration,
+                leadingImageVector = MiuixIconVectors.soundVibration,
                 headlineText = stringResource(R.string.settings_haptic_feedback),
                 onValueChanged = viewModel::setHapticFeedback,
             )
             if (prefs.hapticFeedback) {
                 SwitchListItem(
                     value = prefs.customHaptics,
-                    leadingImageVector = MiuixIcons.Glass.Tune,
+                    leadingImageVector = MiuixIconVectors.tune,
                     headlineText = stringResource(R.string.settings_custom_haptics),
                     onValueChanged = viewModel::setCustomHaptics,
                 )
                 if (prefs.customHaptics) {
                     BasicListItem(
-                        leadingImageVector = MiuixIcons.Glass.HapticIntensity,
+                        leadingImageVector = MiuixIconVectors.hapticIntensity,
                         headlineText = stringResource(R.string.settings_haptic_strength),
                         supportingText = hapticStrengthLabel(prefs.hapticStrength),
                         onClick = onHapticStrength,
@@ -199,7 +181,7 @@ internal fun LazyListScope.appearancePreferences(
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         SwitchListItem(
                             value = prefs.reverseHapticEffects,
-                            leadingImageVector = MiuixIcons.Glass.RotateLeft,
+                            leadingImageVector = MiuixIconVectors.rotateLeft,
                             headlineText = stringResource(R.string.settings_haptic_compat),
                             onValueChanged = viewModel::setReverseHapticEffects,
                         )

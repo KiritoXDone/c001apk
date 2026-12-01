@@ -55,9 +55,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.icon.glass.Email
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -240,7 +238,7 @@ fun UserProfileHeader(
                         colors = if (followed) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColorsPrimary(),
                     ) {
                         if (!followed) {
-                            Icon(MiuixIcons.Glass.Add, null, Modifier.size(18.dp))
+                            Icon(MiuixIconVectors.add, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                         }
                         Text(
@@ -258,7 +256,7 @@ fun UserProfileHeader(
                         onClick = { onPMUser(data.uid.orEmpty(), data.username.orEmpty()) },
                         enabled = prefs.isLogin,
                     ) {
-                        Icon(MiuixIcons.Glass.Email, null, Modifier.size(18.dp))
+                        Icon(MiuixIconVectors.email, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.label_private_message), fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     }

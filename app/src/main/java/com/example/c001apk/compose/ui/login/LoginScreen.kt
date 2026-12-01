@@ -51,8 +51,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Close
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 /** Created by bggRGjQaUbCoE on 2024/6/10 */
 @Composable
@@ -141,7 +140,7 @@ fun LoginScreen(
                             },
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Glass.Close,
+                                imageVector = MiuixIconVectors.close1,
                                 contentDescription = stringResource(R.string.action_clear),
                             )
                         }
@@ -196,7 +195,7 @@ fun LoginScreen(
                                     },
                                 ) {
                                     Icon(
-                                        imageVector = MiuixIcons.Glass.Close,
+                                        imageVector = MiuixIconVectors.close1,
                                         contentDescription = stringResource(R.string.action_clear),
                                     )
                                 }

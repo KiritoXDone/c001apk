@@ -29,8 +29,7 @@ import com.example.c001apk.compose.util.Utils.richToString
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ClockFill
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -61,7 +60,7 @@ internal fun CloudHistoryRow(
                     .then(if (onAvatarClick != null) Modifier.clickable(onClick = onAvatarClick) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
-                if (entry.logo.isNullOrBlank()) Icon(MiuixIcons.Glass.ClockFill, null, Modifier.size(24.dp),
+                if (entry.logo.isNullOrBlank()) Icon(MiuixIconVectors.recent, null, Modifier.size(24.dp),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 else CoilLoader(url = entry.logo, modifier = Modifier.fillMaxSize())
             }

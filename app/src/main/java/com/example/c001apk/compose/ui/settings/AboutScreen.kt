@@ -55,13 +55,7 @@ import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
-import top.yukonga.miuix.kmp.icon.glass.Document
-import top.yukonga.miuix.kmp.icon.glass.HtmlViewer
-import top.yukonga.miuix.kmp.icon.glass.Link
-import top.yukonga.miuix.kmp.icon.glass.OpenWithOtherApp
-import top.yukonga.miuix.kmp.icon.glass.Tags
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -152,13 +146,13 @@ fun AboutScreen(
                     onClick = { context.openInBrowser(URL_PROJECT) },
                     modifier = Modifier.size(40.dp),
                 ) {
-                    Icon(MiuixIcons.Glass.OpenWithOtherApp, stringResource(R.string.settings_about_project_home), Modifier.size(24.dp))
+                    Icon(MiuixIconVectors.openWithOtherApp, stringResource(R.string.settings_about_project_home), Modifier.size(24.dp))
                 }
                 IconButton(
                     onClick = onLicenseClick,
                     modifier = Modifier.size(40.dp),
                 ) {
-                    Icon(MiuixIcons.Glass.HtmlViewer, stringResource(R.string.settings_about_license), Modifier.size(24.dp))
+                    Icon(MiuixIconVectors.htmlViewer, stringResource(R.string.settings_about_license), Modifier.size(24.dp))
                 }
             }
             Spacer(Modifier.height(70.dp))
@@ -168,25 +162,25 @@ fun AboutScreen(
                 }
                 PreferenceGroup(containerColor = cardColor, cardModifier = cardModifier) {
                     BasicListItem(
-                        leadingImageVector = MiuixIcons.Glass.Link,
+                        leadingImageVector = MiuixIconVectors.link,
                         headlineText = stringResource(R.string.settings_about_project_home),
                         supportingText = "KiritoXDone/c001apk",
                         onClick = { context.openInBrowser(URL_PROJECT) },
                     )
                     BasicListItem(
-                        leadingImageVector = MiuixIcons.Glass.HtmlViewer,
+                        leadingImageVector = MiuixIconVectors.htmlViewer,
                         headlineText = stringResource(R.string.settings_about_source),
                         supportingText = URL_SOURCE_CODE,
                         onClick = { context.openInBrowser(URL_SOURCE_CODE) },
                     )
                     BasicListItem(
-                        leadingImageVector = MiuixIcons.Glass.Tags,
+                        leadingImageVector = MiuixIconVectors.tags,
                         headlineText = stringResource(R.string.settings_about_baseline),
                         supportingText = URL_SOURCE_CODE_FORK,
                         onClick = { context.openInBrowser(URL_SOURCE_CODE_FORK) },
                     )
                     BasicListItem(
-                        leadingImageVector = MiuixIcons.Glass.Document,
+                        leadingImageVector = MiuixIconVectors.document,
                         headlineText = stringResource(R.string.settings_about_license),
                         onClick = onLicenseClick,
                     )
@@ -205,7 +199,7 @@ fun AboutScreen(
                     .size(40.dp),
         ) {
             Icon(
-                MiuixIcons.Glass.ChevronBackward,
+                MiuixIconVectors.chevronBackward,
                 contentDescription = stringResource(R.string.action_back),
                 modifier = Modifier.size(24.dp),
             )

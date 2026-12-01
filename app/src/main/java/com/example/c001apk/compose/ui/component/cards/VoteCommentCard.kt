@@ -30,16 +30,13 @@ import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
-import com.example.c001apk.compose.ui.component.OutlineLike
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.util.DateUtils.fromToday
 import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.LikeSelected
-import top.yukonga.miuix.kmp.icon.glass.Reply
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -126,7 +123,7 @@ internal fun VoteCommentCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             VoteCommentAction(
-                icon = if (liked) MiuixIcons.Glass.LikeSelected else MiuixIcons.Glass.OutlineLike,
+                icon = if (liked) MiuixIconVectors.likeSelected else MiuixIconVectors.outlineLike,
                 label = stringResource(if (liked) R.string.action_unlike else R.string.action_like),
                 text = data.likenum?.takeIf(String::isNotBlank) ?: "0",
                 enabled = LocalUserPreferences.current.isLogin && onLike != null && feedId.isNotBlank(),
@@ -135,7 +132,7 @@ internal fun VoteCommentCard(
             )
             Box(Modifier.width(1.dp).height(12.dp).background(colors.dividerLine))
             VoteCommentAction(
-                icon = MiuixIcons.Glass.Reply,
+                icon = MiuixIconVectors.reply,
                 label = stringResource(R.string.action_view_replies),
                 text = stringResource(R.string.feed_reply),
                 enabled = feedId.isNotBlank(),

@@ -34,8 +34,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.More
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 
@@ -92,7 +91,7 @@ fun DigitalUnionDialog(
                     enabled = !generating && !saving,
                     modifier = Modifier.size(40.dp),
                 ) {
-                    Icon(MiuixIcons.Glass.More, stringResource(R.string.update_more), Modifier.size(24.dp))
+                    Icon(MiuixIconVectors.more, stringResource(R.string.update_more), Modifier.size(24.dp))
                 }
                 MiuixMenu(
                     expanded = menu,

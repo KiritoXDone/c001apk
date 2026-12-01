@@ -27,8 +27,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.squircle.squircleClip
 
 // ComponentDialog 提供 View 生命周期，布局和转场交给原生 WindowDialog。
@@ -110,7 +108,7 @@ class MiuixViewDialogBuilder(private val context: Context) {
                                             holdDownState = isMenuHeldDown,
                                             modifier = Modifier.size(40.dp),
                                         ) {
-                                            Icon(MiuixIcons.Glass.More, context.getString(R.string.update_more), Modifier.size(24.dp))
+                                            Icon(MiuixIconVectors.more, context.getString(R.string.update_more), Modifier.size(24.dp))
                                         }
                                         MiuixMenu(
                                             expanded = expanded,

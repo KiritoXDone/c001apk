@@ -30,8 +30,7 @@ import com.example.c001apk.compose.ui.component.MiuixTopBar as TopAppBar
 import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Delete
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 /** Created by bggRGjQaUbCoE on 2024/6/17 */
 enum class HistoryType {
@@ -72,7 +71,7 @@ fun HistoryScreen(
                         enter = fadeIn(), exit = fadeOut(),
                     ) {
                         MiuixToolbarIconButton(onClick = { showClearDialog = true }, enabled = dataList.isNotEmpty()) {
-                            Icon(MiuixIcons.Glass.Delete, contentDescription = stringResource(R.string.history_clear))
+                            Icon(MiuixIconVectors.delete, contentDescription = stringResource(R.string.history_clear))
                         }
                     }
                     MiuixMoreMenu(expanded = sourceMenu, onExpandedChange = { sourceMenu = it }) {

@@ -51,8 +51,6 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -320,7 +318,7 @@ fun MiuixNavigationScaffold(
                                             gravityAngle = gravityAngle,
                                         ) {
                                             Icon(
-                                                imageVector = MiuixIcons.Glass.Search,
+                                                imageVector = MiuixIconVectors.search,
                                                 contentDescription = stringResource(R.string.search_hint),
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MiuixTheme.colorScheme.onSurface,
@@ -357,7 +355,7 @@ private fun BottomNavigationSearchButton(
         shadow = if (backdrop != null) GlassShadows.Float else null,
     ) {
         Icon(
-            imageVector = MiuixIcons.Glass.Search,
+            imageVector = MiuixIconVectors.search,
             contentDescription = stringResource(R.string.search_hint),
             modifier = Modifier.size(28.dp),
             tint = MiuixTheme.colorScheme.onSurface,

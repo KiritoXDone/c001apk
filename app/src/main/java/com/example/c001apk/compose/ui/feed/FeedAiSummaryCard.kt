@@ -19,8 +19,7 @@ import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.FeedAiSummaryState
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.AiWriting
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleClip
@@ -55,7 +54,7 @@ internal fun FeedAiSummaryCard(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
-                imageVector = MiuixIcons.Glass.AiWriting,
+                imageVector = MiuixIconVectors.aiWriting,
                 contentDescription = null,
                 tint = colors.primary,
                 modifier = Modifier.size(16.dp),

@@ -12,15 +12,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.R
-import com.example.c001apk.compose.ui.component.OutlineLike
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.ui.history.HistoryType
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.BookmarkOutline
-import top.yukonga.miuix.kmp.icon.glass.ClockOutline
-import top.yukonga.miuix.kmp.icon.glass.MapAlbum
-import top.yukonga.miuix.kmp.icon.glass.Reply
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
@@ -38,19 +33,19 @@ internal fun ProfileTools(
                 ProfileToolRow(
                     type = FFFListType.FAV,
                     title = stringResource(R.string.profile_collections),
-                    icon = MiuixIcons.Glass.BookmarkOutline,
+                    icon = MiuixIconVectors.bookmark,
                     onClick = { onOpenHistory(HistoryType.FAV) },
                 )
                 ProfileToolRow(
                     type = FFFListType.HISTORY,
                     title = stringResource(R.string.profile_history),
-                    icon = MiuixIcons.Glass.ClockOutline,
+                    icon = MiuixIconVectors.recent,
                     onClick = { onOpenHistory(HistoryType.HISTORY) },
                 )
                 ProfileToolRow(
                     type = FFFListType.RECENT,
                     title = stringResource(R.string.profile_recent),
-                    icon = MiuixIcons.Glass.MapAlbum,
+                    icon = MiuixIconVectors.mapAlbum,
                     onClick = { onOpenAccountList(FFFListType.RECENT) },
                 )
             }
@@ -61,13 +56,13 @@ internal fun ProfileTools(
                 ProfileToolRow(
                     type = FFFListType.LIKE,
                     title = stringResource(R.string.profile_likes),
-                    icon = MiuixIcons.Glass.OutlineLike,
+                    icon = MiuixIconVectors.outlineLike,
                     onClick = { onOpenAccountList(FFFListType.LIKE) },
                 )
                 ProfileToolRow(
                     type = FFFListType.REPLY,
                     title = stringResource(R.string.profile_replies),
-                    icon = MiuixIcons.Glass.Reply,
+                    icon = MiuixIconVectors.reply,
                     onClick = { onOpenAccountList(FFFListType.REPLY) },
                 )
             }

@@ -5,13 +5,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.filter.FilterKind
 import com.example.c001apk.compose.logic.filter.FilterScope
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
-import top.yukonga.miuix.kmp.icon.glass.Filter
-import top.yukonga.miuix.kmp.icon.glass.NotesFill
-import top.yukonga.miuix.kmp.icon.glass.RemoveContact
-import top.yukonga.miuix.kmp.icon.glass.Reply
-import top.yukonga.miuix.kmp.icon.glass.Tags
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 @get:StringRes
 internal val FilterKind.titleRes: Int
@@ -31,14 +25,14 @@ internal val FilterScope.titleRes: Int
 
 internal val FilterKind.icon: ImageVector
     get() = when (this) {
-        FilterKind.TEXT -> MiuixIcons.Glass.Filter
-        FilterKind.AUTHOR -> MiuixIcons.Glass.RemoveContact
-        FilterKind.TOPIC -> MiuixIcons.Glass.Tags
+        FilterKind.TEXT -> MiuixIconVectors.filter
+        FilterKind.AUTHOR -> MiuixIconVectors.removeContact
+        FilterKind.TOPIC -> MiuixIconVectors.tags
     }
 
 internal val FilterScope.icon: ImageVector
     get() = when (this) {
-        FilterScope.FEED -> MiuixIcons.Glass.NotesFill
-        FilterScope.COMMENT -> MiuixIcons.Glass.Reply
-        FilterScope.USER -> MiuixIcons.Glass.ContactsCircle
+        FilterScope.FEED -> MiuixIconVectors.notesFill
+        FilterScope.COMMENT -> MiuixIconVectors.reply
+        FilterScope.USER -> MiuixIconVectors.contactsCircle
     }

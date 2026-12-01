@@ -38,7 +38,7 @@ import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.IconText
-import com.example.c001apk.compose.ui.component.OutlineLike
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.LinkText
 import com.example.c001apk.compose.ui.component.MiuixMenu as DropdownMenu
 import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuItem
@@ -53,9 +53,6 @@ import com.example.c001apk.compose.util.DateUtils.fromToday
 import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.LikeSelected
-import top.yukonga.miuix.kmp.icon.glass.Reply
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -439,7 +436,7 @@ fun FeedReplyCard(
                         )
                         end.linkTo(like.start)
                     },
-                imageVector = MiuixIcons.Glass.Reply,
+                imageVector = MiuixIconVectors.reply,
                 title = data.replynum.orEmpty(),
                 contentDescription = stringResource(R.string.action_view_replies),
             )
@@ -453,7 +450,7 @@ fun FeedReplyCard(
                         )
                         end.linkTo(parent.end)
                     },
-                imageVector = if (data.userAction?.like == 1) MiuixIcons.Glass.LikeSelected else MiuixIcons.Glass.OutlineLike,
+                imageVector = if (data.userAction?.like == 1) MiuixIconVectors.likeSelected else MiuixIconVectors.outlineLike,
                 title = data.likenum.orEmpty(),
                 contentDescription = stringResource(if (data.userAction?.like == 1) R.string.action_unlike else R.string.action_like),
                 onClick = {

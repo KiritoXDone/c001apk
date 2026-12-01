@@ -58,10 +58,7 @@ import com.example.c001apk.compose.util.makeToast
 import me.onebone.toolbar.rememberCollapsingToolbarScaffoldState
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Edit
-import top.yukonga.miuix.kmp.icon.glass.More
-import top.yukonga.miuix.kmp.icon.glass.Search
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 private const val TOP_BAR_TITLE_REVEAL_PROGRESS = 0.25f
 
@@ -159,7 +156,7 @@ fun TopicScreen(
                                 },
                             ) {
                                 Icon(
-                                    MiuixIcons.Glass.Search,
+                                    MiuixIconVectors.search,
                                     contentDescription =
                                         stringResource(if (viewModel.entityType == "topic") R.string.search_topic_feeds else R.string.search_product_feeds),
                                     modifier = Modifier.size(24.dp),
@@ -186,7 +183,7 @@ fun TopicScreen(
                                         context.startActivity(intent, animationBundle)
                                     },
                                 ) {
-                                    Icon(MiuixIcons.Glass.Edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
+                                    Icon(MiuixIconVectors.edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
                                 }
                             }
                             MiuixMenuBox {
@@ -197,7 +194,7 @@ fun TopicScreen(
                                     },
                                     holdDownState = menuHeld,
                                 ) {
-                                    Icon(MiuixIcons.Glass.More, contentDescription = stringResource(R.string.update_more), modifier = Modifier.size(24.dp))
+                                    Icon(MiuixIconVectors.more, contentDescription = stringResource(R.string.update_more), modifier = Modifier.size(24.dp))
                                 }
                                 DropdownMenu(
                                     expanded = dropdownMenuExpanded,

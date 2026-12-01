@@ -19,8 +19,7 @@ import com.example.c001apk.compose.ui.component.settings.*
 import java.util.UUID
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Filter
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -70,7 +69,7 @@ fun ContentRuleScreen(id: String?, onBack: () -> Unit) {
                 Text(stringResource(R.string.filter_exception_summary), color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             }
             PreferenceGroup(title = stringResource(R.string.filter_scopes)) {
-                SwitchListItem(enabled, MiuixIcons.Glass.Filter, stringResource(R.string.filter_enable_rule)) { enabled = it }
+                SwitchListItem(enabled, MiuixIconVectors.filter, stringResource(R.string.filter_enable_rule)) { enabled = it }
                 SwitchListItem(feed, FilterScope.FEED.icon, stringResource(R.string.label_feed)) { feed = it }
                 SwitchListItem(comment, FilterScope.COMMENT.icon, stringResource(R.string.label_comment)) { comment = it }
                 SwitchListItem(user, FilterScope.USER.icon, stringResource(R.string.label_user_card)) { user = it }

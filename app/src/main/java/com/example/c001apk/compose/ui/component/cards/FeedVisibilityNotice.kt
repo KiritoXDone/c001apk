@@ -11,8 +11,7 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.LockFill
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Visibility comes from the server, never inferred from the current account or post text. */
@@ -25,7 +24,7 @@ internal fun FeedVisibilityNotice(publishStatus: Int?) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(MiuixIcons.Glass.LockFill, contentDescription = null, modifier = Modifier.size(16.dp),
+        Icon(MiuixIconVectors.lock, contentDescription = null, modifier = Modifier.size(16.dp),
             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         Text(stringResource(R.string.label_private), style = MiuixTheme.textStyles.footnote1,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
