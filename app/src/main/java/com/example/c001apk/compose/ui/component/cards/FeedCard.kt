@@ -55,6 +55,7 @@ import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuIte
 import com.example.c001apk.compose.ui.component.MiuixMoreMenu
 import com.example.c001apk.compose.ui.component.NineImageView
 import com.example.c001apk.compose.ui.component.RichPostText
+import com.example.c001apk.compose.ui.component.rememberFeedCardExpansion
 import com.example.c001apk.compose.ui.theme.cardBg
 import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.CookieUtil.isLogin
@@ -100,16 +101,20 @@ fun FeedCard(
     afterMessage: (@Composable () -> Unit)? = null,
 ) {
     val horizontal = FEED_CONTENT_HORIZONTAL_PADDING
+    val expansion = if (isFeedContent) null else rememberFeedCardExpansion(data) {
+        onViewFeed(data.id.orEmpty(), false)
+    }
     Card(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(expansion?.modifier ?: Modifier)
                 .then(
                     if (isFeedContent) Modifier.squircleClip(0.dp, 0.dp, 20.dp, 20.dp)
                     else Modifier,
                 ),
         cornerRadius = if (isFeedContent) 0.dp else 16.dp,
-        onClick = if (isFeedContent) null else ({ onViewFeed(data.id.orEmpty(), false) }),
+        onClick = if (isFeedContent) null else expansion?.onOpen ?: ({ onViewFeed(data.id.orEmpty(), false) }),
         onLongPress = { onCopyText(data.message) },
         showIndication = !isFeedContent,
     ) {

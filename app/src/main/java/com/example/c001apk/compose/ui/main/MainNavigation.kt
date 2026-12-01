@@ -138,6 +138,7 @@ fun MainNavigation(
                 pane = split || showRail,
                 active = !paneVisible || split,
                 gesturesEnabled = !paneVisible,
+                feedExpansionEnabled = !canSplit && !paneVisible,
                 modifier = paneModifier.then(
                     if (paneVisible && !split) Modifier.alpha(0f).clearAndSetSemantics {}
                     else Modifier,
@@ -165,6 +166,7 @@ fun MainNavigation(
                 navigator = detailNavigator,
                 pane = canSplit,
                 transparentRoot = true,
+                feedExpansionEnabled = false,
                 active = paneAttached && (paneVisible || detailExiting),
                 modifier = paneModifier,
                 onBack = ::closeDetail,

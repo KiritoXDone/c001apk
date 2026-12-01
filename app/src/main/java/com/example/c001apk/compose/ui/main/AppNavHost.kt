@@ -26,11 +26,15 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.ui.component.FeedPreview
+import com.example.c001apk.compose.ui.component.LocalFeedExpansionNavigation
+import com.example.c001apk.compose.ui.component.LocalFeedPreview
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -42,6 +46,7 @@ internal fun AppNavHost(
     transparentRoot: Boolean = false,
     active: Boolean = true,
     gesturesEnabled: Boolean = true,
+    feedExpansionEnabled: Boolean = true,
     onBack: () -> Unit = { navigator.popBackStack() },
     content: @Composable (AppNavEntry) -> Unit,
 ) {
@@ -49,7 +54,14 @@ internal fun AppNavHost(
     val childGestures = remember(navigator) { NavigationGestureGate() }
     val entries = navigator.controller.backStack.map { it as AppNavEntry }
     val navigationTransition = remember(navigator) { AppNavTransition(entries) }
-    SideEffect { navigationTransition.updateBackStack(entries) }
+    val feedSurface = MiuixTheme.colorScheme.surface
+    val feedExpansionTransition = remember(feedSurface) {
+        NavTransitions.expansion(containerColor = feedSurface)
+    }
+    SideEffect {
+        navigationTransition.updateBackStack(entries)
+        navigator.retainFeedPreviews(entries.mapTo(mutableSetOf()) { it.id })
+    }
     val activeEntryBackScopes = remember(navigator) { mutableStateMapOf<String, Boolean>() }
     val currentOnBack by rememberUpdatedState(onBack)
     // WebView owns its internal history; its BackHandler still receives system back first.
@@ -98,8 +110,19 @@ internal fun AppNavHost(
                     backdropColor = if (transparentRoot) Color.Unspecified else MiuixTheme.colorScheme.background,
                 ),
             ) {
-                entry<AppNavEntry>(contentKey = { it.id }, swipeDismiss = swipeDismiss) { entry ->
+                val renderEntry: @Composable (AppNavEntry) -> Unit = { entry ->
                     val transition = LocalNavTransitionScope.current
+                    val accountRevision = LocalUserPreferences.current.accountRevision
+                    val feedNavigation = remember(navigator, entry.id, accountRevision, feedExpansionEnabled) {
+                        if (feedExpansionEnabled) {
+                            AppFeedExpansionNavigation(navigator, entry.id, accountRevision)
+                        } else null
+                    }
+                    val feedPreview = remember(navigator, entry.id, accountRevision) {
+                        navigator.feedPreview(entry.id, accountRevision)?.let { data ->
+                            FeedPreview(data) { navigator.releaseFeedPreview(entry.id) }
+                        }
+                    }
                     val isEntryBackActive by remember(entry.id, transition) {
                         derivedStateOf {
                             entry.id == navigator.currentEntry.id && transition.relativeDepth <= 0f
@@ -121,6 +144,8 @@ internal fun AppNavHost(
                     )
                     CompositionLocalProvider(
                         LocalFocusManager provides focusManager,
+                        LocalFeedExpansionNavigation provides feedNavigation,
+                        LocalFeedPreview provides feedPreview,
                         LocalBottomSearchProgress provides remember(transition, navigationTransition) {
                             { navigationTransition.mainSearchProgress(transition) }
                         },
@@ -130,6 +155,16 @@ internal fun AppNavHost(
                     ) {
                         content(entry)
                     }
+                }
+                entry<DefaultAppNavEntry>(contentKey = { it.id }, swipeDismiss = swipeDismiss) {
+                    renderEntry(it)
+                }
+                entry<ExpandedFeedNavEntry>(
+                    contentKey = { it.id },
+                    transition = if (feedExpansionEnabled) feedExpansionTransition else NavTransitions.MiuixDefault,
+                    swipeDismiss = swipeDismiss,
+                ) {
+                    renderEntry(it)
                 }
             }
             // 退场动画期间所有条目分发器会暂时停用，兜底拦截连续返回，避免回落到原生预测返回。

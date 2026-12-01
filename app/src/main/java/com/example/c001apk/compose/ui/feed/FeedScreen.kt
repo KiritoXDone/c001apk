@@ -60,6 +60,7 @@ import com.example.c001apk.compose.ui.component.FeedListEntry
 import com.example.c001apk.compose.ui.component.FooterCard
 import com.example.c001apk.compose.ui.component.ItemCard
 import com.example.c001apk.compose.ui.component.LocalMarkdownRaw
+import com.example.c001apk.compose.ui.component.LocalFeedPreview
 import com.example.c001apk.compose.ui.component.pullToRefreshTexts
 import com.example.c001apk.compose.ui.component.MiuixAlertDialog
 import com.example.c001apk.compose.ui.component.MiuixDialogButton
@@ -125,6 +126,16 @@ fun FeedScreen(
     val resources = LocalResources.current
     val layoutDirection = LocalLayoutDirection.current
     val showEntrySkeletons = !LocalNavTransitionScope.current.isRunning
+    val initialPreview = LocalFeedPreview.current?.takeIf { it.data.id == id && !isViewReply }
+    var hasLoadedDetails by rememberSaveable(id) { mutableStateOf(false) }
+    val entryPreview = initialPreview.takeUnless { hasLoadedDetails }
+    val feedLoaded = viewModel.feedState is LoadingState.Success
+    LaunchedEffect(id, initialPreview, feedLoaded) {
+        if (feedLoaded) {
+            hasLoadedDetails = true
+            initialPreview?.onConsumed?.invoke()
+        }
+    }
     val lazyListState = key(id) { rememberLazyListState() }
     var initialScrollApplied by rememberSaveable(id, targetReplyId) { mutableStateOf(false) }
     var replyAnchorApplied by rememberSaveable(id, targetReplyId) { mutableStateOf(false) }
@@ -264,11 +275,13 @@ fun FeedScreen(
             replies = loadedReplies,
         )
     }
-    LaunchedEffect(id, targetReplyId, feedReady, showEntrySkeletons) {
+    LaunchedEffect(id, targetReplyId, feedReady, showEntrySkeletons, initialPreview) {
         if (feedReady && showEntrySkeletons && !initialScrollApplied) {
-            // 评论占位先覆盖可视高度，首次定位不受短列表的滚动上限影响。
-            val targetIndex = replyAnchor?.listIndex ?: if (isViewReply) viewModel.itemSize else 0
-            lazyListState.requestScrollToItem(targetIndex)
+            // 预览补全后保留用户滚动，评论入口仍按原有锚点首次定位。
+            if (initialPreview == null || !targetReplyId.isNullOrBlank()) {
+                val targetIndex = replyAnchor?.listIndex ?: if (isViewReply) viewModel.itemSize else 0
+                lazyListState.requestScrollToItem(targetIndex)
+            }
             initialScrollApplied = true
             if (!targetReplyId.isNullOrBlank() && replyAnchor != null) {
                 replyAnchorApplied = true
@@ -528,16 +541,28 @@ fun FeedScreen(
                     ) {
                         when (viewModel.feedState) {
                             LoadingState.Loading -> {
+                                if (entryPreview != null) {
+                                    item(key = "header") {
+                                        FeedDetailAuthor(data = entryPreview.data, onViewUser = onViewUser)
+                                    }
+                                    item(key = "feed") {
+                                        FeedEntryPreview(
+                                            data = entryPreview.data,
+                                            onOpenLink = onOpenLink,
+                                            onCopyText = onCopyText,
+                                        )
+                                    }
+                                }
                                 if (showEntrySkeletons) {
                                     // 评论入口保持评论区布局，骨架不抢占原生入场转场。
-                                    if (!isViewReply) {
+                                    if (!isViewReply && entryPreview == null) {
                                         item(key = "feedSkeleton", contentType = "skeleton") {
                                             SkeletonCard(
                                                 modifier = Modifier.padding(bottom = 10.dp),
                                                 type = SkeletonType.DETAIL,
                                             )
                                         }
-                                    } else {
+                                    } else if (isViewReply) {
                                         item(key = "sort") {
                                             FeedReplySortCard(
                                                 replyCount = viewModel.replyCount,

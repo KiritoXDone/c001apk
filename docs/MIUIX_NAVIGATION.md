@@ -11,6 +11,10 @@
 - `AppNavigator` wraps Miuix's controller and persisted back stack. Popping keeps the root. Account changes replace the root identity and clear the detail stack so old account screens cannot be restored.
 - `AppNavigationActions` retains the existing Coolapk link parsing and external-browser behavior.
 
+窄屏点击整张动态卡片时，通过 `navTransitionSource` 绑定本次访问，使用原生 `NavTransitions.expansion` 将卡片展开为详情；返回和预测返回共用原生几何、圆角及收敛进度。普通条目与展开条目分别注册，保留底栏搜索已有转场。访问 ID 在返回完整结束后轮换，旧的 `destination` / `id` 保存格式保持可读，新增的展开标记可随导航栈恢复；重建后缺少来源时由原生转场回退。
+
+卡片点击仍执行原有导航回调，预先准备的访问条目只在同一来源、同一目标的同步导航中使用。列表正文预览按访问 ID 与账号版本保存在导航宿主的临时内存中，不写入路由或持久化；接口成功后释放缓存，出栈和账号重置也会清理。预览只参与首次加载，正文补全时不额外归零滚动，之后刷新沿用原有占位。预览只补充作者、正文和媒体展示，不把详情状态改为成功，也不提前启用点赞、投票及评论操作。评论数入口、外链和宽屏侧栏保留原有导航及定位行为。
+
 ## Main sections and tabs
 
 Home / Following / Profile are peer sections, not entries in the back history. They use a Pager with Miuix's `springAnimateToPage`, following the upstream example's split between page navigation and main-section navigation. Main-section dragging remains disabled so nested topic/home pagers keep their existing gestures. The existing selected-section state, page saveable state, badge handling, and repeated-selection refresh are retained.
