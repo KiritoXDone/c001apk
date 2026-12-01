@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.c001apk.compose.logic.filter.FilterScope
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.purchasePriceSummary
 import com.example.c001apk.compose.logic.model.receivedLike
@@ -33,12 +34,14 @@ import com.example.c001apk.compose.ui.component.cards.IconScrollCard
 import com.example.c001apk.compose.ui.component.cards.ImageSquareScrollCard
 import com.example.c001apk.compose.ui.component.cards.ImageTextGridCard
 import com.example.c001apk.compose.ui.component.cards.ImageTextScrollCard
+import com.example.c001apk.compose.ui.component.cards.LikedContentPreviewCard
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
 import com.example.c001apk.compose.ui.component.cards.LocalDetailComments
 import com.example.c001apk.compose.ui.component.cards.SkeletonCard
 import com.example.c001apk.compose.ui.component.cards.SkeletonType
 import com.example.c001apk.compose.ui.component.cards.MessageCard
 import com.example.c001apk.compose.ui.component.cards.NotificationCard
+import com.example.c001apk.compose.ui.component.cards.PersonalReplyCard
 import com.example.c001apk.compose.ui.component.cards.ProductConfigListCard
 import com.example.c001apk.compose.ui.component.cards.ProductListCard
 import com.example.c001apk.compose.ui.component.cards.PurchasePriceSummaryCard
@@ -48,6 +51,13 @@ import com.example.c001apk.compose.ui.component.cards.TitleCard
 import com.example.c001apk.compose.ui.component.cards.VoteCommentCard
 import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+
+enum class FeedListCardStyle {
+    DEFAULT,
+    SENT_REPLIES,
+    RECEIVED_REPLIES,
+    LIKED_PREVIEWS,
+}
 
 /** Created by bggRGjQaUbCoE on 2024/6/10 */
 fun LazyListScope.ItemCard(
@@ -197,6 +207,7 @@ fun FeedListEntry(
     onShowGlobalProductComparison: (() -> Unit)? = null,
     onToggleProductEntityComparison: ((HomeFeedResponse.Entities) -> Unit)? = null,
     isVoteCommentList: Boolean = false,
+    cardStyle: FeedListCardStyle = FeedListCardStyle.DEFAULT,
 ) {
     if ((item.entityType != "feed_reply" || isReceivedLikeList) &&
         FilteredContentNotice(item)) return
@@ -205,6 +216,39 @@ fun FeedListEntry(
     }
     if (receivedLike != null) {
         ReceivedLikeCard(receivedLike, onViewUser, onOpenLink, onCopyText)
+        return
+    }
+    if (cardStyle == FeedListCardStyle.LIKED_PREVIEWS &&
+        (item.entityType == "feed" || item.entityType == "feed_reply")
+    ) {
+        if (item.entityType == "feed_reply" && FilteredContentNotice(item, FilterScope.COMMENT)) return
+        LikedContentPreviewCard(
+            data = item,
+            onViewUser = onViewUser,
+            onViewFeed = onViewFeed,
+            onOpenLink = onOpenLink,
+            onCopyText = onCopyText,
+            onLike = onLike,
+            onReport = onReport,
+            onDelete = onDelete,
+            onBlockUser = { onBlockUser(it, null) },
+        )
+        return
+    }
+    if (item.entityType == "feed_reply" &&
+        (cardStyle == FeedListCardStyle.SENT_REPLIES || cardStyle == FeedListCardStyle.RECEIVED_REPLIES)
+    ) {
+        PersonalReplyCard(
+            data = item,
+            isSent = cardStyle == FeedListCardStyle.SENT_REPLIES,
+            onViewUser = onViewUser,
+            onOpenLink = onOpenLink,
+            onCopyText = onCopyText,
+            onReport = onReport,
+            onLike = onLike,
+            onDelete = onDelete,
+            onBlockUser = { onBlockUser(it, null) },
+        )
         return
     }
     when (val type = item.entityType) {
@@ -454,17 +498,27 @@ fun LazyStaggeredGridScope.GridItemCard(
     onShowProductConfigComparison: (() -> Unit)? = null,
     onShowGlobalProductComparison: (() -> Unit)? = null,
     onToggleProductEntityComparison: ((HomeFeedResponse.Entities) -> Unit)? = null,
+    cardStyle: FeedListCardStyle = FeedListCardStyle.DEFAULT,
 ) {
 
     when (loadingState) {
         LoadingState.Loading -> {
+            val isReplyList = cardStyle == FeedListCardStyle.SENT_REPLIES ||
+                cardStyle == FeedListCardStyle.RECEIVED_REPLIES
             repeat(6) { index ->
                 item(
                     key = "loadingSkeleton:$index",
                     contentType = "skeleton",
-                    span = if (isReceivedLikeList) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane,
+                    span = if (isReceivedLikeList || isReplyList) {
+                        StaggeredGridItemSpan.FullLine
+                    } else {
+                        StaggeredGridItemSpan.SingleLane
+                    },
                 ) {
-                    SkeletonCard(modifier = Modifier.padding(horizontal = 12.dp))
+                    SkeletonCard(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        type = if (cardStyle == FeedListCardStyle.DEFAULT) SkeletonType.FEED else SkeletonType.REPLY,
+                    )
                 }
             }
         }
@@ -486,7 +540,9 @@ fun LazyStaggeredGridScope.GridItemCard(
                 items = loadingState.response,
                 key = { index, item -> "${item.entityType}:${item.id ?: item.entityId}:$index" },
                 span = { _, item ->
-                    if (isReceivedLikeList) StaggeredGridItemSpan.FullLine
+                    if (cardStyle == FeedListCardStyle.LIKED_PREVIEWS && item.entityType == "feed_reply") {
+                        StaggeredGridItemSpan.SingleLane
+                    } else if (isReceivedLikeList) StaggeredGridItemSpan.FullLine
                     else if (
                         item.entityType in
                             setOf(
@@ -506,6 +562,7 @@ fun LazyStaggeredGridScope.GridItemCard(
             ) { index, item ->
                 FeedListEntry(
                     isReceivedLikeList = isReceivedLikeList,
+                    cardStyle = cardStyle,
                     item = item,
                     index = index,
                     onViewUser = onViewUser,

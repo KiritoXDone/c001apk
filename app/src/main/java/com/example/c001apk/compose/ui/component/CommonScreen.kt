@@ -54,6 +54,7 @@ fun CommonScreen(
     listModifier: Modifier = Modifier,
     displayState: LoadingState<List<HomeFeedResponse.Data>> = viewModel.loadingState,
     isReceivedLikeList: Boolean = false,
+    cardStyle: FeedListCardStyle = FeedListCardStyle.DEFAULT,
 ) {
 
     val view = LocalView.current
@@ -109,6 +110,7 @@ fun CommonScreen(
                 }
                 GridItemCard(
                     isReceivedLikeList = isReceivedLikeList,
+                    cardStyle = cardStyle,
                     loadingState = displayState,
                     loadMore = viewModel::loadMore,
                     isEnd = viewModel.stopAutomaticLoading,

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.ui.component.CommonScreen
+import com.example.c001apk.compose.ui.component.FeedListCardStyle
 import com.example.c001apk.compose.util.ReportType
 import com.example.c001apk.compose.util.makeToast
 import top.yukonga.miuix.kmp.basic.Text
@@ -75,6 +76,12 @@ fun FFFContentScreen(
         resetRefreshState = resetRefreshState,
         paddingValues = paddingValues,
         needTopPadding = true,
+        cardStyle = when (type) {
+            FFFListType.REPLY.name -> FeedListCardStyle.SENT_REPLIES
+            FFFListType.REPLYME.name -> FeedListCardStyle.RECEIVED_REPLIES
+            FFFListType.LIKE.name -> FeedListCardStyle.LIKED_PREVIEWS
+            else -> FeedListCardStyle.DEFAULT
+        },
         onViewUser = onViewUser,
         onViewFeed = onViewFeed,
         onOpenLink = onOpenLink,
