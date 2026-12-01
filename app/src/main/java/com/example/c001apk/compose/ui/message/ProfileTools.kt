@@ -20,11 +20,9 @@ import com.example.c001apk.compose.ui.history.HistoryType
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.BookmarkOutline
 import top.yukonga.miuix.kmp.icon.glass.ClockOutline
-import top.yukonga.miuix.kmp.icon.glass.FolderOutline
 import top.yukonga.miuix.kmp.icon.glass.Reply
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -46,17 +44,9 @@ internal fun ProfileTools(
             ProfileTool(
                 verticalPadding = rowPadding,
                 type = FFFListType.FAV,
-                title = stringResource(R.string.profile_local_favorites),
+                title = stringResource(R.string.profile_collections),
                 icon = MiuixIcons.Glass.BookmarkOutline,
                 onClick = { onOpenHistory(HistoryType.FAV) },
-            )
-            ProfileTool(
-                verticalPadding = rowPadding,
-                type = FFFListType.COLLECTION,
-                title = stringResource(R.string.profile_collections),
-                icon = MiuixIcons.Glass.FolderOutline,
-                endLabel = stringResource(R.string.login_account),
-                onClick = { onOpenAccountList(FFFListType.COLLECTION) },
             )
             ProfileTool(
                 verticalPadding = rowPadding,
@@ -90,7 +80,6 @@ private fun ProfileTool(
     icon: ImageVector,
     onClick: () -> Unit,
     verticalPadding: Dp,
-    endLabel: String? = null,
 ) {
     ArrowPreference(
         title = title,
@@ -103,15 +92,6 @@ private fun ProfileTool(
                 modifier = Modifier.padding(end = 10.dp).size(20.dp),
                 tint = MiuixTheme.colorScheme.onSurface,
             )
-        },
-        endActions = {
-            if (endLabel != null) {
-                Text(
-                    text = endLabel,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
         },
         onClick = onClick,
     )

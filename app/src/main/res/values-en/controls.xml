@@ -135,6 +135,8 @@
     <string name="profile_login_summary">Sync follows, collections and messages</string>
     <string name="profile_collections_and_history">Saved items and history</string>
     <string name="profile_local_favorites">Local favorites</string>
+    <string name="profile_cloud_favorites">Cloud favorites</string>
+    <string name="profile_cloud_favorites_login">Log in to view cloud favorites</string>
     <string name="profile_history">Browsing history</string>
     <string name="profile_recent">Frequent visits</string>
     <string name="profile_collections">My collections</string>

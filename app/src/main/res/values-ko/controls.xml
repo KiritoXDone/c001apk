@@ -135,6 +135,8 @@
     <string name="profile_login_summary">팔로우, 컬렉션 및 메시지 동기화</string>
     <string name="profile_collections_and_history">저장 및 기록</string>
     <string name="profile_local_favorites">로컬 즐겨찾기</string>
+    <string name="profile_cloud_favorites">클라우드 즐겨찾기</string>
+    <string name="profile_cloud_favorites_login">로그인하여 클라우드 즐겨찾기 보기</string>
     <string name="profile_history">탐색 기록</string>
     <string name="profile_recent">자주 방문한 항목</string>
     <string name="profile_collections">내 컬렉션</string>

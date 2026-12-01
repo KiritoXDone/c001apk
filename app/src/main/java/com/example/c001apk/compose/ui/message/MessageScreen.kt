@@ -164,7 +164,7 @@ internal fun MessageScreen(
                         onOpenHistory = { onViewHistory(it.name) },
                         onOpenAccountList = { type ->
                             if (accountId == null) onLogin()
-                            else onViewFFFList(accountId.takeUnless { type == FFFListType.COLLECTION }, type.name)
+                            else onViewFFFList(accountId, type.name)
                         },
                     )
                 }

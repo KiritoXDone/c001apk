@@ -135,6 +135,8 @@
     <string name="profile_login_summary">フォロー・コレクション・メッセージを同期</string>
     <string name="profile_collections_and_history">保存と履歴</string>
     <string name="profile_local_favorites">ローカルのお気に入り</string>
+    <string name="profile_cloud_favorites">クラウドのお気に入り</string>
+    <string name="profile_cloud_favorites_login">ログインしてクラウドのお気に入りを表示</string>
     <string name="profile_history">閲覧履歴</string>
     <string name="profile_recent">よく見る項目</string>
     <string name="profile_collections">マイコレクション</string>

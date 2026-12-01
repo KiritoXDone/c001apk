@@ -135,6 +135,8 @@
     <string name="profile_login_summary">同步关注、收藏与消息</string>
     <string name="profile_collections_and_history">收藏与记录</string>
     <string name="profile_local_favorites">本地收藏</string>
+    <string name="profile_cloud_favorites">云端收藏</string>
+    <string name="profile_cloud_favorites_login">登录后可查看云端收藏</string>
     <string name="profile_history">浏览历史</string>
     <string name="profile_recent">我的常去</string>
     <string name="profile_collections">我的收藏</string>
