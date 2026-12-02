@@ -201,6 +201,10 @@
     <string name="follow_topics">Followed topics</string>
     <string name="follow_products">Followed tech</string>
     <string name="follow_apps">Followed apps</string>
+    <string name="follow_categories">Following categories</string>
+    <string name="follow_recent_updates">Recent updates</string>
+    <string name="follow_updates_view_all">View all</string>
+    <string name="follow_special">Special follow</string>
     <string name="follow_all">All follows</string>
     <string name="follow_local_title">Local follows</string>
     <string name="follow_quiet_hint">Enable quiet follows, then choose Follow quietly on a user, topic, or device page.</string>

@@ -5,6 +5,9 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
@@ -16,12 +19,11 @@ import com.example.c001apk.compose.logic.model.StringEntity
 import com.example.c001apk.compose.ui.blacklist.BlackListContent
 import com.example.c001apk.compose.ui.blacklist.BlackListType
 import com.example.c001apk.compose.ui.component.GroupedListItem
-import com.example.c001apk.compose.ui.component.MiuixHeader
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.MiuixTopBar
 import com.example.c001apk.compose.ui.follow.LocalFollowUserRow
 import com.example.c001apk.compose.ui.follow.LocalFollowWarning
-import com.example.c001apk.compose.ui.home.FollowTitle
+import com.example.c001apk.compose.ui.home.FollowTopBar
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import java.io.File
 import org.junit.Assert.*
@@ -44,14 +46,13 @@ class ManagementPagesTest {
 
     @Test fun addAndRemoveUserDoesNotOpenTheProfile() {
         val entries = mutableStateOf(emptyList<StringEntity>())
-        val query = mutableStateOf("")
+        val query = TextFieldState()
         val opened = mutableListOf<String>()
         compose.setContent {
             C001apkComposeTheme(materialYou = false) {
                 MiuixScaffold(topBar = { MiuixTopBar("用户黑名单") }) { padding ->
-                    BlackListContent(BlackListType.USER, entries.value, query.value, padding,
-                        onQueryChange = { query.value = it },
-                        onAdd = { entries.value += StringEntity(query.value); query.value = "" },
+                    BlackListContent(BlackListType.USER, entries.value, query, padding,
+                        onAdd = { entries.value += StringEntity(query.text.toString()); query.clearText() },
                         onOpen = opened::add,
                         onRemove = { uid -> entries.value = entries.value.filterNot { it.data == uid } })
                 }
@@ -76,8 +77,8 @@ class ManagementPagesTest {
         compose.setContent {
             C001apkComposeTheme(materialYou = false, darkTheme = true, fontScale = 1.3f) {
                 MiuixScaffold(topBar = { MiuixTopBar("话题黑名单") }) { padding ->
-                    BlackListContent(BlackListType.TOPIC, entries.value, "", padding,
-                        onQueryChange = {}, onAdd = {}, onOpen = opened::add,
+                    BlackListContent(BlackListType.TOPIC, entries.value, rememberTextFieldState(), padding,
+                        onAdd = {}, onOpen = opened::add,
                         onRemove = { name -> entries.value = entries.value.filterNot { it.data == name } })
                 }
             }
@@ -124,15 +125,10 @@ class ManagementPagesTest {
             C001apkComposeTheme(materialYou = false) {
                 MiuixScaffold(
                     topBar = {
-                        MiuixHeader(
-                            centerTitle = true,
-                            title = {
-                                FollowTitle(
-                                    isLoggedIn = false,
-                                    selectedCategory = 0,
-                                    onSelectCategory = {},
-                                )
-                            },
+                        FollowTopBar(
+                            isLoggedIn = false,
+                            selectedCategory = 0,
+                            onSelectCategory = {},
                         )
                     },
                 ) { padding ->
@@ -142,7 +138,7 @@ class ManagementPagesTest {
                 }
             }
         }
-        compose.onNodeWithText(context.getString(R.string.follow_local_title)).assertHasNoClickAction()
+        compose.onNodeWithText(context.getString(R.string.follow)).assertHasNoClickAction()
         compose.onNodeWithText(context.getString(R.string.action_retry)).performClick()
         compose.runOnIdle { assertEquals(1, retried) }
     }

@@ -26,7 +26,7 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 登录密码框使用 Compose 原生 `BasicSecureTextField`；`LoginPasswordField.kt` 的边框、浮动标签布局与动画适配同一固定版本 `TextField.kt` 的装饰部分，沿用 Apache-2.0。普通输入框使用 Miuix 的 `TextFieldState` 重载，输入限制通过 `InputTransformation` 处理。
 
-应用侧保留带标题内容和自定义 inset 的紧凑顶栏、搜索选区及访问 ID 焦点保护、可滚动的 OS4 标签轨道和底栏回退颜色。启用的搜索清除动作使用 `SearchClearButton`，禁用时使用支持禁用语义的 `IconButton`。单选设置使用原生 `GlassDropdownPreference`；Glass 菜单在根 Scaffold 上使用原生弹层、材质、图标变形与级联菜单，独立 Dialog 中的菜单保留窗口宿主。菜单行通过 `MiuixIndication` 提供按压反馈。
+应用侧保留带标题内容和自定义 inset 的紧凑顶栏、搜索选区及访问 ID 焦点保护、可滚动的 OS4 标签轨道和底栏回退颜色。启用的搜索清除动作使用 `SearchClearButton`，禁用时使用支持禁用语义的 `IconButton`。单选设置使用原生 `GlassDropdownPreference`；Glass 菜单在根 Scaffold 上使用原生弹层、材质、图标变形与级联菜单，独立 Dialog 中的菜单保留窗口宿主。顶栏菜单按钮保持高亮至弹层退出结束。卡片、列表和对话框的菜单按钮只在点按时提供反馈，卡片和列表的玻璃弹层按按钮位置展开，按钮本身保持原位。菜单行通过 `MiuixIndication` 提供按压反馈。
 
 顶部三点菜单的锚点接线对照同版本 example 的 `MainPage.kt`：按钮使用 `glassPopupAnchor`，图标使用 `glassPopupAnchorContent`，弹层复用同一个 `rememberGlassPopupAnchor`。动态详情、应用、话题、用户资料、聊天与网页页的触发按钮和菜单分别位于同一 `MiuixMenuBox` 内；OS4 展开和关闭期间保留玻璃按钮，定位与变形交给原生 `GlassTransformPopup`，不把外侧间距计入按钮锚点。搜索页沿用已有级联菜单锚点。
 

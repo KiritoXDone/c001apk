@@ -201,6 +201,10 @@
     <string name="follow_topics">话题关注</string>
     <string name="follow_products">数码关注</string>
     <string name="follow_apps">应用关注</string>
+    <string name="follow_categories">关注分类</string>
+    <string name="follow_recent_updates">最近更新</string>
+    <string name="follow_updates_view_all">查看全部</string>
+    <string name="follow_special">特别关注</string>
     <string name="follow_all">全部关注</string>
     <string name="follow_local_title">本地关注</string>
     <string name="follow_quiet_hint">开启悄悄关注后，在用户、话题或设备页面选择“悄悄关注”。</string>

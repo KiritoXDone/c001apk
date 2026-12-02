@@ -43,10 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -82,7 +78,6 @@ fun MiuixMenu(
     onDismissFinished: (() -> Unit)? = null,
     contentScale: Float = 1f,
     enableWindowDim: Boolean = true,
-    horizontalAlignment: Alignment.Horizontal? = null,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -95,7 +90,6 @@ fun MiuixMenu(
                 modifier = modifier,
                 alignment = alignment,
                 enableWindowDim = enableWindowDim,
-                horizontalAlignment = horizontalAlignment,
                 content = content,
             )
             return@CompositionLocalProvider
@@ -103,9 +97,7 @@ fun MiuixMenu(
         WindowListPopup(
             show = expanded,
             popupModifier = modifier,
-            popupPositionProvider = remember(horizontalAlignment) {
-                horizontalAlignment?.let(::AlignedMenuPositionProvider) ?: ListPopupDefaults.DropdownPositionProvider
-            },
+            popupPositionProvider = ListPopupDefaults.DropdownPositionProvider,
             alignment = alignment,
             enableWindowDim = enableWindowDim,
             onDismissRequest = onDismissRequest,
@@ -119,30 +111,6 @@ fun MiuixMenu(
     }
 }
 
-// 只适配水平锚点，纵向避让和进出动画继续使用原生实现。
-private class AlignedMenuPositionProvider(
-    private val horizontalAlignment: Alignment.Horizontal,
-) : PopupPositionProvider by ListPopupDefaults.DropdownPositionProvider {
-    override fun calculatePosition(
-        anchorBounds: IntRect,
-        windowBounds: IntRect,
-        layoutDirection: LayoutDirection,
-        popupContentSize: IntSize,
-        popupMargin: IntRect,
-        alignment: PopupPositionProvider.Align,
-    ): IntOffset {
-        val position = ListPopupDefaults.DropdownPositionProvider.calculatePosition(
-            anchorBounds, windowBounds, layoutDirection, popupContentSize, popupMargin, alignment,
-        )
-        val left = anchorBounds.left + horizontalAlignment.align(
-            popupContentSize.width, anchorBounds.width, layoutDirection,
-        )
-        val minLeft = windowBounds.left + popupMargin.left
-        val maxLeft = (windowBounds.right - popupMargin.right - popupContentSize.width).coerceAtLeast(minLeft)
-        return position.copy(x = left.coerceIn(minLeft, maxLeft))
-    }
-}
-
 @Composable
 fun MiuixMoreMenu(
     expanded: Boolean,
@@ -150,14 +118,15 @@ fun MiuixMoreMenu(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val isToolbarMenu = LocalToolbarMenu.current
     var isHeldDown by remember { mutableStateOf(false) }
-    if (expanded) SideEffect { isHeldDown = true }
+    if (isToolbarMenu && expanded) SideEffect { isHeldDown = true }
 
-    MiuixMenuBox(modifier) {
+    MiuixMenuBox(modifier, isAnchorAnimated = isToolbarMenu) {
         Box(Modifier.padding(4.dp)) {
             MiuixMenuIconButton(
                 onClick = { onExpandedChange(true) },
-                holdDownState = expanded || isHeldDown,
+                holdDownState = isToolbarMenu && (expanded || isHeldDown),
             ) {
                 Icon(
                     imageVector = MiuixIconVectors.more,
@@ -288,7 +257,7 @@ fun MiuixMenuItem(
 fun MiuixBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    content: @Composable (dismiss: () -> Unit) -> Unit,
 ) {
     val contentDensity = LocalDensity.current
     val predictiveBack = LocalUserPreferences.current.predictiveBack
@@ -324,7 +293,7 @@ fun MiuixBottomSheet(
                             .only(WindowInsetsSides.Bottom),
                     ),
             ) {
-                content()
+                content(dismiss)
             }
         }
     }

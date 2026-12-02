@@ -384,11 +384,11 @@ private fun HomeTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(title = stringResource(R.string.home), actions = {
+        actions()
         if (showSearchAction) {
             MiuixToolbarIconButton(onClick = onSearch) {
                 Icon(MiuixIconVectors.search, contentDescription = stringResource(R.string.search_hint), modifier = Modifier.size(24.dp))
             }
         }
-        actions()
     })
 }

@@ -55,10 +55,9 @@ internal fun MiuixGlassMenu(
     modifier: Modifier,
     alignment: PopupPositionProvider.Align,
     enableWindowDim: Boolean,
-    horizontalAlignment: Alignment.Horizontal? = null,
     content: @Composable () -> Unit,
 ) {
-    val resolvedHorizontalAlignment = horizontalAlignment ?: when (alignment) {
+    val horizontalAlignment = when (alignment) {
         PopupPositionProvider.Align.Start,
         PopupPositionProvider.Align.TopStart,
         PopupPositionProvider.Align.BottomStart -> Alignment.Start
@@ -69,7 +68,7 @@ internal fun MiuixGlassMenu(
     // 独立 Dialog 的菜单沿用窗口宿主，避免被父窗口盖住。
     if (LocalPopupRootView.current != LocalView.current.rootView) {
         MiuixWindowGlassMenu(
-            expanded, onDismissRequest, onDismissFinished, modifier, resolvedHorizontalAlignment, enableWindowDim, content,
+            expanded, onDismissRequest, onDismissFinished, modifier, horizontalAlignment, enableWindowDim, content,
         )
         return
     }
@@ -110,7 +109,7 @@ internal fun MiuixGlassMenu(
                 backdrop = backdrop,
                 modifier = modifier,
                 visuals = visuals,
-                horizontalAlignment = resolvedHorizontalAlignment,
+                horizontalAlignment = horizontalAlignment,
             ) { menuContent() }
         } else {
             GlassPopup(
@@ -120,7 +119,7 @@ internal fun MiuixGlassMenu(
                 backdrop = backdrop,
                 modifier = modifier,
                 visuals = visuals,
-                horizontalAlignment = resolvedHorizontalAlignment,
+                horizontalAlignment = horizontalAlignment,
             ) { menuContent() }
         }
     }

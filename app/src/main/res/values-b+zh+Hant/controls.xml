@@ -201,6 +201,10 @@
     <string name="follow_topics">話題關注</string>
     <string name="follow_products">數碼關注</string>
     <string name="follow_apps">應用關注</string>
+    <string name="follow_categories">關注分類</string>
+    <string name="follow_recent_updates">最近更新</string>
+    <string name="follow_updates_view_all">查看全部</string>
+    <string name="follow_special">特別關注</string>
     <string name="follow_all">全部關注</string>
     <string name="follow_local_title">本地關注</string>
     <string name="follow_quiet_hint">開啟悄悄關注後，在使用者、話題或裝置頁面選擇「悄悄關注」。</string>
