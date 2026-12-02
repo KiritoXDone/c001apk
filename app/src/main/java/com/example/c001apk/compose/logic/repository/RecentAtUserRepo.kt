@@ -17,32 +17,4 @@ class RecentAtUserRepo @Inject constructor(
         recentAtUserDao.rememberUser(username, avatar, System.currentTimeMillis())
     }
 
-    suspend fun insertUser(user: RecentAtUser) {
-        recentAtUserDao.insert(user)
-    }
-
-    suspend fun insertList(list: List<RecentAtUser>) {
-        recentAtUserDao.insertList(list)
-    }
-
-    suspend fun deleteUser(user: String) {
-        recentAtUserDao.delete(user)
-    }
-
-    suspend fun deleteUser(user: RecentAtUser) {
-        recentAtUserDao.delete(user)
-    }
-
-    suspend fun deleteAll() {
-        recentAtUserDao.deleteAll()
-    }
-
-    suspend fun checkUser(username: String): Boolean {
-        return recentAtUserDao.isExist(username)
-    }
-
-    suspend fun updateUser(username: String, newId: Long) {
-        recentAtUserDao.updateUser(username, newId)
-    }
-
 }
