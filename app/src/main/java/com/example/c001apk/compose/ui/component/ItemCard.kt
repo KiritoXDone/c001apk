@@ -209,11 +209,11 @@ fun FeedListEntry(
     isVoteCommentList: Boolean = false,
     cardStyle: FeedListCardStyle = FeedListCardStyle.DEFAULT,
 ) {
-    if ((item.entityType != "feed_reply" || isReceivedLikeList) &&
-        FilteredContentNotice(item)) return
     val receivedLike = remember(item, isReceivedLikeList) {
         if (isReceivedLikeList) item.receivedLike() else null
     }
+    if ((item.entityType != "feed_reply" || receivedLike != null) &&
+        FilteredContentNotice(item)) return
     if (receivedLike != null) {
         ReceivedLikeCard(receivedLike, onViewUser, onOpenLink, onCopyText)
         return

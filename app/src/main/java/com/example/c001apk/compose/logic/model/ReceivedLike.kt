@@ -23,21 +23,22 @@ internal fun HomeFeedResponse.Data.receivedLike(): ReceivedLike? {
     if (entityType !in setOf("feed", "feed_reply")) return null
     if (likeUserInfo == null && likeUid.isNullOrBlank()) return null
     val isFeed = entityType == "feed"
-    val content = if (isFeed) messageTitle.nonBlank() ?: message else message
+    val likerName = plainText(likeUserInfo?.username.nonBlank() ?: likeUsername).nonBlank()
+    val summary = plainText(if (isFeed) messageTitle.nonBlank() ?: message else message).nonBlank()
     return ReceivedLike(
         userId = likeUserInfo?.uid.nonBlank() ?: likeUid.nonBlank(),
-        username = plainText(likeUserInfo?.username.nonBlank() ?: likeUsername).ifBlank { "用户" },
+        username = likerName ?: "用户",
         avatar = likeUserInfo?.userAvatar.nonBlank() ?: likeAvatar.nonBlank(),
         timestamp = likeTime?.takeIf { it > 0 },
         action = if (isFeed) "赞了你的帖子" else "赞了你的回复",
         author = plainText(username.nonBlank() ?: userInfo?.username),
-        summary = plainText(content).ifBlank { if (isFeed) "查看帖子" else "查看回复" },
+        summary = summary ?: if (isFeed) "查看帖子" else "查看回复",
         thumbnail = pic.nonBlank() ?: picArr?.firstOrNull { it.isNotBlank() },
         url = url.nonBlank() ?: if (isFeed) id.nonBlank()?.let { "/feed/$it" } else null,
         copyText = message,
         isFeed = isFeed,
-        hasUsername = plainText(likeUserInfo?.username.nonBlank() ?: likeUsername).isNotBlank(),
-        hasSummary = plainText(content).isNotBlank(),
+        hasUsername = likerName != null,
+        hasSummary = summary != null,
     )
 }
 
