@@ -49,6 +49,7 @@
 !/.github/CHANGELOG.md
 !/.github/workflows/
 !/.github/workflows/build-release.yml
+!/.github/workflows/package-release.yml
 !/.github/scripts/
 !/.github/scripts/release_source.py
 !/.github/scripts/release_ci.py

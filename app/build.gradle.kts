@@ -21,7 +21,6 @@ val gitCommitCount =
         .standardOutput
         .asText
         .map { it.trim().toInt() }
-        .get()
 val appVersion = providers.gradleProperty("appVersion").orElse("1.8.0").get()
 
 require(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:-beta[1-9][0-9]*)?").matches(appVersion))
@@ -43,7 +42,7 @@ android {
         minSdk = 24
         ndk { abiFilters += "arm64-v8a" }
         targetSdk = 35
-        versionCode = gitCommitCount
+        versionCode = providers.gradleProperty("appVersionCode").map(String::toInt).orElse(gitCommitCount).get()
         versionName = appVersion
         buildConfigField("String", "APP_VERSION", "\"$appVersion\"")
         buildConfigField("String", "UPDATE_REPOSITORY", "\"$updateRepository\"")

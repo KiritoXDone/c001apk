@@ -140,7 +140,7 @@ def release_notes(mode, version):
 def beta_notes(repository, sha):
     if os.environ["GITHUB_EVENT_NAME"] == "push":
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
-        commits = event["commits"]
+        commits = event.get("commits", [])
         if commits:
             lines = []
             for commit in commits[-30:]:
@@ -151,7 +151,7 @@ def beta_notes(repository, sha):
     return f"- [`{sha[:7]}`](https://github.com/{repository}/commit/{sha}) {subject}\n"
 
 
-def beta_version(base_version, sha, tags, releases):
+def beta_version(base_version, sha, tags, releases, version_code):
     for tag, commit in tags.items():
         if commit == sha and re.fullmatch(rf"v{BASE_VERSION}-beta[1-9][0-9]*", tag):
             return tag.removeprefix("v")
@@ -160,12 +160,11 @@ def beta_version(base_version, sha, tags, releases):
     if stable and not stable["draft"] and not stable["prerelease"]:
         series, patch = base_version.rsplit(".", 1)
         base_version = f"{series}.{int(patch) + 1}"
-    number = run("git", "rev-list", "--count", sha).strip()
-    return f"{base_version}-beta{number}"
+    return f"{base_version}-beta{version_code}"
 
 
-def restore_plan(repository, run_id):
-    name = f"release-plan-{run_id}"
+def restore_plan(repository, run_id, channel):
+    name = f"release-plan-{channel}-{run_id}"
     artifacts = [
         item for page in pages(f"repos/{repository}/actions/runs/{run_id}/artifacts?per_page=100")
         for item in page["artifacts"]
@@ -210,16 +209,21 @@ def prepare(args):
     }
     tags, releases = remote_state(repository) if args.channel == "beta" or not args.build_only else ({}, {})
     if int(os.environ["GITHUB_RUN_ATTEMPT"]) > 1:
-        plan = restore_plan(repository, run_id)
+        plan = restore_plan(repository, run_id, args.channel)
         if any(plan.get(key) != value for key, value in identity.items()):
             raise ValueError("The saved release plan differs from the current build inputs.")
         if (PLAN / "notes.md").read_text(encoding="utf-8") != notes:
             raise ValueError("The saved release notes differ from this run's inputs.")
     else:
+        # CI 编号高于旧版 Git 提交数，同一轮的正式版紧随 Beta，重跑沿用原计划。
+        version_code = 1_000_000 + 2 * int(os.environ["GITHUB_RUN_NUMBER"])
         version = source["version"]
         if args.channel == "beta":
-            version = beta_version(version, sha, tags, releases)
-        plan = dict(identity, version=version, tag=f"v{version}")
+            version = beta_version(version, sha, tags, releases, version_code)
+            version_code = int(version.rsplit("-beta", 1)[1])
+        else:
+            version_code += 1
+        plan = dict(identity, version=version, version_code=version_code, tag=f"v{version}")
         PLAN.mkdir(parents=True, exist_ok=True)
         (PLAN / "release.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
         (PLAN / "notes.md").write_text(notes, encoding="utf-8")
@@ -243,7 +247,7 @@ def prepare(args):
         return
     output(
         should_build="true", publish_release=str(plan["publish_release"]).lower(),
-        app_name=plan["app_name"], version=plan["version"],
+        app_name=plan["app_name"], version=plan["version"], version_code=plan["version_code"],
         tag=plan["tag"], matrix=json.dumps(matrix, separators=(",", ":")),
     )
 
@@ -279,7 +283,8 @@ def package_files(directory, target, plan):
         if path.stat().st_size != metadata["bytes"] or digest != metadata["sha256"]:
             raise ValueError(f"Package size or digest differs from its manifest: {name}")
     report = json.loads((directory / f"{prefix}.apk.json").read_text(encoding="utf-8"))
-    if report["apk"] != f"{prefix}.apk" or report["versionName"] != plan["version"]:
+    expected_apk = (f"{prefix}.apk", plan["version"], plan["version_code"])
+    if (report["apk"], report["versionName"], report["versionCode"]) != expected_apk:
         raise ValueError("APK report differs from the release package and planned version.")
     if report["sha256"] != manifest["files"][f"{prefix}.apk"]["sha256"]:
         raise ValueError("APK report digest differs from its package manifest.")
@@ -289,14 +294,15 @@ def package_files(directory, target, plan):
 def collect_packages(plan):
     targets = [item["target"] for item in plan["matrix"]["include"]]
     directory = CI / "artifacts"
-    expected = {f"packages-{target}" for target in targets}
+    prefix = f"packages-{plan['channel']}-"
+    expected = {f"{prefix}{target}" for target in targets}
     actual = {path.name for path in directory.iterdir()}
     # download-artifact 只匹配到一个产物时直接解包到目标目录。
     if len(targets) == 1 and expected.isdisjoint(actual):
         return package_files(directory, targets[0], plan)
     if actual != expected:
         raise ValueError(f"Expected matrix artifacts {sorted(expected)}; found {sorted(actual)}.")
-    files = [path for target in targets for path in package_files(directory / f"packages-{target}", target, plan)]
+    files = [path for target in targets for path in package_files(directory / f"{prefix}{target}", target, plan)]
     if len({path.name for path in files}) != len(files):
         raise ValueError("Expected unique release asset filenames across all targets.")
     return files

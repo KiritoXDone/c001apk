@@ -97,11 +97,11 @@ def check_version_history(source, after):
         source["skip_reason"] = str(error)
 
 
-def read_github_event():
+def read_github_event(channel):
     after = os.environ["GITHUB_SHA"]
     source = read_application_metadata(after)
     source["version_changed"] = False
-    if os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_REF"] == "refs/heads/main":
+    if channel == "release" and os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_REF"] == "refs/heads/main":
         check_version_history(source, after)
     destination = ROOT / "build" / "ci" / "source.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -112,12 +112,13 @@ def read_github_event():
 def main():
     parser = argparse.ArgumentParser(description="Read application metadata and check pushed version changes.")
     parser.add_argument("--github-event", action="store_true", help="Read the current GitHub event and save release metadata.")
+    parser.add_argument("--channel", choices=("release", "beta"), default="release")
     args = parser.parse_args()
     if not args.github_event:
         parser.print_help()
         return 0
     try:
-        read_github_event()
+        read_github_event(args.channel)
     except (KeyError, ValueError, OSError, subprocess.CalledProcessError) as error:
         print("Application metadata check failed.", file=sys.stderr)
         print(error_detail(error), file=sys.stderr)

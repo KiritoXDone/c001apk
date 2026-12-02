@@ -18,7 +18,7 @@ sdk.dir=<本机 Android SDK 路径>
 sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'
 ```
 
-请使用包含完整历史的 Git 克隆。`versionCode` 由 `git rev-list HEAD --count` 生成；源码 ZIP 缺少 `.git`，无法直接按当前配置构建，浅克隆则会产生不正确的版本号。
+请使用包含完整历史的 Git 克隆。本地构建默认以 `git rev-list HEAD --count` 生成 `versionCode`；源码 ZIP 缺少 `.git`，无法直接按当前配置构建，浅克隆则会产生不正确的版本号。
 
 ## 本地构建
 
@@ -103,7 +103,7 @@ ZIP 的 16 千字节对齐不等于原生库的内存页兼容性。仍需在目
 
 ## GitHub Actions
 
-[Build Release 工作流](../.github/workflows/build-release.yml) 统一构建并发布 `main` 的正式版和 `beta` 的预发布版。两个分支共用签名，需要配置以下仓库 Secrets：
+[Build Release 工作流](../.github/workflows/build-release.yml) 接收所有分支推送。Beta 和正式版复用同一套构建、校验与签名步骤，需要配置以下仓库 Secrets：
 
 | Secret | 内容 |
 | --- | --- |
@@ -118,14 +118,14 @@ ZIP 的 16 千字节对齐不等于原生库的内存页兼容性。仍需在目
 ## 发布正式版
 
 1. 更新 `app/build.gradle.kts` 中 `appVersion` 的默认版本，并在 [.github/CHANGELOG.md](../.github/CHANGELOG.md) 顶部追加 `## <版本> — <日期>` 和对应更新记录。
-2. 提交修改，并按当前授权推送到 `main`。工作流检查 push 前后及全部新增提交中的实际应用版本；版本变化会自动构建，无需提前创建或推送标签。同文件中仅修改依赖或构建配置会跳过。合并提交仅沿用任一父提交的版本时，不单独计为版本更新；分支中实际修改版本的提交仍会检查。
+2. 提交修改，并按当前授权推送到 `main`。工作流检查 push 前后及全部新增提交中的实际应用版本；版本变化会自动构建，无需提前创建或推送标签。同文件中仅修改依赖或构建配置时只发 Beta。合并提交仅沿用任一父提交的版本时，不单独计为版本更新；分支中实际修改版本的提交仍会检查。
 3. 等待 `Build Release` 完成预检查、签名构建与发布；也可在 Actions 页面选择该工作流，在 `main` 上点击 `Run workflow` 手动发布当前提交。
 
 ## 发布 Beta
 
-推送到 `beta` 时，工作流为本次推送的最后一个提交发布一份 Beta。首次创建分支也会触发构建。后续推送只要包含新提交就会触发，包括修改基础版本号的提交。手动发布时，在 `Build Release` 的 `Run workflow` 中选择 `beta`。
+推送到任意分支时，工作流为推送后的提交发布一份 Beta，包括首次推送分支和普通的 `main` 推送。删除分支和推送标签不会触发发布。同一笔 `main` 推送包含升版时还会发布正式版。手动运行 `Build Release` 时，选择 `main` 发布正式版，选择其他分支发布 Beta。
 
-Beta 标签为 `vMAJOR.MINOR.PATCH-betaN`，其中 `N` 是该提交完整 Git 历史的提交数，也就是 APK 的 `versionCode`。源码默认版本已有公开正式版时，Beta 预览下一个补丁版本。例如正式版 `1.8.0` 发布后，提交数为 680 的 Beta 会标记为 `v1.8.1-beta680`。如果源码已改为尚未发布的 `1.9.0`，对应标签为 `v1.9.0-beta680`。保持 `beta` 历史向前推进，并在正式发布后同步 `main`，使后续安装包的版本持续递增。
+Beta 标签为 `vMAJOR.MINOR.PATCH-betaN`，其中 `N` 是 APK 的 `versionCode`。基础版本已正式发布时，Beta 预览下一个补丁版本；例如 `1.8.0` 发布后，后续 Beta 使用 `1.8.1-betaN`。CI 统一使用 `1_000_000 + 2 × GITHUB_RUN_NUMBER` 作为新 Beta 的编号，正式版再加 1，保证不同分支的不同运行拥有独立编号，也支持从同次推送的 Beta 覆盖安装正式版。
 
 Beta 标记为 GitHub 预发布版，正式版保留 Latest 标记。推送触发的发布说明列出本次推送的提交摘要和比较链接，手动发布显示所选提交。同一提交已有 Beta 时复用其标签。
 
@@ -133,11 +133,11 @@ Beta 标记为 GitHub 预发布版，正式版保留 Latest 标记。推送触�
 
 手动运行时勾选 `build_only` 可单独构建所选分支的安装包。工作流使用对应渠道的版本名，执行相同构建与 APK 校验，并将结果上传到 Artifacts。
 
-预检查读取元数据和日志，固定本次提交 SHA，保存 `release-plan-<run_id>`。两个渠道均使用 Android ARM64、JDK 21、项目 SDK 与正式签名，执行现有单元测试、Lint、Release 构建和 APK 校验。`versionCode` 来自该提交的完整 Git 历史。发布前核对文件清单、大小和 SHA-256，以同一 SHA 创建对应的标签，完整上传草稿后公开。
+预检查读取元数据和日志，固定本次提交 SHA，保存 `release-plan-<渠道>-<run_id>`。两个渠道均使用 Android ARM64、JDK 21、项目 SDK 与正式签名，执行现有单元测试、Lint、Release 构建和 APK 校验。构建和打包均校验计划中的版本名与版本号。发布前核对文件清单、大小和 SHA-256，以同一 SHA 创建对应的标签，完整上传草稿后公开。
 
-公开附件为 `c001apk-v<版本>-android-arm64.apk`、对应 `.apk.json` 校验报告、`.sha256` 校验和与 `.manifest.json` 文件清单，保存在本次运行的 `packages-android-arm64` artifact 中。
+公开附件为 `c001apk-v<版本>-android-arm64.apk`、对应 `.apk.json` 校验报告、`.sha256` 校验和与 `.manifest.json` 文件清单，保存在本次运行的 `packages-<渠道>-android-arm64` artifact 中。
 
-若运行失败，在原运行页面重跑会恢复已保存的发布计划与草稿。计划丢失或过期时发起新运行。已公开的同名标签与同一 SHA 会跳过发布并保留原附件。同名标签指向其他 SHA 时发布失败。`main` 首次推送或缺少比较历史时自动跳过，按提示在 `main` 手动运行。
+若运行失败，在原运行页面重跑会恢复已保存的发布计划与草稿。计划丢失或过期时发起新运行。已公开的同名标签与同一 SHA 会跳过发布并保留原附件。同名标签指向其他 SHA 时发布失败。`main` 首次推送或缺少比较历史时仍会发 Beta；需要发布正式版时可在 `main` 手动运行。
 
 ## Fork 的更新来源
 

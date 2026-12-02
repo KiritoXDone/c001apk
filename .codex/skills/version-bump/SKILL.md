@@ -12,14 +12,14 @@ description: 更新 c001apk 应用版本、整理发布日志并创建版本提�
 ## 项目版本与发布配置
 
 - 默认版本名来源为 `app/build.gradle.kts` 中的 `providers.gradleProperty("appVersion").orElse(...)`；`--app-version` 只覆盖对应构建，不代替仓库默认版本更新。
-- `versionCode` 由完整 Git 历史中的 `git rev-list HEAD --count` 派生；版本提交完成后重新构建最终 APK。
+- 本地默认 `versionCode` 由完整 Git 历史中的 `git rev-list HEAD --count` 派生；版本提交完成后重新构建最终 APK。
 - 版本使用三个非负整数，以点分隔；发布标签采用 `vMAJOR.MINOR.PATCH`，各段不带前导零。用户指定版本时沿用；未指定时递增补丁号，主版本提升需要明确授权。
 - 工作流直接读取源码默认版本，不另存版本默认值；有效版本通过 `--app-version` 传入构建与 APK 校验。
 - 更新日志保存在 `.github/CHANGELOG.md`，使用简体中文，在顶部追加 `## <version> — <date>` 小节并保留历史；发布预检查按基础版本精确提取唯一且非空的章节。
 - 正式发布统一使用 `.github/workflows/build-release.yml`：`main` push 中实际应用版本变化时自动构建，手动运行 `Build Release` 使用所选 `main` 提交的当前版本；无需预先创建或推送标签。
-- 同一工作流从 `beta` 分支的新提交发布 Beta。基础版本已正式发布时预览下一补丁，尚未发布时预览基础版本；标签后缀 `-betaN` 中的 `N` 取完整 Git 历史的提交数。Beta 的更新说明来自提交，可在 Actions 手动选择 `beta` 分支重跑当前提交。
+- 同一工作流在任意分支推送时发布 Beta。基础版本已正式发布时预览下一补丁，尚未发布时预览基础版本；标签后缀 `-betaN` 中的 `N` 取 CI 发布计划的版本号。Beta 的更新说明来自提交，可在 Actions 中选择非 `main` 分支手动构建 Beta。
 - 发布计划固定本次 SHA、版本和日志，发布阶段创建 `vMAJOR.MINOR.PATCH` 标签并完整上传草稿后公开。已公开同 SHA 的 Release 保持不变；同名标签指向其他 SHA 时失败，不移动标签。
-- 同一运行重跑恢复原发布计划与草稿；计划丢失时发起新运行。新版本从正常递增的完整 `main` 历史构建，保证 Git 派生 `versionCode` 递增。
+- 同一运行重跑恢复原发布计划与草稿；计划丢失时发起新运行。CI 依据工作流运行编号分配跨分支的 `versionCode`，同一轮的正式版比 Beta 大 1。
 - 依赖版本沿用现有配置；版本整理不自动升级依赖，也不运行项目不存在的依赖更新或格式化任务。
 - 发布基线从实际发布版本、标签及其提交确认，并核对它位于当前历史中；首次发布或多个候选无法确定时，先确认比较范围。
 

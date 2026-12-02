@@ -61,11 +61,9 @@ def package(_args):
     if len(metadata["elements"]) != 1:
         raise ValueError("Expected exactly one Release APK in Gradle output metadata.")
     item = metadata["elements"][0]
-    version_code = int(subprocess.check_output(
-        ["git", "rev-list", plan["sha"], "--count"], cwd=ROOT, text=True,
-    ).strip())
+    version_code = plan["version_code"]
     if item["versionName"] != plan["version"] or item["versionCode"] != version_code:
-        raise ValueError("Gradle output version differs from the planned version and full Git history.")
+        raise ValueError("Gradle output version differs from the release plan.")
     apk = ROOT / "build/apk/release" / f"c001apk-release-arm64-v8a-{plan['version']}.{version_code}.apk"
     certificate = os.environ["EXPECTED_CERTIFICATE"].strip()
     if not certificate:
