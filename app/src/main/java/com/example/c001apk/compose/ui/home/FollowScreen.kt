@@ -170,11 +170,15 @@ private val followCategories = listOf(
 @Composable
 private fun FollowCategoryMenu(selectedCategory: Int, onSelectCategory: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
+    var isMenuHeldDown by remember { mutableStateOf(false) }
     var pendingCategory by remember { mutableStateOf<Int?>(null) }
     MiuixMenuBox {
         MiuixToolbarIconButton(
-            onClick = { expanded = true },
-            holdDownState = expanded,
+            onClick = {
+                isMenuHeldDown = true
+                expanded = true
+            },
+            holdDownState = isMenuHeldDown,
             modifier = Modifier.testTag("follow_category_selector"),
         ) {
             Icon(MiuixIconVectors.more, stringResource(R.string.follow_categories), Modifier.size(24.dp))
@@ -183,6 +187,7 @@ private fun FollowCategoryMenu(selectedCategory: Int, onSelectCategory: (Int) ->
             expanded = expanded,
             onDismissRequest = { expanded = false },
             onDismissFinished = {
+                isMenuHeldDown = false
                 pendingCategory?.let(onSelectCategory)
                 pendingCategory = null
             },

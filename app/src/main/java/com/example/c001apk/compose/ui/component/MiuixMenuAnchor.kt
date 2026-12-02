@@ -27,9 +27,15 @@ internal val LocalMiuixMenuAnchor = staticCompositionLocalOf<MiuixMenuAnchor?> {
 // 触发按钮只登记原生锚点；图标到菜单的变形由 GlassTransformPopup 完成。
 // 参考 BoxProxy 的 MiuixMenuBox（GPL-3.0），来源见 THIRD_PARTY_PORTS.md。
 @Composable
-internal fun MiuixMenuBox(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val anchor = rememberGlassPopupAnchor()
-    val owner = remember(anchor) { MiuixMenuAnchor(anchor) }
+internal fun MiuixMenuBox(
+    modifier: Modifier = Modifier,
+    isAnchorAnimated: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val owner = if (isAnchorAnimated) {
+        val anchor = rememberGlassPopupAnchor()
+        remember(anchor) { MiuixMenuAnchor(anchor) }
+    } else null
     CompositionLocalProvider(LocalMiuixMenuAnchor provides owner) {
         Box(modifier, contentAlignment = Alignment.Center) { content() }
     }

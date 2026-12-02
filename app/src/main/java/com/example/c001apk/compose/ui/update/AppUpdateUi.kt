@@ -56,7 +56,6 @@ fun AppUpdateHost(navigator: AppNavigator, model: AppUpdateViewModel = hiltViewM
     val release = state.release
     if (release != null) {
         var isMenuExpanded by remember { mutableStateOf(false) }
-        var isMenuHeldDown by remember { mutableStateOf(false) }
         val skippedMessage = stringResource(R.string.update_skipped, release.version)
         MiuixAlertDialog(
             onDismissRequest = { model.updates.dismiss() },
@@ -65,11 +64,7 @@ fun AppUpdateHost(navigator: AppNavigator, model: AppUpdateViewModel = hiltViewM
                 val close = checkNotNull(LocalDialogClose.current)
                 Box {
                     IconButton(
-                        onClick = {
-                            isMenuHeldDown = true
-                            isMenuExpanded = true
-                        },
-                        holdDownState = isMenuHeldDown,
+                        onClick = { isMenuExpanded = true },
                         modifier = Modifier.size(40.dp),
                     ) {
                         Icon(MiuixIconVectors.more, stringResource(R.string.update_more), Modifier.size(24.dp))
@@ -78,7 +73,6 @@ fun AppUpdateHost(navigator: AppNavigator, model: AppUpdateViewModel = hiltViewM
                         expanded = isMenuExpanded,
                         onDismissRequest = { isMenuExpanded = false },
                         alignment = PopupPositionProvider.Align.End,
-                        onDismissFinished = { isMenuHeldDown = false },
                     ) {
                         MiuixMenuItem(
                             text = { Text(stringResource(R.string.update_view_page)) },

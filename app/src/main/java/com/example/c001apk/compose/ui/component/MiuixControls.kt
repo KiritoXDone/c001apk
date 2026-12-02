@@ -118,14 +118,15 @@ fun MiuixMoreMenu(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val isToolbarMenu = LocalToolbarMenu.current
     var isHeldDown by remember { mutableStateOf(false) }
-    if (expanded) SideEffect { isHeldDown = true }
+    if (isToolbarMenu && expanded) SideEffect { isHeldDown = true }
 
-    MiuixMenuBox(modifier) {
+    MiuixMenuBox(modifier, isAnchorAnimated = isToolbarMenu) {
         Box(Modifier.padding(4.dp)) {
             MiuixMenuIconButton(
                 onClick = { onExpandedChange(true) },
-                holdDownState = expanded || isHeldDown,
+                holdDownState = isToolbarMenu && (expanded || isHeldDown),
             ) {
                 Icon(
                     imageVector = MiuixIconVectors.more,

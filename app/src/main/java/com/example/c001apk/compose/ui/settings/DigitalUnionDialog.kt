@@ -52,7 +52,6 @@ fun DigitalUnionDialog(
     var automaticValue by rememberSaveable { mutableStateOf(id) }
     var edited by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
-    var isMenuHeldDown by remember { mutableStateOf(false) }
     var menuAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var saving by remember { mutableStateOf(false) }
     val canSave = value.text.isNotBlank() && !generating && !saving
@@ -83,11 +82,7 @@ fun DigitalUnionDialog(
             val close = checkNotNull(LocalDialogClose.current)
             Box {
                 IconButton(
-                    onClick = {
-                        isMenuHeldDown = true
-                        menu = true
-                    },
-                    holdDownState = isMenuHeldDown,
+                    onClick = { menu = true },
                     enabled = !generating && !saving,
                     modifier = Modifier.size(40.dp),
                 ) {
@@ -98,7 +93,6 @@ fun DigitalUnionDialog(
                     onDismissRequest = { menu = false },
                     alignment = PopupPositionProvider.Align.End,
                     onDismissFinished = {
-                        isMenuHeldDown = false
                         val action = menuAction
                         menuAction = null
                         action?.invoke()
