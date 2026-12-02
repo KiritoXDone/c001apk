@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.staggeredgrid.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -64,6 +69,16 @@ fun CommonScreen(
             LocalTabContentPadding.current.calculateTopPadding() +
             if (needTopPadding) paddingValues.calculateTopPadding() else 0.dp
     val lazyListState = rememberLazyStaggeredGridState()
+    val hasHeader = listHeader != null
+    var hadHeader by remember { mutableStateOf(hasHeader) }
+    if (hasHeader != hadHeader) {
+        // 页首异步插入内容时保留顶部；已滚动的列表继续由原生布局锚定当前条目。
+        val revealHeader = hasHeader && !lazyListState.canScrollBackward
+        SideEffect {
+            if (revealHeader) lazyListState.requestScrollToItem(0)
+            hadHeader = hasHeader
+        }
+    }
     TopBarScrollEffect { lazyListState.animateScrollToItem(0) }
 
     LaunchedEffect(refreshState) {

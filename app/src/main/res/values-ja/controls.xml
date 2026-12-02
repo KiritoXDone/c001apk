@@ -201,6 +201,10 @@
     <string name="follow_topics">フォローしたトピック</string>
     <string name="follow_products">フォローした製品</string>
     <string name="follow_apps">フォローしたアプリ</string>
+    <string name="follow_categories">フォローの分類</string>
+    <string name="follow_recent_updates">最近の更新</string>
+    <string name="follow_updates_view_all">すべて表示</string>
+    <string name="follow_special">特別にフォロー</string>
     <string name="follow_all">すべてのフォロー</string>
     <string name="follow_local_title">ローカルフォロー</string>
     <string name="follow_quiet_hint">非公開フォローを有効にしてから、ユーザー、トピック、端末のページで「非公開でフォロー」を選んでください。</string>

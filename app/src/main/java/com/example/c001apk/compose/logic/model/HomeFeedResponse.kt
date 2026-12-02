@@ -445,7 +445,12 @@ data class HomeFeedResponse(
         @SerializedName("product_specs")
         val productSpecs: List<String>?,
         val userInfo: UserInfo?,
-    ) : Parcelable
+        val displayUsername: String? = null,
+        @SerializedName("isSpecial")
+        private val specialFollow: String? = null,
+    ) : Parcelable {
+        val isSpecialFollow: Boolean get() = specialFollow == "1" || specialFollow == "true"
+    }
 
 }
 

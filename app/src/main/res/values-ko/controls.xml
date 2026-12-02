@@ -201,6 +201,10 @@
     <string name="follow_topics">팔로우한 주제</string>
     <string name="follow_products">팔로우한 기기</string>
     <string name="follow_apps">팔로우한 앱</string>
+    <string name="follow_categories">팔로우 분류</string>
+    <string name="follow_recent_updates">최근 업데이트</string>
+    <string name="follow_updates_view_all">모두 보기</string>
+    <string name="follow_special">특별 팔로우</string>
     <string name="follow_all">전체 팔로우</string>
     <string name="follow_local_title">로컬 팔로우</string>
     <string name="follow_quiet_hint">비공개 팔로우를 켠 후 사용자, 주제 또는 기기 페이지에서 비공개 팔로우를 선택하세요.</string>

@@ -1,21 +1,28 @@
 package com.example.c001apk.compose.ui.home.feed
 
-import com.example.c001apk.compose.logic.filter.ContentFilterStore
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import com.example.c001apk.compose.logic.filter.ContentFilterStore
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.repository.BlackListRepo
 import com.example.c001apk.compose.logic.repository.NetworkRepo
 import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
+import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.base.BaseViewModel
 import com.example.c001apk.compose.ui.home.TabType
+import com.example.c001apk.compose.util.CookieUtil
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import com.example.c001apk.compose.logic.state.LoadingState
+import kotlinx.coroutines.launch
+
+internal const val ALL_FOLLOW_FEED_URL = "/page?url=V9_HOME_TAB_FOLLOW"
 
 /** Created by bggRGjQaUbCoE on 2024/6/3 */
 @HiltViewModel(assistedFactory = HomeFeedViewModel.ViewModelFactory::class)
@@ -36,6 +43,11 @@ constructor(
         networkRepo.getDataList(url, title, null, last, page).first { it !is LoadingState.Loading }
     }
 
+    var recentFollowUpdates by mutableStateOf<HomeFeedResponse.Data?>(null)
+        private set
+
+    private var recentUpdatesJob: Job? = null
+
     @AssistedFactory
     interface ViewModelFactory {
         fun create(
@@ -52,6 +64,25 @@ constructor(
             setInstallTime()
         }
         fetchData()
+        loadRecentFollowUpdates()
+    }
+
+    private fun loadRecentFollowUpdates() {
+        val account = CookieUtil.accountSession
+        if (type != TabType.FOLLOW || dataListUrl != ALL_FOLLOW_FEED_URL || !account.isLogin) return
+        recentUpdatesJob?.cancel()
+        recentUpdatesJob = viewModelScope.launch {
+            val result = networkRepo.getDataList("V15_HOME_TAB_FOLLOW", dataListTitle, null, null, 1)
+                .first { it !is LoadingState.Loading }
+            if (account.revision != CookieUtil.accountSession.revision) return@launch
+            when (result) {
+                is LoadingState.Success -> recentFollowUpdates = result.response.firstOrNull {
+                    it.entityTemplate == "iconScrollCard" && !it.entities.isNullOrEmpty()
+                }
+                LoadingState.Empty -> recentFollowUpdates = null
+                is LoadingState.Error, LoadingState.Loading -> Unit
+            }
+        }
     }
 
     override suspend fun customFetchData() =
@@ -69,6 +100,7 @@ constructor(
         }
 
     override fun refresh() {
+        if (!isRefreshing) loadRecentFollowUpdates()
         firstLaunch = 0
         super.refresh()
     }

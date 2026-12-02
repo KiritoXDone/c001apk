@@ -120,8 +120,6 @@ internal fun MainScreen(
                                 bottomPadding = mainPadding.calculateBottomPadding(),
                                 refreshState = pageState.followRefreshing,
                                 resetRefreshState = { pageState.followRefreshing = false },
-                                onSearch = onSearch,
-                                showSearchAction = !hasBottomSearch,
                                 onLogin = onLogin,
                                 onViewUser = onViewUser,
                                 onViewFeed = onViewFeed,

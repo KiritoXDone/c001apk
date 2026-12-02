@@ -2,7 +2,11 @@ package com.example.c001apk.compose.ui.home.feed
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.FollowType
@@ -38,7 +42,7 @@ fun HomeFeedScreen(
     val dataListUrl: String? =
         if (type == TabType.FOLLOW)
             when (selectedFollowType) {
-                FollowType.ALL -> "/page?url=V9_HOME_TAB_FOLLOW"
+                FollowType.ALL -> ALL_FOLLOW_FEED_URL
                 FollowType.USER -> "/page?url=V9_HOME_TAB_FOLLOW&type=circle"
                 FollowType.TOPIC -> "/page?url=V9_HOME_TAB_FOLLOW&type=topic"
                 FollowType.PRODUCT -> "/page?url=V9_HOME_TAB_FOLLOW&type=product"
@@ -101,7 +105,13 @@ fun HomeFeedScreen(
         ) viewModel.loadMore()
     }
 
+    val recentUpdates = viewModel.recentFollowUpdates.takeIf {
+        prefs.isLogin && type == TabType.FOLLOW && selectedFollowType == FollowType.ALL
+    }
+    var showUpdates by rememberSaveable(prefs.accountRevision, selectedFollowType) { mutableStateOf(false) }
+
     CommonScreen(
+        listHeader = recentUpdates?.let { card -> { RecentFollowUpdatesRow(card) { showUpdates = true } } },
         displayState = displayState,
         paddingValues = paddingValues,
         needTopPadding = true,
@@ -114,6 +124,10 @@ fun HomeFeedScreen(
         onCopyText = onCopyText,
         onReport = onReport,
     )
+
+    if (recentUpdates != null && showUpdates) {
+        RecentFollowUpdatesSheet(recentUpdates, onDismiss = { showUpdates = false }, onOpenLink = onOpenLink)
+    }
 
     viewModel.toastText?.let {
         viewModel.resetToastText()

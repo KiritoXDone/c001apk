@@ -19,12 +19,11 @@ import com.example.c001apk.compose.logic.model.StringEntity
 import com.example.c001apk.compose.ui.blacklist.BlackListContent
 import com.example.c001apk.compose.ui.blacklist.BlackListType
 import com.example.c001apk.compose.ui.component.GroupedListItem
-import com.example.c001apk.compose.ui.component.MiuixHeader
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.MiuixTopBar
 import com.example.c001apk.compose.ui.follow.LocalFollowUserRow
 import com.example.c001apk.compose.ui.follow.LocalFollowWarning
-import com.example.c001apk.compose.ui.home.FollowTitle
+import com.example.c001apk.compose.ui.home.FollowTopBar
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import java.io.File
 import org.junit.Assert.*
@@ -126,15 +125,10 @@ class ManagementPagesTest {
             C001apkComposeTheme(materialYou = false) {
                 MiuixScaffold(
                     topBar = {
-                        MiuixHeader(
-                            centerTitle = true,
-                            title = {
-                                FollowTitle(
-                                    isLoggedIn = false,
-                                    selectedCategory = 0,
-                                    onSelectCategory = {},
-                                )
-                            },
+                        FollowTopBar(
+                            isLoggedIn = false,
+                            selectedCategory = 0,
+                            onSelectCategory = {},
                         )
                     },
                 ) { padding ->
@@ -144,7 +138,7 @@ class ManagementPagesTest {
                 }
             }
         }
-        compose.onNodeWithText(context.getString(R.string.follow_local_title)).assertHasNoClickAction()
+        compose.onNodeWithText(context.getString(R.string.follow)).assertHasNoClickAction()
         compose.onNodeWithText(context.getString(R.string.action_retry)).performClick()
         compose.runOnIdle { assertEquals(1, retried) }
     }

@@ -68,7 +68,7 @@ data class UserPreferencesCompat(
     val accountRevision: Long = 0,
     val localFollows: List<com.example.c001apk.compose.logic.follow.LocalFollowUser> = emptyList(),
     val quietFollow: Boolean = false,
-    val followSelection: Int = 1,
+    val followSelection: Int = FollowType.ALL_VALUE,
     val defaultSearchOrder: String = "COMPREHENSIVE",
     val readingMode: Int = 0,
     val floatingNavigationBar: Boolean = false,
@@ -174,7 +174,7 @@ data class UserPreferencesCompat(
         useLargeFeedDetailImages = original.useLargeFeedDetailImages,
         followSelection =
             if (original.followSelectionConfigured) original.followSelection.coerceIn(0, 5)
-            else original.followTypeValue.takeIf { it in 1..4 } ?: 1,
+            else original.followTypeValue.takeIf { it in FollowType.ALL_VALUE..FollowType.APP_VALUE } ?: FollowType.ALL_VALUE,
     )
 
     val effectiveBottomBarStyle: BottomBarStyle
