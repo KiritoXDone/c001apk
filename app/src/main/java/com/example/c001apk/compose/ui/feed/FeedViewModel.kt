@@ -793,52 +793,26 @@ constructor(
         }
     }
 
-    override fun handleLikeResponse(id: String, like: Int, count: String?): Boolean? {
-        return if (id in listOf(this.id, topId, meId)) {
-            var response = (feedState as LoadingState.Success).response
-            val isLike = if (like == 1) 0 else 1
-            when (id) {
-                this.id -> {
-                    response =
-                        response.copy(
-                            likenum = count,
-                            userAction = HomeFeedResponse.UserAction(isLike),
-                        )
-                }
-
-                topId -> {
-                    response.topReplyRows?.getOrNull(0)?.let {
-                        response =
-                            response.copy(
-                                topReplyRows =
-                                    listOf(
-                                        it.copy(
-                                            likenum = count,
-                                            userAction = HomeFeedResponse.UserAction(isLike),
-                                        ),
-                                    ),
-                            )
-                    }
-                }
-
-                meId -> {
-                    response.replyMeRows?.getOrNull(0)?.let {
-                        response =
-                            response.copy(
-                                replyMeRows =
-                                    listOf(
-                                        it.copy(
-                                            likenum = count,
-                                            userAction = HomeFeedResponse.UserAction(isLike),
-                                        ),
-                                    ),
-                            )
-                    }
-                }
+    override fun updateLikedItems(
+        likeType: LikeType,
+        update: (HomeFeedResponse.Data) -> HomeFeedResponse.Data,
+    ) {
+        super.updateLikedItems(likeType, update)
+        if (likeType == LikeType.REPLY) {
+            (replyLoadingState as? LoadingState.Success)?.let { state ->
+                replyLoadingState = state.copy(response = state.response.map { it.updateReplyLikes(update) })
             }
-            feedState = LoadingState.Success(response)
-            true
-        } else null
+        }
+        val state = feedState as? LoadingState.Success ?: return
+        val feed = state.response
+        val updated = when (likeType) {
+            LikeType.FEED -> update(feed)
+            LikeType.REPLY -> feed.copy(
+                topReplyRows = feed.topReplyRows?.map { it.updateReplyLikes(update) },
+                replyMeRows = feed.replyMeRows?.map { it.updateReplyLikes(update) },
+            )
+        }
+        feedState = state.copy(response = updated)
     }
 
     fun blockUser() {
@@ -946,42 +920,6 @@ constructor(
                                 it.id == id
                             }
                         replyLoadingState = LoadingState.Success(dataList)
-                    }
-                } else {
-                    toastText = ApiFailures.safeMessage(result.exceptionOrNull())
-                    result.exceptionOrNull()?.printStackTrace()
-                }
-            }
-        }
-    }
-
-    fun onLikeReply(id: String, like: Int, likeType: LikeType) {
-        val isLike =
-            when (likeType) {
-                LikeType.FEED -> if (like == 1) "unlike" else "like"
-                LikeType.REPLY -> if (like == 1) "unLikeReply" else "likeReply"
-            }
-        val likeUrl = "/v6/feed/$isLike"
-        viewModelScope.launch(Dispatchers.IO) {
-            networkRepo.postLike(likeUrl, id).collect { result ->
-                val response = result.getOrNull()
-                if (response != null) {
-                    if (response.data != null) {
-                        if (!response.message.isNullOrEmpty()) {
-                            toastText = response.message
-                        } else if (handleLikeResponse(id, like, response.data.count) == null) {
-                            val dataList =
-                                (replyLoadingState as LoadingState.Success).response.map {
-                                    if (it.id == id) {
-                                        it.copy(
-                                            likenum = response.data.count,
-                                            userAction =
-                                                it.userAction?.copy(like = if (like == 1) 0 else 1),
-                                        )
-                                    } else it
-                                }
-                            replyLoadingState = LoadingState.Success(dataList)
-                        }
                     }
                 } else {
                     toastText = ApiFailures.safeMessage(result.exceptionOrNull())

@@ -209,31 +209,26 @@ abstract class BaseViewModel(
     }
 
     fun onLike(id: String, like: Int, likeType: LikeType) {
-        val isLike =
+        val wasLiked = like == 1
+        val action =
             when (likeType) {
-                LikeType.FEED -> if (like == 1) "unlike" else "like"
-                LikeType.REPLY -> if (like == 1) "unLikeReply" else "likeReply"
+                LikeType.FEED -> if (wasLiked) "unlike" else "like"
+                LikeType.REPLY -> if (wasLiked) "unLikeReply" else "likeReply"
             }
-        val likeUrl = "/v6/feed/$isLike"
-        viewModelScope.launch(Dispatchers.IO) {
-            networkRepo.postLike(likeUrl, id).collect { result ->
+        viewModelScope.launch {
+            networkRepo.postLike("/v6/feed/$action", id).collect { result ->
                 val response = result.getOrNull()
                 if (response != null) {
                     if (!response.message.isNullOrEmpty()) {
                         toastText = response.message
                     } else if (response.data != null) {
-                        if (handleLikeResponse(id, like, response.data.count) == null) {
-                            val dataList =
-                                (loadingState as LoadingState.Success).response.map {
-                                    if (it.id == id) {
-                                        it.copy(
-                                            likenum = response.data.count,
-                                            userAction =
-                                                it.userAction?.copy(like = if (like == 1) 0 else 1),
-                                        )
-                                    } else it
-                                }
-                            loadingState = LoadingState.Success(dataList)
+                        val newLike = if (wasLiked) 0 else 1
+                        updateLikedItems(likeType) { item ->
+                            if (item.id != id) item else item.copy(
+                                likenum = response.data.count,
+                                userAction = item.userAction?.copy(like = newLike)
+                                    ?: HomeFeedResponse.UserAction(like = newLike),
+                            )
                         }
                     }
                 } else {
@@ -244,8 +239,28 @@ abstract class BaseViewModel(
         }
     }
 
-    open fun handleLikeResponse(id: String, like: Int, count: String?): Boolean? {
-        return null
+    protected open fun updateLikedItems(
+        likeType: LikeType,
+        update: (HomeFeedResponse.Data) -> HomeFeedResponse.Data,
+    ) {
+        val state = loadingState as? LoadingState.Success ?: return
+        val items = state.response.map { item ->
+            when (likeType) {
+                LikeType.FEED -> if (item.entityType == "feed") update(item) else item
+                LikeType.REPLY -> if (item.entityType == "feed_reply") item.updateReplyLikes(update) else item
+            }
+        }
+        loadingState = state.copy(response = items)
+    }
+
+    protected fun HomeFeedResponse.Data.updateReplyLikes(
+        update: (HomeFeedResponse.Data) -> HomeFeedResponse.Data,
+    ): HomeFeedResponse.Data {
+        val reply = update(this)
+        val nested = replyRows
+        if (nested.isNullOrEmpty()) return reply
+        val updated = nested.map(update)
+        return if (updated == nested) reply else reply.copy(replyRows = updated)
     }
 
     fun onDelete(id: String, deleteType: LikeType) {

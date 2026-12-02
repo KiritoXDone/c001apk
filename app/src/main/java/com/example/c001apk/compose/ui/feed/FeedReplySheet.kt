@@ -55,9 +55,7 @@ internal fun FeedReplySheet(
                     onReport(id, type)
                 },
                 isTotalReply = true,
-                onLike = { id, like, likeType ->
-                    viewModel.onLikeReply(id, like, likeType)
-                },
+                onLike = viewModel::onLike,
                 onDelete = { id, deleteType, _ ->
                     viewModel.onDeleteRely(id, deleteType)
                 },
