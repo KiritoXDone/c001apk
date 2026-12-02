@@ -55,20 +55,28 @@ data class ContentFilterPreferences(
         rules.forEach { it.validate() }
         twilight?.validate()
         require(disabledTwilightRules.size <= 10000 && disabledTwilightRules.all { it.startsWith("twilight:") && it.length <= 109 })
-        require(codec.encodeToString(copy(twilight = null, twilightStrict = false, disabledTwilightRules = emptySet())).length <= 512 * 1024) {
-            "个人规则内容过多，请减少匹配词或例外"
+        val encoded = codec.encodeToString(this)
+        if (encoded.length > MAX_PERSONAL_JSON_CHARS) {
+            val personal = copy(twilight = null, twilightStrict = false, disabledTwilightRules = emptySet())
+            require(codec.encodeToString(personal).length <= MAX_PERSONAL_JSON_CHARS) {
+                "个人规则内容过多，请减少匹配词或例外"
+            }
         }
-        return codec.encodeToString(this).also {
-            require(it.length <= 2 * 1024 * 1024) { "规则内容过多，请减少匹配词或例外" }
-        }
+        require(encoded.length <= MAX_JSON_CHARS) { "规则内容过多，请减少匹配词或例外" }
+        return encoded
     }
 
     companion object {
+        private const val MAX_PERSONAL_JSON_CHARS = 512 * 1024
+        private const val MAX_JSON_CHARS = 2 * 1024 * 1024
         private val codec = Json { ignoreUnknownKeys = true }
-        fun decode(value: String): ContentFilterPreferences = runCatching {
-            require(value.length <= 2 * 1024 * 1024)
-            codec.decodeFromString<ContentFilterPreferences>(value).also { it.encode() }
-        }.getOrDefault(ContentFilterPreferences())
+        fun decode(value: String): ContentFilterPreferences {
+            if (value.isEmpty()) return ContentFilterPreferences()
+            return runCatching {
+                require(value.length <= MAX_JSON_CHARS)
+                codec.decodeFromString<ContentFilterPreferences>(value).also { it.encode() }
+            }.getOrElse { ContentFilterPreferences() }
+        }
     }
 }
 

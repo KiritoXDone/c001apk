@@ -25,8 +25,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun ContentRuleScreen(id: String?, onBack: () -> Unit) {
     val model: ContentFilterViewModel = hiltViewModel()
-    val prefs = ContentFilterPreferences.decode(LocalUserPreferences.current.contentFilterJson)
-    val original = remember(id) { prefs.rules.find { it.id == id } }
+    val json = LocalUserPreferences.current.contentFilterJson
+    val original = remember(id) {
+        id?.let { ruleId -> ContentFilterPreferences.decode(json).rules.find { it.id == ruleId } }
+    }
     val ruleId = rememberSaveable { id ?: UUID.randomUUID().toString() }
     val title = rememberTextFieldState(original?.title.orEmpty())
     val terms = rememberTextFieldState(original?.terms?.joinToString("\n").orEmpty())

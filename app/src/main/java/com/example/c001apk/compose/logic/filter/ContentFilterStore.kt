@@ -18,7 +18,6 @@ class ContentFilterStore @Inject constructor(private val preferences: DataStore<
     }
 
     suspend fun save(rule: ContentRule) = update { current ->
-        rule.validate()
         current.copy(rules = current.rules.filterNot { it.id == rule.id } + rule)
     }
 
@@ -30,7 +29,6 @@ class ContentFilterStore @Inject constructor(private val preferences: DataStore<
     }
 
     suspend fun importTwilight(candidate: TwilightRuleSet) = update { current ->
-        candidate.validate()
         current.twilight?.let { previous ->
             require(candidate.revision > previous.revision || candidate == previous) { "远程版本过旧或同版本内容改变，保留已有规则" }
         }
