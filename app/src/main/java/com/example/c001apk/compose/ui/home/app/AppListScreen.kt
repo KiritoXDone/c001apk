@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -21,8 +19,6 @@ import androidx.core.view.isVisible
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.example.c001apk.compose.logic.model.UpdateCheckItem
-import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.AdaptiveCardColumn
 import com.example.c001apk.compose.ui.component.pullToRefreshTexts
 import com.example.c001apk.compose.util.longVersionCodeCompat
@@ -35,24 +31,15 @@ fun AppListScreen(
     refreshState: Boolean,
     resetRefreshState: () -> Unit,
     onViewApp: (String) -> Unit,
-    onCheckUpdate: (List<UpdateCheckItem>) -> Unit,
-    onUpdateActionChange: ((() -> Unit)?) -> Unit,
 ) {
 
     val viewModel = hiltViewModel<AppListViewModel>()
-    val prefs = LocalUserPreferences.current
     val context = LocalContext.current
     val view = LocalView.current
     val lazyListState = rememberLazyStaggeredGridState()
-    val currentOnCheckUpdate by rememberUpdatedState(onCheckUpdate)
-    val currentOnUpdateActionChange by rememberUpdatedState(onUpdateActionChange)
-    val canCheckUpdate = prefs.checkUpdate && viewModel.appList.isNotEmpty()
-
-    DisposableEffect(canCheckUpdate) {
-        currentOnUpdateActionChange(
-            if (canCheckUpdate) ({ currentOnCheckUpdate(viewModel.dataList) }) else null,
-        )
-        onDispose { currentOnUpdateActionChange(null) }
+    val apps = viewModel.appList
+    val sortedApps = remember(apps) {
+        apps.sortedByDescending { it.packageInfo.lastUpdateTime }
     }
 
     LaunchedEffect(refreshState) {
@@ -67,7 +54,7 @@ fun AppListScreen(
 
     top.yukonga.miuix.kmp.basic.PullToRefresh(
         modifier = Modifier.fillMaxSize(),
-        isRefreshing = viewModel.isRefreshing || viewModel.isLoading,
+        isRefreshing = viewModel.isRefreshing,
         onRefresh = viewModel::refresh,
         contentPadding = paddingValues,
         refreshTexts = pullToRefreshTexts(),
@@ -83,7 +70,7 @@ fun AppListScreen(
                 ),
         ) {
             items(
-                items = viewModel.appList,
+                items = sortedApps,
                 key = { it.packageInfo.packageName },
             ) {
                 top.yukonga.miuix.kmp.basic.Card(

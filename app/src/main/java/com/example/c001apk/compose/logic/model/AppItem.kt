@@ -1,8 +1,15 @@
 package com.example.c001apk.compose.logic.model
 
 import android.content.pm.PackageInfo
+import com.example.c001apk.compose.util.longVersionCodeCompat
 
 data class AppItem(
-    var label: String,
-    val packageInfo: PackageInfo
-)
+    val label: String,
+    val packageInfo: PackageInfo,
+    val updateMd5: String,
+) {
+    fun toUpdateCheckItem() = UpdateCheckItem(
+        packageInfo.packageName,
+        "0,${packageInfo.longVersionCodeCompat},$updateMd5",
+    )
+}

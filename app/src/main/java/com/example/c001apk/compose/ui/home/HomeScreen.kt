@@ -36,6 +36,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.R
 import androidx.compose.ui.res.stringResource
+import com.example.c001apk.compose.logic.model.AppItem
 import com.example.c001apk.compose.logic.model.HomeMenu
 import com.example.c001apk.compose.logic.model.UpdateCheckItem
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
@@ -50,6 +51,7 @@ import com.example.c001apk.compose.ui.component.TopBarScrollPage
 import com.example.c001apk.compose.ui.component.settings.ReorderablePreferenceGroup
 import com.example.c001apk.compose.ui.feed.reply.ReplyActivity
 import com.example.c001apk.compose.ui.home.app.AppListScreen
+import com.example.c001apk.compose.ui.home.app.AppListViewModel
 import com.example.c001apk.compose.ui.home.feed.HomeFeedScreen
 import com.example.c001apk.compose.ui.home.topic.HomeTopicScreen
 import com.example.c001apk.compose.util.CookieUtil.isLogin
@@ -263,7 +265,6 @@ fun HomeScreen(
 
         val context = LocalContext.current
         val prefs = LocalUserPreferences.current
-        var updateAction by remember { mutableStateOf<(() -> Unit)?>(null) }
         val selectedTabIndex = pagerState.currentPage.coerceIn(tabList.indices)
         val currentTabType = tabList[selectedTabIndex]
         val canPublish = isLogin && !prefs.hideHomePublishButton && currentTabType == TabType.FEED
@@ -300,9 +301,10 @@ fun HomeScreen(
                                     Icon(MiuixIconVectors.edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
                                 }
                             }
-                            if (currentTabType == TabType.APP) {
-                                updateAction?.let { onUpdate ->
-                                    MiuixToolbarIconButton(onClick = onUpdate) {
+                            if (currentTabType == TabType.APP && prefs.checkUpdate) {
+                                val apps = hiltViewModel<AppListViewModel>().appList
+                                if (apps.isNotEmpty()) {
+                                    MiuixToolbarIconButton(onClick = { onCheckUpdate(apps.map(AppItem::toUpdateCheckItem)) }) {
                                         Icon(MiuixIconVectors.update, contentDescription = stringResource(R.string.settings_check_app_updates), modifier = Modifier.size(24.dp))
                                     }
                                 }
@@ -355,8 +357,6 @@ fun HomeScreen(
                                     refreshState = refreshState && index == pagerState.currentPage,
                                     resetRefreshState = resetRefreshState,
                                     onViewApp = onViewApp,
-                                    onCheckUpdate = onCheckUpdate,
-                                    onUpdateActionChange = { updateAction = it },
                                 )
 
                             TabType.TOPIC,
