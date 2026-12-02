@@ -3,7 +3,6 @@ package com.example.c001apk.compose.util
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.drawable.Drawable
 import android.media.MediaScannerConnection
 import android.os.Build.VERSION.SDK_INT
 import android.os.Environment
@@ -17,6 +16,7 @@ import coil.request.ImageRequest
 import com.example.c001apk.compose.R
 import java.io.File
 import java.io.FileOutputStream
+import java.io.OutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,10 +41,8 @@ object ImageDownloadUtil {
     ): Boolean =
         withContext(Dispatchers.IO) {
             if (!source.isFile || !GalleryPermission.granted(context)) return@withContext false
-            if (SDK_INT >= 29) {
-                saveMotionPhotoAboveQ(context, source, fileName)
-            } else {
-                saveMotionPhotoBelowQ(context, source, fileName)
+            saveJpeg(context, fileName, isShare = false) { output ->
+                source.inputStream().use { it.copyTo(output) }
             }
         }
 
@@ -66,32 +64,16 @@ object ImageDownloadUtil {
                 val result =
                     if (bytes != null) {
                         if (isShare || SDK_INT < 29) {
-                            saveBytesBelowQ(context, bytes, fileName, isShare)
+                            saveLegacyImage(context, fileName, isShare, "image/gif") { it.write(bytes) }
                         } else {
-                            saveBytesAboveQ(context, bytes, fileName, mimeType)
+                            saveMediaStoreImage(context, fileName, mimeType ?: "image/gif") { output ->
+                                output.write(bytes)
+                            }
                         }
                     } else {
                         false
                     }
-                if (!isShare && isEnd) {
-                    withContext(Dispatchers.Main) {
-                        context.makeToast(
-                            context.getString(if (result) R.string.image_saved else R.string.image_save_failed),
-                        )
-                    }
-                }
-                if (isShare && result) {
-                    ImageShowUtil.shareImage(
-                        context,
-                        File(context.externalCacheDir, "imageShare/$fileName"),
-                        null,
-                    )
-                }
-                if (!result) {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, R.string.image_save_failed, Toast.LENGTH_SHORT).show()
-                    }
-                }
+                reportImageSave(context, fileName, isShare, isEnd, result)
             }
             return
         }
@@ -107,26 +89,10 @@ object ImageDownloadUtil {
                 .target(
                     onSuccess = { drawable ->
                         CoroutineScope(Dispatchers.IO).launch {
-                            val result =
-                                if (isShare || SDK_INT < 29) {
-                                    saveImageBelowQ(context, drawable, fileName, isShare)
-                                } else {
-                                    saveImageAboveQ(context, drawable, fileName)
-                                }
-                            if (!isShare && isEnd) {
-                                withContext(Dispatchers.Main) {
-                                    context.makeToast(
-                                        context.getString(if (result) R.string.image_saved else R.string.image_save_failed),
-                                    )
-                                }
+                            val result = saveJpeg(context, fileName, isShare) { output ->
+                                check(drawable.toBitmap().compress(Bitmap.CompressFormat.JPEG, 100, output))
                             }
-                            if (isShare && result) {
-                                ImageShowUtil.shareImage(
-                                    context,
-                                    File(context.externalCacheDir, "imageShare/$fileName"),
-                                    null,
-                                )
-                            }
+                            reportImageSave(context, fileName, isShare, isEnd, result)
                         }
                     },
                     onError = {
@@ -138,144 +104,76 @@ object ImageDownloadUtil {
         imageLoader.enqueue(request)
     }
 
-    @RequiresApi(29)
-    private fun saveImageAboveQ(
+    private suspend fun reportImageSave(
         context: Context,
-        drawable: Drawable,
         fileName: String,
-    ): Boolean {
-        return try {
-            val resolver = context.contentResolver
-            val contentValues =
-                ContentValues().apply {
-                    put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-                    put(MediaStore.Images.Media.DESCRIPTION, fileName)
-                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                    put(
-                        MediaStore.Images.Media.RELATIVE_PATH,
-                        Environment.DIRECTORY_PICTURES +
-                            "/${context.getString(R.string.app_name)}/",
-                    )
-                }
-            resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)?.let { uri
-                ->
-                resolver.openOutputStream(uri)?.use { outputStream ->
-                    drawable.toBitmap().compress(Bitmap.CompressFormat.JPEG, 100, outputStream)
-                } ?: false
-            } ?: false
-            true
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
+        isShare: Boolean,
+        isEnd: Boolean,
+        saved: Boolean,
+    ) {
+        withContext(Dispatchers.Main) {
+            when {
+                !saved -> context.makeToast(context.getString(R.string.image_save_failed))
+                isShare -> ImageShowUtil.shareImage(context, File(context.externalCacheDir, "imageShare/$fileName"), null)
+                isEnd -> context.makeToast(context.getString(R.string.image_saved))
+            }
         }
     }
 
     @RequiresApi(29)
-    private fun saveBytesAboveQ(
+    private fun saveMediaStoreImage(
         context: Context,
-        bytes: ByteArray,
         fileName: String,
-        mimeType: String?,
-    ): Boolean {
-        return try {
-            val resolver = context.contentResolver
-            val contentValues =
-                ContentValues().apply {
-                    put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-                    put(MediaStore.Images.Media.DESCRIPTION, fileName)
-                    put(MediaStore.Images.Media.MIME_TYPE, mimeType ?: "image/gif")
-                    put(
-                        MediaStore.Images.Media.RELATIVE_PATH,
-                        Environment.DIRECTORY_PICTURES +
-                            "/${context.getString(R.string.app_name)}/",
-                    )
-                }
-            resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)?.let { uri
-                ->
-                resolver.openOutputStream(uri)?.use { outputStream ->
-                    outputStream.write(bytes)
-                    outputStream.flush()
-                } ?: false
-            } ?: false
-            true
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
-        }
-    }
-
-    @RequiresApi(29)
-    private fun saveMotionPhotoAboveQ(
-        context: Context,
-        source: File,
-        fileName: String,
+        mimeType: String,
+        write: (OutputStream) -> Unit,
     ): Boolean {
         val resolver = context.contentResolver
-        val values =
-            ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                put(
-                    MediaStore.Images.Media.RELATIVE_PATH,
-                    Environment.DIRECTORY_PICTURES + "/${context.getString(R.string.app_name)}/",
-                )
-                put(MediaStore.Images.Media.IS_PENDING, 1)
-            }
-        val uri =
-            resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
-        return try {
-            resolver.openOutputStream(uri, "w")?.use { output ->
-                source.inputStream().use { input -> input.copyTo(output) }
-            } ?: error("Unable to open motion photo destination")
-            resolver.update(
-                uri,
-                ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) },
-                null,
-                null,
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+            put(MediaStore.Images.Media.DESCRIPTION, fileName)
+            put(MediaStore.Images.Media.MIME_TYPE, mimeType)
+            put(
+                MediaStore.Images.Media.RELATIVE_PATH,
+                Environment.DIRECTORY_PICTURES + "/${context.getString(R.string.app_name)}/",
             )
-            true
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        return try {
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+            var published = false
+            try {
+                checkNotNull(resolver.openOutputStream(uri, "w")).use(write)
+                published = resolver.update(
+                    uri,
+                    ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) },
+                    null,
+                    null,
+                ) == 1
+                published
+            } finally {
+                if (!published) resolver.delete(uri, null, null)
+            }
         } catch (error: Exception) {
             error.printStackTrace()
-            resolver.delete(uri, null, null)
             false
         }
     }
 
-    private fun saveMotionPhotoBelowQ(context: Context, source: File, fileName: String): Boolean =
-        saveLegacyImage(context, fileName, false, "image/jpeg") { output ->
-            source.inputStream().use { it.copyTo(output) }
-        }
-
-    private suspend fun saveImageBelowQ(
+    private fun saveJpeg(
         context: Context,
-        drawable: Drawable,
         fileName: String,
         isShare: Boolean,
+        write: (OutputStream) -> Unit,
     ): Boolean =
-        withContext(Dispatchers.IO) {
-            saveLegacyImage(context, fileName, isShare, "image/jpeg") { output ->
-                check(drawable.toBitmap().compress(Bitmap.CompressFormat.JPEG, 100, output))
-            }
-        }
-
-    private suspend fun saveBytesBelowQ(
-        context: Context,
-        bytes: ByteArray,
-        fileName: String,
-        isShare: Boolean,
-    ): Boolean =
-        withContext(Dispatchers.IO) {
-            saveLegacyImage(context, fileName, isShare, "image/gif") { output ->
-                output.write(bytes)
-            }
-        }
+        if (SDK_INT >= 29 && !isShare) saveMediaStoreImage(context, fileName, "image/jpeg", write)
+        else saveLegacyImage(context, fileName, isShare, "image/jpeg", write)
 
     private fun saveLegacyImage(
         context: Context,
         fileName: String,
         isShare: Boolean,
         mimeType: String,
-        write: (java.io.OutputStream) -> Unit,
+        write: (OutputStream) -> Unit,
     ): Boolean {
         if (!isShare && !GalleryPermission.granted(context)) return false
         val directory =
