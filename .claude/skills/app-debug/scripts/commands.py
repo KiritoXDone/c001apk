@@ -315,6 +315,7 @@ COMMANDS: tuple[Command, ...] = (
         examples=(
             "run.py prefs.set --key themeMode --value dark",
             "run.py prefs.set --key useLargeFeedDetailImages --value true",
+            "run.py prefs.set --key includeBeta --value true",
         ),
         target_fields=("device",),
     ),

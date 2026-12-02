@@ -224,13 +224,14 @@
     <string name="update_check_title">Check for c001apk updates</string>
     <string name="update_got_it">Got it</string>
     <string name="update_auto_check">Check for updates automatically</string>
-    <string name="update_auto_check_summary">Check the latest stable release on every launch</string>
+    <string name="update_auto_check_summary">Check for updates on launch</string>
+    <string name="update_include_beta">Include beta releases</string>
     <string name="update_checking">Checking for updates…</string>
     <string name="update_check">Check for updates</string>
     <string name="update_latest">You are on the latest version</string>
     <string name="update_network_error">Cannot reach the update service. Check the network and try again.</string>
     <string name="update_format_error">The release data is not supported. Check the release page.</string>
-    <string name="update_no_release">This repository has no stable release, or it is not reachable.</string>
+    <string name="update_no_release">No release matches your update settings, or the repository is unavailable.</string>
     <string name="update_rate_limited">Too many update requests. Try again later.</string>
     <string name="update_service_unavailable">The update service is unavailable (%1$d)</string>
     <string name="update_cannot_open">Cannot open the release page. Check the browser settings.</string>

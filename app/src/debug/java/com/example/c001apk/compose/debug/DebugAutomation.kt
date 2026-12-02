@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.getOrNull
 import com.example.c001apk.compose.ThemeMode
 import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.model.TopBarStyle
-import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
 import com.example.c001apk.compose.logic.update.AppUpdates
 import com.example.c001apk.compose.ui.main.AppDestination
 import com.example.c001apk.compose.ui.main.AppNavigator
@@ -263,7 +262,7 @@ internal class DebugAutomation(
             "updateState" -> describeUpdateState(entryPoint.appUpdates())
             "updateCheck" -> {
                 val updates = entryPoint.appUpdates()
-                updates.check(manual = true)
+                onMain { updates.check(manual = true) }
                 val timeoutMs = request.optLong("timeoutMs", 25_000L).coerceIn(1_000L, 60_000L)
                 val deadline = SystemClock.uptimeMillis() + timeoutMs
                 while (updates.state.value.checking && SystemClock.uptimeMillis() < deadline) {
@@ -271,23 +270,22 @@ internal class DebugAutomation(
                 }
                 describeUpdateState(updates).put("completed", !updates.state.value.checking)
             }
-            "prefsGet" -> describePreferences(entryPoint.preferences())
+            "prefsGet" -> describePreferences(entryPoint)
             "prefsSet" -> {
-                val preferences = entryPoint.preferences()
                 val key = request.optString("key")
                 val value = request.optString("value")
                 require(key.isNotEmpty() && value.isNotEmpty()) {
                     "prefsSet requires a non-empty key and value"
                 }
-                runBlocking { applyPreference(preferences, key, value) }
-                describePreferences(preferences)
+                runBlocking { applyPreference(entryPoint, key, value) }
+                describePreferences(entryPoint)
             }
             else -> throw IllegalArgumentException("Unknown business action '$action'")
         }
     }
 
-    private fun describePreferences(repository: UserPreferencesRepository): JSONObject {
-        val preferences = runBlocking { repository.data.first() }
+    private fun describePreferences(entryPoint: AppDebugEntryPoint): JSONObject {
+        val preferences = runBlocking { entryPoint.preferences().data.first() }
         return JSONObject()
             .put("ok", true)
             .put("themeMode", preferences.themeMode.storedName())
@@ -306,16 +304,18 @@ internal class DebugAutomation(
             .put("showSquare", preferences.showSquare)
             .put("recordHistory", preferences.recordHistory)
             .put("checkUpdate", preferences.checkUpdate)
+            .put("includeBeta", entryPoint.appUpdates().preferences.value.includeBeta)
             .put("collapseTabsOnScroll", preferences.collapseTabsOnScroll)
             .put("useLargeFeedDetailImages", preferences.useLargeFeedDetailImages)
             .put("imageQuality", preferences.imageQuality)
     }
 
     private suspend fun applyPreference(
-        repository: UserPreferencesRepository,
+        entryPoint: AppDebugEntryPoint,
         key: String,
         value: String,
     ) {
+        val repository = entryPoint.preferences()
         when (key) {
             "themeMode" ->
                 repository.setThemeMode(
@@ -349,6 +349,7 @@ internal class DebugAutomation(
             "showSquare" -> repository.setShowSquare(value.toFlag())
             "recordHistory" -> repository.setRecordHistory(value.toFlag())
             "checkUpdate" -> repository.setCheckUpdate(value.toFlag())
+            "includeBeta" -> onMain { entryPoint.appUpdates().setIncludeBeta(value.toFlag()) }
             "collapseTabsOnScroll" -> repository.setCollapseTabsOnScroll(value.toFlag())
             "useLargeFeedDetailImages" -> repository.setUseLargeFeedDetailImages(value.toFlag())
             "imageQuality" -> repository.setImageQuality(value.toInt("imageQuality").coerceIn(1, 100))
@@ -384,6 +385,7 @@ internal class DebugAutomation(
         return JSONObject()
             .put("ok", true)
             .put("checking", state.checking)
+            .put("includeBeta", updates.preferences.value.includeBeta)
             .put("manual", state.manual)
             .put("hasUpdate", release != null)
             .put("version", release?.version?.toString() ?: JSONObject.NULL)

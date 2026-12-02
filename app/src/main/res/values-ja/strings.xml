@@ -222,13 +222,14 @@
     <string name="update_check_title">c001apk の更新を確認</string>
     <string name="update_got_it">確認</string>
     <string name="update_auto_check">更新を自動確認</string>
-    <string name="update_auto_check_summary">起動時に最新の安定版を確認</string>
+    <string name="update_auto_check_summary">起動時に更新を確認</string>
+    <string name="update_include_beta">ベータ版も確認</string>
     <string name="update_checking">更新を確認中…</string>
     <string name="update_check">更新を確認</string>
     <string name="update_latest">最新バージョンです</string>
     <string name="update_network_error">更新サービスに接続できません。ネットワークを確認して再試行してください。</string>
     <string name="update_format_error">リリース情報に対応していません。リリースページを確認してください。</string>
-    <string name="update_no_release">安定版がないか、取得できません。</string>
+    <string name="update_no_release">現在の設定に合うリリースがないか、リポジトリに接続できません。</string>
     <string name="update_rate_limited">更新リクエストが多すぎます。後でもう一度お試しください。</string>
     <string name="update_service_unavailable">更新サービスを利用できません（%1$d）</string>
     <string name="update_cannot_open">リリースページを開けません。ブラウザー設定を確認してください。</string>

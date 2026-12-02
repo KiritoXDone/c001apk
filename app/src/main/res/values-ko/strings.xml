@@ -222,13 +222,14 @@
     <string name="update_check_title">c001apk 업데이트 확인</string>
     <string name="update_got_it">확인</string>
     <string name="update_auto_check">자동 업데이트 확인</string>
-    <string name="update_auto_check_summary">실행할 때마다 최신 안정 버전 확인</string>
+    <string name="update_auto_check_summary">앱을 실행할 때마다 업데이트 확인</string>
+    <string name="update_include_beta">베타 버전 포함</string>
     <string name="update_checking">업데이트 확인 중…</string>
     <string name="update_check">업데이트 확인</string>
     <string name="update_latest">최신 버전입니다</string>
     <string name="update_network_error">업데이트 서비스에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.</string>
     <string name="update_format_error">지원하지 않는 출시 정보입니다. 출시 페이지를 확인하세요.</string>
-    <string name="update_no_release">안정 버전이 없거나 가져올 수 없습니다.</string>
+    <string name="update_no_release">현재 설정에 맞는 버전이 없거나 저장소에 연결할 수 없습니다.</string>
     <string name="update_rate_limited">업데이트 요청이 너무 많습니다. 나중에 다시 시도하세요.</string>
     <string name="update_service_unavailable">업데이트 서비스를 사용할 수 없습니다 (%1$d)</string>
     <string name="update_cannot_open">출시 페이지를 열 수 없습니다. 브라우저 설정을 확인하세요.</string>

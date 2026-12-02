@@ -9,7 +9,7 @@ python .codex/skills/app-debug/scripts/run.py update.state
 python .codex/skills/app-debug/scripts/run.py update.check
 ```
 
-- `update.state`：读取 `AppUpdates.state`，返回 `checking`、`manual`、`hasUpdate`、`version`、`tag`、`page`、`message`。
+- `update.state` 返回当前的 `includeBeta` 偏好，以及 `checking`、`manual`、`hasUpdate`、`version`、`tag`、`page`、`message`。
 - `update.check`：触发一次手动检查（`manual = true`），轮询直至 `checking` 变为 `false`，`--timeout-ms` 默认 25000、上限 60000；返回同上字段并附加 `completed`。
 
 ## 偏好设置
@@ -17,6 +17,7 @@ python .codex/skills/app-debug/scripts/run.py update.check
 ```text
 python .codex/skills/app-debug/scripts/run.py prefs.get
 python .codex/skills/app-debug/scripts/run.py prefs.set --key themeMode --value dark
+python .codex/skills/app-debug/scripts/run.py prefs.set --key includeBeta --value true + update.check
 ```
 
 `prefs.get` 返回当前界面偏好；`prefs.set` 写入一个键并返回写入后的完整状态。可写键：
@@ -30,10 +31,11 @@ python .codex/skills/app-debug/scripts/run.py prefs.set --key themeMode --value 
 | `topBarStyle` | `classic`、`classic_contour`、`os4` |
 | `bottomBarStyle` | `classic`、`floating`、`os4`、`liquid_glass` |
 | `showHomeCarousel`、`showHomeChannels`、`showSquare`、`recordHistory`、`checkUpdate`、`collapseTabsOnScroll` | `true`、`false` |
+| `includeBeta` | `true` 同时检查正式版和 Beta 版，`false` 仅检查正式版。此设置适用于 c001apk 的自动和手动检查 |
 | `useLargeFeedDetailImages` | `true` 使用大图布局，`false` 使用原布局 |
 | `imageQuality` | `1`～`100` |
 
-写入通过 `UserPreferencesRepository` 的现有 setter 完成，走真实的 DataStore 与界面刷新；未知键或非法值返回错误，不做静默兜底。改过主题、字号等可见项后，用 `screenshot.take` 或 `control.list` 核对界面已按新值渲染，再按需要恢复原值。
+`includeBeta` 通过 `AppUpdates.setIncludeBeta` 保存，其他偏好通过 `UserPreferencesRepository` 写入 DataStore。未知键或非法值返回错误。改过主题、字号等可见项后，用 `screenshot.take` 或 `control.list` 核对界面已按新值渲染，再按需要恢复原值。
 
 `liquid_glass` 对应“液态玻璃”底栏。Android 13 及以上开启 `blurBars` 时显示背景折射；关闭模糊或较旧系统保留胶囊、选中项和交互。核对主题、字号、未读角标和底栏排序后，恢复原偏好。
 
@@ -69,7 +71,7 @@ python .codex/skills/app-debug/scripts/run.py prefs.set --key themeMode --value 
 
 ## 返回值与状态
 
-- `hasUpdate: true` 表示发现比当前版本更新的正式版，`version` 与 `page` 对应发布信息。
+- `hasUpdate: true` 表示发现符合当前检查设置且高于已安装版本的发布。Beta 版的 `version` 包含完整的 Beta 序号，`page` 指向对应发布页。
 - `message` 非空表示手动检查得到的提示（已是最新、网络失败、格式不支持），与对话框文案一致。
 - `completed: false` 表示超时仍未结束，此时 `checking` 为 `true`，需要继续查询或延长超时。
 

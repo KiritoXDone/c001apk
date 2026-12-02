@@ -150,6 +150,12 @@ fun AppUpdateSettings(model: AppUpdateViewModel = hiltViewModel()) {
         supportingText = stringResource(R.string.update_auto_check_summary),
         onValueChanged = model.updates::setAutomatic,
     )
+    SwitchListItem(
+        value = prefs.includeBeta,
+        leadingImageVector = MiuixIconVectors.tags,
+        headlineText = stringResource(R.string.update_include_beta),
+        onValueChanged = model.updates::setIncludeBeta,
+    )
     BasicListItem(
         headlineText =
             if (state.checking) stringResource(R.string.update_checking)

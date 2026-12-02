@@ -137,4 +137,4 @@ ZIP 的 16 千字节对齐不等于原生库的内存页兼容性。仍需在目
 python scripts/build.py build-apk --build-type release --update-repository owner/repo
 ```
 
-本地构建默认读取 `KiritoXDone/c001apk`，CI 默认使用当前 GitHub 仓库。应用检查正式 Release，支持自动检查、手动检查和跳过版本，APK 下载由浏览器处理。
+本地构建默认读取 `KiritoXDone/c001apk`，CI 默认使用当前 GitHub 仓库。应用默认检查正式版，在应用更新设置中开启 Beta 后，自动检查和手动检查都会包含 Beta。用户可以跳过指定版本，APK 下载由浏览器处理。

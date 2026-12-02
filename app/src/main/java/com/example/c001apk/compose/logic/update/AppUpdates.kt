@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import com.example.c001apk.compose.BuildConfig
 import com.example.c001apk.compose.R
+import com.example.c001apk.compose.logic.settings.AppLanguage
 import com.example.c001apk.compose.util.readAtMost
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
@@ -18,8 +19,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import okhttp3.*
 
 @Singleton
-class AppUpdates @Inject constructor(@param:ApplicationContext private val context: Context) {
-    data class Preferences(val automatic: Boolean)
+class AppUpdates @Inject constructor(@ApplicationContext context: Context) {
+    data class Preferences(val automatic: Boolean, val includeBeta: Boolean = false)
 
     data class State(
         val checking: Boolean = false,
@@ -32,7 +33,10 @@ class AppUpdates @Inject constructor(@param:ApplicationContext private val conte
     private val repository = BuildConfig.UPDATE_REPOSITORY
     private val _preferences =
         MutableStateFlow(
-            Preferences(storage.getBoolean("automatic", true)),
+            Preferences(
+                automatic = storage.getBoolean("automatic", true),
+                includeBeta = storage.getBoolean("includeBeta", false),
+            ),
         )
     val preferences = _preferences.asStateFlow()
     private val _state = MutableStateFlow(State())
@@ -58,6 +62,18 @@ class AppUpdates @Inject constructor(@param:ApplicationContext private val conte
         }
     }
 
+    fun setIncludeBeta(value: Boolean) {
+        if (preferences.value.includeBeta == value) return
+        storage.edit().putBoolean("includeBeta", value).apply()
+        _preferences.value = _preferences.value.copy(includeBeta = value)
+        if (job?.isActive == true) {
+            job?.cancel()
+            check(manual = manualRequested)
+        } else if (!value && state.value.release?.version?.betaNumber != null) {
+            dismiss()
+        }
+    }
+
     fun coldStart() {
         if (coldChecked) return
         coldChecked = true
@@ -73,11 +89,7 @@ class AppUpdates @Inject constructor(@param:ApplicationContext private val conte
         _state.value = State(checking = true, manual = manual)
         job = scope.launch {
             try {
-                val json = fetch(repository)
-                val release =
-                    withContext(Dispatchers.Default) {
-                        ReleaseInfo.parse(json, repository, Build.SUPPORTED_ABIS.toList())
-                    }
+                val release = latestRelease(preferences.value.includeBeta)
                 val current =
                     AppVersion.parse(BuildConfig.APP_VERSION) ?: error("Invalid local version")
                 val skipped = storage.getString("skipped", "") == "$repository:${release.version}"
@@ -86,7 +98,7 @@ class AppUpdates @Inject constructor(@param:ApplicationContext private val conte
                         State(release = release, manual = manualRequested)
                     else
                         State(
-                            message = if (manualRequested) context.getString(R.string.update_latest) else null,
+                            message = if (manualRequested) AppLanguage.getString(R.string.update_latest) else null,
                             manual = manualRequested,
                         )
             } catch (e: CancellationException) {
@@ -98,8 +110,8 @@ class AppUpdates @Inject constructor(@param:ApplicationContext private val conte
                             if (manualRequested)
                                 when (e) {
                                     is ReleaseFailure -> e.message
-                                    is IOException -> context.getString(R.string.update_network_error)
-                                    else -> context.getString(R.string.update_format_error)
+                                    is IOException -> AppLanguage.getString(R.string.update_network_error)
+                                    else -> AppLanguage.getString(R.string.update_format_error)
                                 }
                             else null,
                         manual = manualRequested,
@@ -121,12 +133,32 @@ class AppUpdates @Inject constructor(@param:ApplicationContext private val conte
 
     private class ReleaseFailure(message: String) : IOException(message)
 
-    private suspend fun fetch(repository: String): String =
+    private data class ReleasePage(val json: String, val hasNextPage: Boolean)
+
+    private suspend fun latestRelease(includeBeta: Boolean): ReleaseInfo = withContext(Dispatchers.Default) {
+        val abis = Build.SUPPORTED_ABIS.toList()
+        if (!includeBeta) {
+            return@withContext ReleaseInfo.parse(fetch("/latest").json, repository, abis)
+        }
+        var latest: ReleaseInfo? = null
+        var pageNumber = 1
+        do {
+            val page = fetch("?per_page=30&page=$pageNumber")
+            val candidate = ReleaseInfo.latestOnPage(page.json, repository, abis)
+            if (candidate != null && (latest == null || candidate.version > latest.version)) {
+                latest = candidate
+            }
+            pageNumber++
+        } while (page.hasNextPage)
+        latest ?: throw ReleaseFailure(AppLanguage.getString(R.string.update_no_release))
+    }
+
+    private suspend fun fetch(path: String): ReleasePage =
         suspendCancellableCoroutine { continuation ->
             val call =
                 client.newCall(
                     Request.Builder()
-                        .url("https://api.github.com/repos/$repository/releases/latest")
+                        .url("https://api.github.com/repos/$repository/releases$path")
                         .header("Accept", "application/vnd.github+json")
                         .header("X-GitHub-Api-Version", "2026-03-10")
                         .header("User-Agent", "c001apk/${BuildConfig.APP_VERSION}")
@@ -145,17 +177,20 @@ class AppUpdates @Inject constructor(@param:ApplicationContext private val conte
                                 if (!it.isSuccessful)
                                     throw ReleaseFailure(
                                         when (it.code) {
-                                            404 -> context.getString(R.string.update_no_release)
+                                            404 -> AppLanguage.getString(R.string.update_no_release)
                                             403,
-                                            429 -> context.getString(R.string.update_rate_limited)
-                                            else -> context.getString(R.string.update_service_unavailable, it.code)
+                                            429 -> AppLanguage.getString(R.string.update_rate_limited)
+                                            else -> AppLanguage.getString(R.string.update_service_unavailable, it.code)
                                         },
                                     )
                                 val bytes =
                                     it.body?.byteStream()?.readAtMost(1024 * 1024 + 1)
                                         ?: error("Empty release")
                                 require(bytes.size <= 1024 * 1024)
-                                bytes.toString(Charsets.UTF_8)
+                                ReleasePage(
+                                    json = bytes.toString(Charsets.UTF_8),
+                                    hasNextPage = it.headers("Link").any { header -> header.contains("rel=\"next\"") },
+                                )
                             }
                         }
                         if (continuation.isActive)

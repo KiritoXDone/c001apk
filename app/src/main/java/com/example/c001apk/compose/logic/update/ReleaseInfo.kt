@@ -1,30 +1,38 @@
 package com.example.c001apk.compose.logic.update
 
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.net.URI
 
-/** Compare semantic versions, never ABI version codes, timestamps, hashes or build metadata. */
-data class AppVersion(val major: Long, val minor: Long, val patch: Long) : Comparable<AppVersion> {
+data class AppVersion(
+    val major: Long,
+    val minor: Long,
+    val patch: Long,
+    val betaNumber: Long? = null,
+) : Comparable<AppVersion> {
     override fun compareTo(other: AppVersion) =
-        compareValuesBy(this, other, { it.major }, { it.minor }, { it.patch })
+        compareValuesBy(
+            this, other,
+            AppVersion::major, AppVersion::minor, AppVersion::patch,
+            { it.betaNumber == null }, AppVersion::betaNumber,
+        )
 
-    override fun toString() = "$major.$minor.$patch"
+    override fun toString() = "$major.$minor.$patch" + (betaNumber?.let { "-beta$it" } ?: "")
 
     companion object {
+        private val pattern = Regex(
+            """v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(?:beta([1-9][0-9]*)|release|miuix))?(?:\+[A-Za-z0-9.-]+)?""",
+        )
+
         fun parse(value: String): AppVersion? {
-            val match =
-                Regex(
-                        "^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:release|miuix))?(?:\\+[A-Za-z0-9.-]+)?$",
-                    )
-                    .matchEntire(value.trim()) ?: return null
-            return runCatching {
-                AppVersion(
-                    match.groupValues[1].toLong(),
-                    match.groupValues[2].toLong(),
-                    match.groupValues[3].toLong(),
-                )
-            }
-                .getOrNull()
+            val match = pattern.matchEntire(value.trim()) ?: return null
+            val (major, minor, patch, beta) = match.destructured
+            return AppVersion(
+                major.toLongOrNull() ?: return null,
+                minor.toLongOrNull() ?: return null,
+                patch.toLongOrNull() ?: return null,
+                if (beta.isEmpty()) null else beta.toLongOrNull() ?: return null,
+            )
         }
     }
 }
@@ -54,11 +62,33 @@ data class ReleaseInfo(
         fun parse(json: String, repository: String, abis: List<String>): ReleaseInfo {
             require(json.length <= 1024 * 1024)
             val obj = JsonParser.parseString(json).asJsonObject
-            require(
-                obj.get("draft")?.asBoolean == false && obj.get("prerelease")?.asBoolean == false,
-            )
+            val version = requireNotNull(publishedVersion(obj))
+            require(version.betaNumber == null)
+            return fromRelease(obj, version, repository, abis)
+        }
+
+        fun latestOnPage(json: String, repository: String, abis: List<String>): ReleaseInfo? {
+            require(json.length <= 1024 * 1024)
+            val (version, release) = JsonParser.parseString(json).asJsonArray.asSequence()
+                .map { it.asJsonObject }
+                .mapNotNull { obj -> publishedVersion(obj)?.let { version -> version to obj } }
+                .maxByOrNull { it.first } ?: return null
+            return fromRelease(release, version, repository, abis)
+        }
+
+        private fun publishedVersion(obj: JsonObject): AppVersion? {
+            if (obj.get("draft")?.asBoolean != false) return null
+            val version = AppVersion.parse(obj.get("tag_name")?.asString.orEmpty()) ?: return null
+            return version.takeIf { obj.get("prerelease")?.asBoolean == (it.betaNumber != null) }
+        }
+
+        private fun fromRelease(
+            obj: JsonObject,
+            version: AppVersion,
+            repository: String,
+            abis: List<String>,
+        ): ReleaseInfo {
             val tag = obj.get("tag_name")?.asString.orEmpty()
-            val version = AppVersion.parse(tag) ?: error("Invalid release version")
             val page = obj.get("html_url")?.asString.orEmpty()
             require(validUrl(page, repository, "tag/"))
             val candidates =
