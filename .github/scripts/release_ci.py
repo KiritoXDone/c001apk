@@ -137,6 +137,33 @@ def release_notes(mode, version):
     return result + "\n"
 
 
+def beta_notes(repository, sha):
+    if os.environ["GITHUB_EVENT_NAME"] == "push":
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+        commits = event["commits"]
+        if commits:
+            lines = []
+            for commit in commits[-30:]:
+                subject = commit["message"].partition("\n")[0][:256]
+                lines.append(f"- `{commit['id'][:7]}` {subject}")
+            return "\n".join(lines) + f"\n\n[查看本次推送]({event['compare']})\n"
+    subject = run("git", "show", "-s", "--format=%s", sha).strip()
+    return f"- [`{sha[:7]}`](https://github.com/{repository}/commit/{sha}) {subject}\n"
+
+
+def beta_version(base_version, sha, tags, releases):
+    for tag, commit in tags.items():
+        if commit == sha and re.fullmatch(rf"v{BASE_VERSION}-beta[1-9][0-9]*", tag):
+            return tag.removeprefix("v")
+
+    stable = releases.get(f"v{base_version}")
+    if stable and not stable["draft"] and not stable["prerelease"]:
+        series, patch = base_version.rsplit(".", 1)
+        base_version = f"{series}.{int(patch) + 1}"
+    number = run("git", "rev-list", "--count", sha).strip()
+    return f"{base_version}-beta{number}"
+
+
 def restore_plan(repository, run_id):
     name = f"release-plan-{run_id}"
     artifacts = [
@@ -158,44 +185,40 @@ def check_tag(tags, plan):
 
 def prepare(args):
     source = read_source()
-    if os.environ["GITHUB_EVENT_NAME"] == "push":
+    if os.environ["GITHUB_EVENT_NAME"] == "push" and args.channel == "release":
         reason = source.get("skip_reason", "")
-        if not reason and args.channel == "release" and not source["version_changed"]:
+        if not reason and not source["version_changed"]:
             reason = "Application version is unchanged in this push; automatic release build skipped."
-        elif not reason and args.channel == "beta" and source["version_changed"]:
-            reason = "Application version changed in this push; automatic beta build skipped."
         if reason:
-            name, branch = ("Release", "main") if args.channel == "release" else ("Beta", "beta")
-            print_text(reason + f"\nRun Build {name} manually on {branch} to publish this commit.")
+            print_text(reason + "\nRun Build Release manually on main to publish this commit.")
             output(should_build="false")
             return
 
     repository = os.environ["GITHUB_REPOSITORY"]
     run_id = os.environ["GITHUB_RUN_ID"]
+    sha = os.environ["GITHUB_SHA"]
     matrix = read_matrix()
-    notes = release_notes(args.changelog_mode, source["version"])
+    notes = (
+        beta_notes(repository, sha) if args.channel == "beta"
+        else release_notes(args.changelog_mode, source["version"])
+    )
     identity = {
-        "repository": repository, "run_id": run_id, "sha": os.environ["GITHUB_SHA"],
+        "repository": repository, "run_id": run_id, "sha": sha,
         "channel": args.channel, "app_name": source["app_name"],
         "artifact_name": source["artifact_name"], "base_version": source["version"],
         "matrix": matrix, "publish_release": not args.build_only,
     }
-    tags, releases = ({}, {}) if args.build_only else remote_state(repository)
+    tags, releases = remote_state(repository) if args.channel == "beta" or not args.build_only else ({}, {})
     if int(os.environ["GITHUB_RUN_ATTEMPT"]) > 1:
         plan = restore_plan(repository, run_id)
         if any(plan.get(key) != value for key, value in identity.items()):
             raise ValueError("The saved release plan differs from the current build inputs.")
         if (PLAN / "notes.md").read_text(encoding="utf-8") != notes:
-            raise ValueError("The saved release notes differ from the current changelog.")
+            raise ValueError("The saved release notes differ from this run's inputs.")
     else:
         version = source["version"]
         if args.channel == "beta":
-            pattern = re.compile(rf"v{re.escape(version)}-beta([1-9][0-9]*)")
-            numbers = [
-                int(match.group(1)) for tag in tags.keys() | releases.keys()
-                if (match := pattern.fullmatch(tag))
-            ]
-            version += f"-beta{max(numbers, default=0) + 1}"
+            version = beta_version(version, sha, tags, releases)
         plan = dict(identity, version=version, tag=f"v{version}")
         PLAN.mkdir(parents=True, exist_ok=True)
         (PLAN / "release.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
@@ -211,7 +234,7 @@ def prepare(args):
     print_text(summary)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
         stream.write(summary)
-    existing = releases.get(plan["tag"])
+    existing = releases.get(plan["tag"]) if plan["publish_release"] else None
     if existing and not existing["draft"]:
         if tags.get(plan["tag"]) != plan["sha"]:
             raise ValueError("Expected the published tag to resolve to the planned commit.")
@@ -335,8 +358,8 @@ def main():
     commands = parser.add_subparsers(dest="command")
     prepare_parser = commands.add_parser("prepare", help="Check metadata and save the release plan.")
     prepare_parser.add_argument("--channel", choices=("release", "beta"), required=True)
-    prepare_parser.add_argument("--changelog-mode", choices=("current", "versioned"), required=True)
-    prepare_parser.add_argument("--build-only", action="store_true", help="Build the current version without checking tags or publishing.")
+    prepare_parser.add_argument("--changelog-mode", choices=("current", "versioned"), default="versioned")
+    prepare_parser.add_argument("--build-only", action="store_true", help="Build the selected channel without publishing.")
     prepare_parser.set_defaults(action=prepare)
     publish_parser = commands.add_parser("publish", help="Publish the complete release through a draft.")
     publish_parser.set_defaults(action=publish)

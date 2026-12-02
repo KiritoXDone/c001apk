@@ -101,7 +101,7 @@ def read_github_event():
     after = os.environ["GITHUB_SHA"]
     source = read_application_metadata(after)
     source["version_changed"] = False
-    if os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_REF"] in ("refs/heads/main", "refs/heads/beta"):
+    if os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_REF"] == "refs/heads/main":
         check_version_history(source, after)
     destination = ROOT / "build" / "ci" / "source.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
