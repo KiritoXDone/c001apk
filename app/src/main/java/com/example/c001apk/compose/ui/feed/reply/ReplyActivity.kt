@@ -619,8 +619,6 @@ class ReplyActivity :
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
                 viewModel.recentList.collect {
-                    viewModel.size = it.size
-                    viewModel.last = it.lastOrNull()?.data
                     if (binding.emojiPanel.currentItem == 0 && recentList.isNotEmpty())
                         return@collect
                     recentList.clear()

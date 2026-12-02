@@ -11,7 +11,6 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.settings.AppLanguage
 import com.example.c001apk.compose.logic.network.ApiFailures
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
-import com.example.c001apk.compose.logic.model.StringEntity
 import com.example.c001apk.compose.logic.repository.BlackListRepo
 import com.example.c001apk.compose.logic.repository.NetworkRepo
 import com.example.c001apk.compose.logic.repository.RecentEmojiRepo
@@ -226,19 +225,11 @@ constructor(
         it.entityType to (it.id ?: it.entityId)
     }
 
-    val recentEmojiData = recentEmojiRepo.loadAllListFlow()
+    val recentEmojiData = recentEmojiRepo.recentEmojis
 
-    fun updateRecentEmoji(data: String, size: Int, last: String?) {
+    fun updateRecentEmoji(emoji: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            if (recentEmojiRepo.checkEmoji(data)) {
-                recentEmojiRepo.updateEmoji(data)
-            } else {
-                if (size == 27)
-                    last?.let {
-                        recentEmojiRepo.updateEmoji(it, data)
-                    }
-                else recentEmojiRepo.insertEmoji(StringEntity(data))
-            }
+            recentEmojiRepo.rememberEmoji(emoji)
         }
     }
 }

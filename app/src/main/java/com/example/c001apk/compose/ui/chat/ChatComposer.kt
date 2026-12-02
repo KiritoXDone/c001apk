@@ -75,9 +75,7 @@ fun ChatBottom(
     ChatComposerContent(
         modifier = modifier,
         recentList = recentList,
-        onUpdateRecentEmoji = { name ->
-            viewModel.updateRecentEmoji(name, recentList.size, recentList.lastOrNull()?.data)
-        },
+        onUpdateRecentEmoji = viewModel::updateRecentEmoji,
         onPickImage = onPickImage,
         onPickOtherImage = onPickOtherImage,
         onSendMessage = onSendMessage,
@@ -181,7 +179,7 @@ internal fun ChatComposerContent(
                 modifier = Modifier.fillMaxWidth().padding(10.dp),
             ) { index ->
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    val pages = if (index == 0) listOf(recentList.take(27).mapNotNull { recent ->
+                    val pages = if (index == 0) listOf(recentList.mapNotNull { recent ->
                         EmojiUtils.emojiMap[recent.data]?.let { recent.data to it }
                     }) else pickerCategories[index - 1].pages
                     val pagerState1 = rememberPagerState { pages.size }

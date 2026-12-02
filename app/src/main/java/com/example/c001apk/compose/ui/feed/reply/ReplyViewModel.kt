@@ -9,7 +9,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.OSSUploadPrepareModel
 import com.example.c001apk.compose.logic.model.OSSUploadPrepareResponse
-import com.example.c001apk.compose.logic.model.StringEntity
 import com.example.c001apk.compose.logic.model.VOTE_COMMENT_TYPE
 import com.example.c001apk.compose.logic.network.ApiFailures
 import com.example.c001apk.compose.logic.repository.NetworkRepo
@@ -28,7 +27,7 @@ class ReplyViewModel @Inject constructor(
     private val networkRepo: NetworkRepo
 ) : ViewModel() {
 
-    val recentList = recentEmojiRepo.loadAllListFlow()
+    val recentList = recentEmojiRepo.recentEmojis
 
     var isInit = true
     var type: String? = null
@@ -169,20 +168,9 @@ class ReplyViewModel @Inject constructor(
         }
     }
 
-    var size = 0
-    var last: String? = null
-    fun updateRecentEmoji(data: String) {
+    fun updateRecentEmoji(emoji: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            if (recentEmojiRepo.checkEmoji(data)) {
-                recentEmojiRepo.updateEmoji(data)
-            } else {
-                if (size == 27)
-                    last?.let {
-                        recentEmojiRepo.updateEmoji(it, data)
-                    }
-                else
-                    recentEmojiRepo.insertEmoji(StringEntity(data))
-            }
+            recentEmojiRepo.rememberEmoji(emoji)
         }
     }
 
