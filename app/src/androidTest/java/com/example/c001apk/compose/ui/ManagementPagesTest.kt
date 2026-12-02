@@ -5,6 +5,9 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
@@ -44,14 +47,13 @@ class ManagementPagesTest {
 
     @Test fun addAndRemoveUserDoesNotOpenTheProfile() {
         val entries = mutableStateOf(emptyList<StringEntity>())
-        val query = mutableStateOf("")
+        val query = TextFieldState()
         val opened = mutableListOf<String>()
         compose.setContent {
             C001apkComposeTheme(materialYou = false) {
                 MiuixScaffold(topBar = { MiuixTopBar("用户黑名单") }) { padding ->
-                    BlackListContent(BlackListType.USER, entries.value, query.value, padding,
-                        onQueryChange = { query.value = it },
-                        onAdd = { entries.value += StringEntity(query.value); query.value = "" },
+                    BlackListContent(BlackListType.USER, entries.value, query, padding,
+                        onAdd = { entries.value += StringEntity(query.text.toString()); query.clearText() },
                         onOpen = opened::add,
                         onRemove = { uid -> entries.value = entries.value.filterNot { it.data == uid } })
                 }
@@ -76,8 +78,8 @@ class ManagementPagesTest {
         compose.setContent {
             C001apkComposeTheme(materialYou = false, darkTheme = true, fontScale = 1.3f) {
                 MiuixScaffold(topBar = { MiuixTopBar("话题黑名单") }) { padding ->
-                    BlackListContent(BlackListType.TOPIC, entries.value, "", padding,
-                        onQueryChange = {}, onAdd = {}, onOpen = opened::add,
+                    BlackListContent(BlackListType.TOPIC, entries.value, rememberTextFieldState(), padding,
+                        onAdd = {}, onOpen = opened::add,
                         onRemove = { name -> entries.value = entries.value.filterNot { it.data == name } })
                 }
             }
