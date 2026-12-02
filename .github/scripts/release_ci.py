@@ -147,31 +147,22 @@ def beta_notes(repository, sha):
     return f"- [`{sha[:7]}`](https://github.com/{repository}/commit/{sha}) {subject}\n"
 
 
-def beta_tag(base_version, sha, tags, releases, version_code):
-    for tag, commit in tags.items():
-        if commit == sha and re.fullmatch(rf"v{BASE_VERSION}-beta{version_code}(?:\+g{sha})?", tag):
-            return tag
-
+def beta_tag(base_version, sha, tags, releases):
     stable = releases.get(f"v{base_version}")
     if stable and not stable["draft"] and not stable["prerelease"]:
         series, patch = base_version.rsplit(".", 1)
         base_version = f"{series}.{int(patch) + 1}"
-    tag = f"v{base_version}-beta{version_code}"
-    # 不同分支可能有相同提交数，通过标签的构建元数据区分提交。
-    return f"{tag}+g{sha}" if tag in tags else tag
 
-
-def restore_plan(repository, run_id, channel):
-    name = f"release-plan-{channel}-{run_id}"
-    artifacts = [
-        item for page in pages(f"repos/{repository}/actions/runs/{run_id}/artifacts?per_page=100")
-        for item in page["artifacts"]
-        if item["name"] == name and not item["expired"]
-    ]
-    if len(artifacts) != 1:
-        raise ValueError("The saved release plan is unavailable. Start a new workflow run.")
-    run("gh", "run", "download", run_id, "--repo", repository, "--name", name, "--dir", str(PLAN))
-    return json.loads((PLAN / "release.json").read_text(encoding="utf-8"))
+    last_number = 0
+    for tag in tags.keys() | releases.keys():
+        match = re.fullmatch(rf"v({BASE_VERSION})-beta([1-9][0-9]*)", tag)
+        if not match:
+            continue
+        if tags.get(tag) == sha:
+            return tag
+        if match[1] == base_version:
+            last_number = max(last_number, int(match[2]))
+    return f"v{base_version}-beta{last_number + 1}"
 
 
 def check_tag(tags, plan):
@@ -202,28 +193,20 @@ def prepare(args):
         beta_notes(repository, sha) if args.channel == "beta"
         else release_notes(args.changelog_mode, source["version"])
     )
-    identity = {
+    tags, releases = remote_state(repository) if args.channel == "beta" or not args.build_only else ({}, {})
+    tag = f"v{source['version']}"
+    if args.channel == "beta":
+        tag = beta_tag(source["version"], sha, tags, releases)
+    plan = {
         "repository": repository, "run_id": run_id, "sha": sha,
         "channel": args.channel, "app_name": source["app_name"],
         "artifact_name": source["artifact_name"], "base_version": source["version"],
-        "matrix": matrix, "version_code": version_code, "publish_release": not args.build_only,
+        "version": tag.removeprefix("v"), "version_code": version_code, "tag": tag,
+        "matrix": matrix, "publish_release": not args.build_only,
     }
-    tags, releases = remote_state(repository) if args.channel == "beta" or not args.build_only else ({}, {})
-    if args.channel == "beta" and int(os.environ["GITHUB_RUN_ATTEMPT"]) > 1:
-        plan = restore_plan(repository, run_id, args.channel)
-        if any(plan.get(key) != value for key, value in identity.items()):
-            raise ValueError("The saved release plan differs from the current build inputs.")
-        if (PLAN / "notes.md").read_text(encoding="utf-8") != notes:
-            raise ValueError("The saved release notes differ from this run's inputs.")
-    else:
-        tag = f"v{source['version']}"
-        if args.channel == "beta":
-            tag = beta_tag(source["version"], sha, tags, releases, version_code)
-        version = tag.removeprefix("v").partition("+")[0]
-        plan = dict(identity, version=version, tag=tag)
-        PLAN.mkdir(parents=True, exist_ok=True)
-        (PLAN / "release.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
-        (PLAN / "notes.md").write_text(notes, encoding="utf-8")
+    PLAN.mkdir(parents=True, exist_ok=True)
+    (PLAN / "release.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
+    (PLAN / "notes.md").write_text(notes, encoding="utf-8")
 
     if plan["publish_release"]:
         check_tag(tags, plan)
