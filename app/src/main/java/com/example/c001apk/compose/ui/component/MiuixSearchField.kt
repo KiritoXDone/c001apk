@@ -7,9 +7,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -20,32 +24,37 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import com.example.c001apk.compose.R
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withStateAtLeast
-import top.yukonga.miuix.kmp.basic.Icon
+import com.example.c001apk.compose.R
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SearchClearButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -132,42 +141,56 @@ fun MiuixSearchTextField(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    val backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh
+    val colors = MiuixTheme.colorScheme
+    val contentColor = LocalContentColor.current
     // 外部文本变化时把光标移到末尾，避免重建编辑器后从开头插入。
     var inputValue by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     if (inputValue.text != value) {
         inputValue = TextFieldValue(value, TextRange(value.length))
     }
-    TextField(
+    BasicTextField(
         value = inputValue,
         onValueChange = {
             inputValue = it
             onValueChange(it.text)
         },
         modifier = modifier.heightIn(min = 45.dp),
-        insideMargin = DpSize(0.dp, 10.dp),
-        colors = TextFieldDefaults.textFieldColors(
-            backgroundColor = backgroundColor,
-            labelColor = MiuixTheme.colorScheme.onSurfaceContainerHigh,
-            borderColor = backgroundColor,
-        ),
-        cornerRadius = 24.dp,
-        label = label,
-        useLabelAsPlaceholder = true,
         enabled = enabled,
         interactionSource = interactionSource,
-        textStyle = textStyle,
+        textStyle = textStyle.copy(color = textStyle.color.takeOrElse { contentColor }),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-        leadingIcon = { SearchFieldIcon() },
-        trailingIcon = {
-            SearchFieldClearButton(value, enabled) {
-                inputValue = TextFieldValue()
-                onValueChange("")
+        singleLine = true,
+        cursorBrush = SolidColor(colors.primary),
+        decorationBox = { input ->
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .squircleBackground(colors.surfaceContainerHigh, 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SearchFieldIcon()
+                Box(
+                    modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (inputValue.text.isEmpty() && label.isNotEmpty()) {
+                        Text(
+                            text = label,
+                            color = colors.onSurfaceContainerHigh,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    input()
+                }
+                SearchFieldClearButton(value, enabled) {
+                    inputValue = TextFieldValue()
+                    onValueChange("")
+                }
             }
         },
-        singleLine = true,
-        cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
     )
 }
 
