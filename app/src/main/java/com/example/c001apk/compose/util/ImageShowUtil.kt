@@ -371,19 +371,6 @@ object ImageShowUtil {
         }
     }
 
-    fun getImageLp(url: String): Pair<Int, Int> {
-        var imgWidth = 1
-        var imgHeight = 1
-        val at = url.lastIndexOf("@")
-        val x = url.lastIndexOf("x")
-        val dot = url.lastIndexOf(".")
-        if (at != -1 && x != -1 && dot != -1) {
-            imgWidth = url.substring(at + 1, x).toInt()
-            imgHeight = url.substring(x + 1, dot).toInt()
-        }
-        return Pair(imgWidth, imgHeight)
-    }
-
     private fun shouldAutoLoadTarget(): Boolean =
         when (CookieUtil.imageQuality) {
             0 -> NetWorkUtil.isWifiConnected()

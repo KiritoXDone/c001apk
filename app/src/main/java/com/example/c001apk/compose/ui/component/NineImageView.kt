@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.c001apk.compose.constant.Constants.SUFFIX_THUMBNAIL
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
-import com.example.c001apk.compose.util.ImageShowUtil.getImageLp
+import com.example.c001apk.compose.util.imageDimensionsOrNull
 import com.example.c001apk.compose.util.isGifUrl
 import com.example.c001apk.compose.view.NineGridImageView
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -27,34 +27,24 @@ fun NineImageView(
 
     AndroidView(
         modifier = modifier,
-        factory = {
-            NineGridImageView(it).apply {
-                this.colorPrimaryContainer = primaryContainer
-                this.colorOnPrimaryContainer = onPrimaryContainer
-                this.isSingle = isSingle
-                this.userAgent = prefs.userAgent
-            }
-        },
+        factory = { NineGridImageView(it) },
         update = { imageView ->
             imageView.isSingle = isSingle
             imageView.userAgent = prefs.userAgent
             imageView.colorPrimaryContainer = primaryContainer
             imageView.colorOnPrimaryContainer = onPrimaryContainer
-            if (!picArr.isNullOrEmpty()) {
-                if (picArr.size == 1 || feedType in listOf("feedArticle", "trade")) {
-                    val imageLp = getImageLp(pic ?: picArr[0])
-                    imageView.imgWidth = imageLp.first
-                    imageView.imgHeight = imageLp.second
-                }
-                imageView.apply {
-                    val urlList: MutableList<String> = ArrayList()
-                    if (feedType in listOf("feedArticle", "trade") && imgWidth > imgHeight)
-                        if (!pic.isNullOrEmpty()) urlList.add(pic.toPreviewUrl())
-                        else urlList.add(picArr[0].toPreviewUrl())
-                    else urlList.addAll(picArr.map { it.toPreviewUrl() })
-                    setUrlList(urlList)
-                }
+            val photos = picArr.orEmpty()
+            val cover = if (photos.isNotEmpty() && (feedType == "feedArticle" || feedType == "trade")) {
+                pic?.takeIf { it.isNotEmpty() } ?: photos.first()
+            } else null
+            val coverSize = cover?.let { imageDimensionsOrNull(it.removeSuffix(SUFFIX_THUMBNAIL)) }
+            val urls = if (cover != null && coverSize != null && coverSize.first > coverSize.second) {
+                listOf(cover)
+            } else photos
+            val singleImageSize = urls.singleOrNull()?.let { url ->
+                if (url == cover) coverSize else imageDimensionsOrNull(url.removeSuffix(SUFFIX_THUMBNAIL))
             }
+            imageView.setUrlList(urls.map { it.toPreviewUrl() }, singleImageSize)
         },
     )
 }

@@ -40,7 +40,6 @@ import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.constant.Constants.SUFFIX_THUMBNAIL
 import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.ImageShowUtil
-import com.example.c001apk.compose.util.ImageShowUtil.getImageLp
 import com.example.c001apk.compose.util.bindRecoverableImage
 import com.example.c001apk.compose.util.dp
 import com.example.c001apk.compose.util.http2https
@@ -61,11 +60,10 @@ constructor(
 
     var isSingle = false
 
-    private var urlList: List<String>? = null
+    private var urlList: List<String> = emptyList()
     private var lastLoadStyle: List<Any>? = null
 
-    var imgHeight = 1
-    var imgWidth = 1
+    private var singleImageSize = 1 to 1
 
     private var singleWidth = 0
     private var singleHeight = 0
@@ -85,28 +83,30 @@ constructor(
         val sizeWidth = MeasureSpec.getSize(widthMeasureSpec)
         totalWidth = sizeWidth - paddingLeft - paddingRight
         var defaultWidth = (totalWidth - gap * (3 - 1)) / 3
-        if (!urlList.isNullOrEmpty()) {
-            val childrenCount = urlList?.size ?: 0
+        if (urlList.isNotEmpty()) {
+            val childrenCount = urlList.size
             if (childrenCount == 1) {
+                val imgWidth = singleImageSize.first.toLong()
+                val imgHeight = singleImageSize.second.toLong()
                 if (isSingle) {
                     singleWidth = totalWidth
                     singleHeight =
                         if (imgHeight >= imgWidth * 22f / 9f) totalWidth * 22 / 9
-                        else totalWidth * imgHeight / imgWidth
+                        else (totalWidth * imgHeight / imgWidth).toInt()
                 } else if (imgHeight < imgWidth) {
                     singleHeight = defaultWidth * 2
-                    singleWidth = singleHeight * imgWidth / imgHeight
-                    if (singleWidth > totalWidth) {
-                        singleWidth = totalWidth
-                        singleHeight = singleWidth * imgHeight / imgWidth
+                    val scaledWidth = singleHeight * imgWidth / imgHeight
+                    singleWidth = scaledWidth.coerceAtMost(totalWidth.toLong()).toInt()
+                    if (scaledWidth > totalWidth) {
+                        singleHeight = (singleWidth * imgHeight / imgWidth).toInt()
                     }
                 } else if (imgHeight > imgWidth) {
                     if (imgHeight < imgWidth * 1.5) {
                         singleWidth = defaultWidth * 2
-                        singleHeight = singleWidth * imgHeight / imgWidth
+                        singleHeight = (singleWidth * imgHeight / imgWidth).toInt()
                     } else if (imgHeight <= imgWidth * 22f / 9f) {
                         singleWidth = defaultWidth
-                        singleHeight = singleWidth * imgHeight / imgWidth
+                        singleHeight = (singleWidth * imgHeight / imgWidth).toInt()
                     } else {
                         singleWidth = defaultWidth
                         singleHeight = singleWidth * 22 / 9
@@ -129,6 +129,8 @@ constructor(
             )
             val measureHeight: Int = singleHeight * rows + gap * (rows - 1)
             setMeasuredDimension(sizeWidth, measureHeight)
+        } else {
+            setMeasuredDimension(sizeWidth, 0)
         }
     }
 
@@ -151,10 +153,10 @@ constructor(
     }
 
     private fun layoutChildrenView() {
-        if (urlList.isNullOrEmpty()) {
+        if (urlList.isEmpty()) {
             return
         }
-        val childrenCount = urlList?.size ?: 0
+        val childrenCount = urlList.size
         for (i in 0 until childrenCount) {
             val position = findPosition(i)
             val left = (singleWidth + gap) * position[1] + paddingLeft
@@ -188,99 +190,84 @@ constructor(
         }
     }
 
-    fun getImageViews(): List<ImageView> {
-        val imageViews = mutableListOf<ImageView>()
-        for (i in 0 until childCount) {
-            val imageView = getChildAt(i)
-            if (imageView is ImageView) {
-                imageViews.add(imageView)
-            }
-        }
-        return imageViews
-    }
-
     fun getImageViewAt(position: Int) = getChildAt(position) as? ImageView
 
-    fun setUrlList(urlList: List<String>?) {
-        if (urlList != null) {
-            val normalized = urlList.map { url ->
-                val originalUrl = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING).http2https
-                if (originalUrl.isGifUrl) originalUrl else url.http2https
-            }
-            val style = listOf(userAgent, CookieUtil.isDarkMode, CookieUtil.imageFilter, isSingle)
-            if (normalized == this.urlList && style == lastLoadStyle) return
-            this.urlList = normalized
-            lastLoadStyle = style
-            generateChildrenLayout(normalized.size)
-            removeAllViews()
-
-            this.urlList?.forEachIndexed { index, url ->
-                val replace = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING)
-                val isGif = replace.isGifUrl
-                val imageView = BadgedImageView(context)
-                imageView.apply {
-                    colorPrimaryContainer = this@NineGridImageView.colorPrimaryContainer
-                    colorOnPrimaryContainer = this@NineGridImageView.colorOnPrimaryContainer
-                    setCornerRadius(12.dp)
-                    setBorderWidth(1.dp)
-                    setPadding(1.dp)
-                    setBorderColor(context.getColor(R.color.image_stroke))
-                    background =
-                        AppCompatResources.getDrawable(context, R.drawable.round_corners_12)
-                    foreground =
-                        AppCompatResources.getDrawable(context, R.drawable.selector_bg_12_trans)
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    val imageLp = getImageLp(replace)
-                    imgWidth = imageLp.first
-                    imgHeight = imageLp.second
-                    val mediaHint = replace.coolApkRichMediaHint()
-                    when (mediaHint) {
-                        RichMediaHint.LIVE_PHOTO -> {
-                            AppCompatResources.getDrawable(
-                                    context,
-                                    R.drawable.ic_live_photo_badge,
-                                )
-                                ?.let { setBadge(it, 24.dp, 24.dp) }
-                        }
-                        RichMediaHint.ULTRA_HDR -> setBadge("HDR")
-                        RichMediaHint.NONE -> if (isGif) setBadge("GIF")
-                    }
-                }
-                addView(imageView, generateDefaultLayoutParams())
-
-                imageView.bindRecoverableImage(
-                    url = url,
-                    key = url to style,
-                    onOpen = {
-                        ImageShowUtil.startBigImgView(
-                            this,
-                            imageView,
-                            normalized,
-                            index,
-                            userAgent = userAgent,
-                        )
-                    },
-                ) {
-                    memoryCachePolicy(CachePolicy.ENABLED)
-                    diskCachePolicy(CachePolicy.ENABLED)
-                    memoryCacheKey(url)
-                    diskCacheKey(url)
-                    crossfade(200)
-                    if (isGif) {
-                        decoderFactory(
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                                ImageDecoderDecoder.Factory()
-                            } else {
-                                GifDecoder.Factory()
-                            },
-                        )
-                    }
-                    if (!isGif && CookieUtil.isDarkMode && CookieUtil.imageFilter)
-                        transformations(ColorFilterTransformation(Color.parseColor("#2D000000")))
-                    addHeader("User-Agent", userAgent)
-                }
-            }
-            requestLayout()
+    fun setUrlList(urlList: List<String>, singleImageSize: Pair<Int, Int>?) {
+        val normalized = urlList.map { url ->
+            val originalUrl = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING).http2https
+            if (originalUrl.isGifUrl) originalUrl else url.http2https
         }
+        val style = listOf(userAgent, CookieUtil.isDarkMode, CookieUtil.imageFilter, isSingle)
+        if (normalized == this.urlList && style == lastLoadStyle) return
+        this.singleImageSize = singleImageSize ?: (1 to 1)
+        this.urlList = normalized
+        lastLoadStyle = style
+        generateChildrenLayout(normalized.size)
+        removeAllViews()
+
+        normalized.forEachIndexed { index, url ->
+            val replace = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING)
+            val isGif = replace.isGifUrl
+            val imageView = BadgedImageView(context)
+            imageView.apply {
+                colorPrimaryContainer = this@NineGridImageView.colorPrimaryContainer
+                colorOnPrimaryContainer = this@NineGridImageView.colorOnPrimaryContainer
+                setCornerRadius(12.dp)
+                setBorderWidth(1.dp)
+                setPadding(1.dp)
+                setBorderColor(context.getColor(R.color.image_stroke))
+                background =
+                    AppCompatResources.getDrawable(context, R.drawable.round_corners_12)
+                foreground =
+                    AppCompatResources.getDrawable(context, R.drawable.selector_bg_12_trans)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                val mediaHint = replace.coolApkRichMediaHint()
+                when (mediaHint) {
+                    RichMediaHint.LIVE_PHOTO -> {
+                        AppCompatResources.getDrawable(
+                                context,
+                                R.drawable.ic_live_photo_badge,
+                            )
+                            ?.let { setBadge(it, 24.dp, 24.dp) }
+                    }
+                    RichMediaHint.ULTRA_HDR -> setBadge("HDR")
+                    RichMediaHint.NONE -> if (isGif) setBadge("GIF")
+                }
+            }
+            addView(imageView, generateDefaultLayoutParams())
+
+            imageView.bindRecoverableImage(
+                url = url,
+                key = url to style,
+                onOpen = {
+                    ImageShowUtil.startBigImgView(
+                        this,
+                        imageView,
+                        normalized,
+                        index,
+                        userAgent = userAgent,
+                    )
+                },
+            ) {
+                memoryCachePolicy(CachePolicy.ENABLED)
+                diskCachePolicy(CachePolicy.ENABLED)
+                memoryCacheKey(url)
+                diskCacheKey(url)
+                crossfade(200)
+                if (isGif) {
+                    decoderFactory(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            ImageDecoderDecoder.Factory()
+                        } else {
+                            GifDecoder.Factory()
+                        },
+                    )
+                }
+                if (!isGif && CookieUtil.isDarkMode && CookieUtil.imageFilter)
+                    transformations(ColorFilterTransformation(Color.parseColor("#2D000000")))
+                addHeader("User-Agent", userAgent)
+            }
+        }
+        requestLayout()
     }
 }
