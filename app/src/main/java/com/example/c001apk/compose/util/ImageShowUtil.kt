@@ -16,7 +16,6 @@ import com.example.c001apk.compose.ui.component.MiuixViewDialogBuilder
 import com.example.c001apk.compose.view.NineGridImageView
 import com.example.c001apk.imageviewer.ImageViewer
 import com.example.c001apk.imageviewer.NativeImageLoadFactory
-import com.example.c001apk.media.LivePhotoVideoUrlResolver
 import com.example.c001apk.media.MediaImageFactory
 import com.example.c001apk.media.MediaPlaybackSession
 import com.example.c001apk.media.RichMediaHint
@@ -30,20 +29,11 @@ import kotlinx.coroutines.withContext
 
 object ImageShowUtil {
 
-    @Volatile
-    private var livePhotoVideoUrlResolver: LivePhotoVideoUrlResolver? =
-        CoolApkLivePhotoVideoUrlResolver
-
-    fun setLivePhotoVideoUrlResolver(resolver: LivePhotoVideoUrlResolver?) {
-        livePhotoVideoUrlResolver = resolver
-    }
-
     fun startBigImgView(
         nineGridView: NineGridImageView,
         imageView: ImageView,
         urlList: List<String>,
         position: Int,
-        cookie: String? = null,
         userAgent: String? = null,
     ) {
         val originList = urlList.map { it.viewerOriginalUrl() }
@@ -69,7 +59,6 @@ object ImageShowUtil {
     fun startBigImgViewSimple(
         context: Context,
         urlList: List<String>,
-        cookie: String? = null,
         userAgent: String? = null,
         startingPage: Int = 0,
     ) {
@@ -99,7 +88,6 @@ object ImageShowUtil {
     fun startBigImgViewSimple(
         imageView: ImageView,
         url: String,
-        cookie: String? = null,
         userAgent: String? = null,
     ) {
         val originalUrl = url.viewerOriginalUrl()
@@ -162,7 +150,7 @@ object ImageShowUtil {
                             MediaImageFactory(
                                 delegate = defaultFactory,
                                 imageUrl = mediaUrls[position],
-                                videoUrlResolver = livePhotoVideoUrlResolver,
+                                videoUrlResolver = CoolApkLivePhotoVideoUrlResolver,
                                 mediaHint = hint,
                                 playbackSession = playback,
                                 pagePosition = position,

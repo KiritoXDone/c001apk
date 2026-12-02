@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.component.cards
 
+import android.widget.ImageView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,13 +28,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.example.c001apk.compose.constant.Constants.PREFIX_HTTP
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.ChatMessageText
 import com.example.c001apk.compose.ui.component.CoilLoader
-import com.example.c001apk.compose.ui.component.ImageView
 import com.example.c001apk.compose.ui.theme.cardBg
 import com.example.c001apk.compose.util.ImageShowUtil
+import com.example.c001apk.compose.util.bindRecoverableImage
+import com.example.c001apk.compose.util.imageDimensionsOrNull
 import com.example.c001apk.compose.util.longClick
 import top.yukonga.miuix.kmp.basic.Icon
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
@@ -96,17 +100,13 @@ internal fun ChatMessageBubble(
                 }
                 if (picture.isNotEmpty()) {
                     val aspect = remember(picture) {
-                        val dimensions = runCatching {
-                            ImageShowUtil.getImageLp(picture.substringBefore('?'))
-                        }.getOrNull()
-                        if (dimensions != null && dimensions.first > 0 && dimensions.second > 0) {
-                            (dimensions.second.toFloat() / dimensions.first).coerceIn(0.65f, 1.8f)
-                        } else 1f
+                        imageDimensionsOrNull(picture)?.let { (width, height) ->
+                            (height.toFloat() / width).coerceIn(0.65f, 1.8f)
+                        } ?: 1f
                     }
                     val imageWidth = maxBubbleWidth.coerceAtMost(200.dp)
-                    ImageView(
+                    ChatMessageImage(
                         url = picture,
-                        isChat = true,
                         modifier = Modifier.width(imageWidth).height(imageWidth * aspect)
                             .squircleClip(18.dp).background(cardBg()),
                         onClearFocus = onClearFocus,
@@ -116,6 +116,27 @@ internal fun ChatMessageBubble(
             if (outgoing) ChatAvatar(data.fromUserAvatar) { onViewUser(data.fromuid.orEmpty()) }
         }
     }
+}
+
+@Composable
+private fun ChatMessageImage(url: String, modifier: Modifier, onClearFocus: () -> Unit) {
+    val preferences = LocalUserPreferences.current
+    AndroidView(
+        modifier = modifier,
+        factory = { context -> ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
+        update = { view ->
+            view.bindRecoverableImage(
+                url = url,
+                key = listOf(url, preferences.userAgent, preferences.accountRevision),
+                onOpen = {
+                    onClearFocus()
+                    if (url.startsWith(PREFIX_HTTP)) {
+                        ImageShowUtil.startBigImgViewSimple(view, url, userAgent = preferences.userAgent)
+                    }
+                },
+            )
+        },
+    )
 }
 
 @Composable
