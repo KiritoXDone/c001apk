@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.R
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -102,10 +103,10 @@ internal fun ChatComposerContent(
     resetFocus: () -> Unit,
     onClearFocus: () -> Unit,
 ) {
-    var shouldShowSendBtn by remember { mutableStateOf(false) }
     var showEmojiPanel by remember { mutableStateOf(false) }
     var clickedEmoji by remember { mutableStateOf<String?>(null) }
     var textInput by remember { mutableStateOf(EMPTY_STRING) }
+    val isInputBlank by remember { derivedStateOf { textInput.isBlank() } }
     var pagerState: PagerState
     val context = LocalContext.current
 
@@ -131,10 +132,7 @@ internal fun ChatComposerContent(
                         .squircleSurface(MiuixTheme.colorScheme.surface, 20.dp)
                         .heightIn(min = 44.dp)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
-                showSendBtn = { shouldShowSendBtn = it },
-                updateInputText = {
-                    textInput = it
-                },
+                onTextChange = { textInput = it },
                 clearText = clearText,
                 resetClear = resetClear,
                 clearFocus = clearFocus,
@@ -147,7 +145,7 @@ internal fun ChatComposerContent(
                     showEmojiPanel = false
                 },
             )
-            if (!shouldShowSendBtn) {
+            if (isInputBlank) {
                 Row {
                     ChatComposerIcon(MiuixIconVectors.image, stringResource(R.string.image_pick), onClick = onPickImage)
                     IconButton(

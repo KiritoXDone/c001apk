@@ -80,25 +80,6 @@ class EmojiTextWatcher(
     }
 }
 
-class OnTextInputListener(
-    private val text: String,
-    private val onTextChange: () -> Unit,
-) : TextWatcher {
-    override fun afterTextChanged(editable: Editable) {}
-
-    override fun beforeTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {}
-
-    override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-        if (
-            before == 0 &&
-                count == text.length &&
-                s.subSequence(start, start + count).toString() == text
-        ) {
-            onTextChange()
-        }
-    }
-}
-
 object FastDeleteAtUserKeyListener : View.OnKeyListener {
     override fun onKey(view: View, keyCode: Int, keyEvent: KeyEvent): Boolean {
         val editText = view as EditText

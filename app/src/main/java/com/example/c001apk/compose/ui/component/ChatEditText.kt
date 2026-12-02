@@ -19,7 +19,6 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.theme.DefaultFontScale
 import com.example.c001apk.compose.util.EmojiTextWatcher
 import com.example.c001apk.compose.util.FastDeleteAtUserKeyListener
-import com.example.c001apk.compose.util.OnTextInputListener
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Created by bggRGjQaUbCoE on 2024/6/20 */
@@ -27,8 +26,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun ChatEditText(
     modifier: Modifier = Modifier,
-    showSendBtn: (Boolean) -> Unit,
-    updateInputText: (String) -> Unit,
+    onTextChange: (String) -> Unit,
     clearText: Boolean,
     resetClear: () -> Unit,
     clearFocus: Boolean,
@@ -71,23 +69,7 @@ fun ChatEditText(
                         context = context,
                         size = textSize,
                         primary = primary,
-                        onAfterTextChanged = {
-                            if (text.toString().trim().isBlank()) {
-                                showSendBtn(false)
-                            } else {
-                                showSendBtn(true)
-                            }
-                            updateInputText(text.toString())
-                        },
-                    ),
-                )
-                addTextChangedListener(
-                    OnTextInputListener(
-                        text = "@",
-                        onTextChange = {
-                            // isFromAt = true
-                            // launchAtTopic()
-                        },
+                        onAfterTextChanged = { onTextChange(text.toString()) },
                     ),
                 )
                 setOnKeyListener(FastDeleteAtUserKeyListener)
