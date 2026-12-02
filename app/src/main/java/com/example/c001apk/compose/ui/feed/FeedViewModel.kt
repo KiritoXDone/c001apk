@@ -33,7 +33,6 @@ import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.base.BaseViewModel
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.feed.reply.VoteCommentTarget
-import com.example.c001apk.compose.ui.history.HistoryType
 import com.example.c001apk.compose.util.CookieUtil
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -320,26 +319,15 @@ constructor(
         fetchFeedData()
     }
 
-    private suspend fun recordHistory(
-        username: String,
-        avatar: String,
-        device: String,
-        message: String,
-        pubDate: String,
-        type: HistoryType = HistoryType.HISTORY,
-    ) {
-        when (type) {
-            HistoryType.FAV ->
-                historyFavoriteRepo.insertFavorite(
-                    FeedEntity(id, feedUid, username, avatar, device, message, pubDate),
-                )
-
-            HistoryType.HISTORY ->
-                historyFavoriteRepo.insertHistory(
-                    FeedEntity(id, feedUid, username, avatar, device, message, pubDate),
-                )
-        }
-    }
+    private fun HomeFeedResponse.Data.toFeedEntity(feedId: String) = FeedEntity(
+        id = feedId,
+        uid = uid.orEmpty(),
+        uname = username.orEmpty(),
+        avatar = userAvatar.orEmpty(),
+        device = deviceTitle.orEmpty(),
+        message = message.orEmpty().take(150),
+        pubDate = dateline.toString(),
+    )
 
     private fun fetchFeedData(verifyCaptcha: Boolean = false) {
         val requestedId = id
@@ -416,17 +404,8 @@ constructor(
                                 onReady = ::fetchData,
                             )
 
-                            if (CookieUtil.recordHistory && !historyFavoriteRepo.checkHistory(id)) {
-                                recordHistory(
-                                    username = response.username.orEmpty(),
-                                    avatar = response.userAvatar.orEmpty(),
-                                    device = response.deviceTitle.orEmpty(),
-                                    message =
-                                        with(response.message.orEmpty()) {
-                                            if (this.length > 150) this.substring(0, 150) else this
-                                        },
-                                    pubDate = response.dateline.toString(),
-                                )
+                            if (CookieUtil.recordHistory) {
+                                historyFavoriteRepo.insertHistory(response.toFeedEntity(requestedId))
                             }
                             isAccountCollected = response.userAction?.collect == 1
                             isFav = historyFavoriteRepo.checkFavorite(id)
@@ -874,21 +853,11 @@ constructor(
         if (localFavoriteBusy) return
         val requestedId = id
         val wasFavorite = isFav
-        val entry =
-            FeedEntity(
-                requestedId,
-                response.uid.orEmpty(),
-                response.username.orEmpty(),
-                response.userAvatar.orEmpty(),
-                response.deviceTitle.orEmpty(),
-                response.message.orEmpty().take(150),
-                response.dateline.toString(),
-            )
         localFavoriteBusy = true
         viewModelScope.launch {
             try {
                 if (wasFavorite) historyFavoriteRepo.deleteFavorite(requestedId)
-                else historyFavoriteRepo.insertFavorite(entry)
+                else historyFavoriteRepo.insertFavorite(response.toFeedEntity(requestedId))
                 if (requestedId == id) {
                     isFav = !wasFavorite
                     toastText = AppLanguage.getString(if (isFav) R.string.favorite_saved else R.string.favorite_removed)

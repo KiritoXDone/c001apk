@@ -21,34 +21,7 @@ class HistoryFavoriteRepo @Inject constructor(
     }
 
     suspend fun insertHistory(history: FeedEntity) {
-        browseHistoryDao.insert(history)
-    }
-
-    suspend fun checkHistory(id: String): Boolean {
-        return browseHistoryDao.isExist(id)
-    }
-
-    suspend fun saveHistory(
-        id: String,
-        uid: String,
-        uname: String,
-        avatar: String,
-        device: String,
-        message: String,
-        pubDate: String
-    ) {
-        if (!browseHistoryDao.isExist(id))
-            browseHistoryDao.insert(
-                FeedEntity(
-                    id,
-                    uid,
-                    uname,
-                    avatar,
-                    device,
-                    message,
-                    pubDate
-                )
-            )
+        browseHistoryDao.insertIfAbsent(history)
     }
 
     suspend fun deleteHistory(id: String) {
@@ -69,29 +42,6 @@ class HistoryFavoriteRepo @Inject constructor(
 
     suspend fun checkFavorite(id: String): Boolean {
         return feedFavoriteDao.isExist(id)
-    }
-
-    suspend fun saveFavorite(
-        id: String,
-        uid: String,
-        uname: String,
-        avatar: String,
-        device: String,
-        message: String,
-        pubDate: String
-    ) {
-        if (!feedFavoriteDao.isExist(id))
-            feedFavoriteDao.insert(
-                FeedEntity(
-                    id,
-                    uid,
-                    uname,
-                    avatar,
-                    device,
-                    message,
-                    pubDate
-                )
-            )
     }
 
     suspend fun deleteFavorite(id: String) {
