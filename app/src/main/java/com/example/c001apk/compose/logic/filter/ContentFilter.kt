@@ -117,7 +117,7 @@ class ContentFilterEngine(private val preferences: ContentFilterPreferences) {
             }
             if (matched) return ContentFilterMatch(rule.id, rule.title)
         }
-        return twilight.match(input)
+        return twilight.match(input) { sentences }
     }
 
     fun match(item: HomeFeedResponse.Data, scope: FilterScope? = null): ContentFilterMatch? =

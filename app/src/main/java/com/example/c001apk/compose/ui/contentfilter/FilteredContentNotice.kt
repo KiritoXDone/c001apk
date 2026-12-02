@@ -29,14 +29,19 @@ fun FilteredContentNotice(
     scope: FilterScope? = null,
     modifier: Modifier = Modifier,
 ): Boolean {
-    if (!rememberContentFilter().isEnabled) return false
+    val filter = rememberContentFilter()
+    if (!filter.isEnabled) return false
     val input = data.filterInput(scope) ?: return false
-    return FilteredContentNotice(input, modifier)
+    return FilteredContentNotice(input, modifier, filter)
 }
 
 @Composable
-fun FilteredContentNotice(input: FilterInput, modifier: Modifier = Modifier): Boolean {
-    val match = rememberContentFilter().match(input)
+fun FilteredContentNotice(
+    input: FilterInput,
+    modifier: Modifier = Modifier,
+    filter: ContentFilterEngine = rememberContentFilter(),
+): Boolean {
+    val match = filter.match(input)
     val model: ContentFilterViewModel? = if (match == null) null else hiltViewModel()
     return ContentFilterGate(
         input, match, modifier,

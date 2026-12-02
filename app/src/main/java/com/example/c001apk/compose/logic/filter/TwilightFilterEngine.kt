@@ -10,11 +10,11 @@ internal class TwilightFilterEngine(private val preferences: ContentFilterPrefer
         .filter { it.key !in preferences.disabledTwilightRules }
         .map(::Compiled)
 
-    fun match(input: FilterInput): ContentFilterMatch? {
+    fun match(input: FilterInput, visibleSentences: () -> List<String>): ContentFilterMatch? {
         val sentences by lazy {
-            var text = visibleFilterText(input.text)
-            EXCLUDED_TERMS.forEach { text = text.replace(it, " ".repeat(it.length)) }
-            text.split(Regex("[。！？!?；;\\r\\n]+"))
+            visibleSentences().map { sentence ->
+                EXCLUDED_TERMS.fold(sentence) { text, term -> text.replace(term, " ".repeat(term.length)) }
+            }
         }
         for (compiled in rules) {
             val rule = compiled.rule
