@@ -147,16 +147,18 @@ def beta_notes(repository, sha):
     return f"- [`{sha[:7]}`](https://github.com/{repository}/commit/{sha}) {subject}\n"
 
 
-def beta_version(base_version, sha, tags, releases, version_code):
+def beta_tag(base_version, sha, tags, releases, version_code):
     for tag, commit in tags.items():
-        if commit == sha and re.fullmatch(rf"v{BASE_VERSION}-beta[1-9][0-9]*", tag):
-            return tag.removeprefix("v")
+        if commit == sha and re.fullmatch(rf"v{BASE_VERSION}-beta{version_code}(?:\+g{sha})?", tag):
+            return tag
 
     stable = releases.get(f"v{base_version}")
     if stable and not stable["draft"] and not stable["prerelease"]:
         series, patch = base_version.rsplit(".", 1)
         base_version = f"{series}.{int(patch) + 1}"
-    return f"{base_version}-beta{version_code}"
+    tag = f"v{base_version}-beta{version_code}"
+    # 不同分支可能有相同提交数，通过标签的构建元数据区分提交。
+    return f"{tag}+g{sha}" if tag in tags else tag
 
 
 def restore_plan(repository, run_id, channel):
@@ -194,6 +196,7 @@ def prepare(args):
     repository = os.environ["GITHUB_REPOSITORY"]
     run_id = os.environ["GITHUB_RUN_ID"]
     sha = release_commit()
+    version_code = int(run("git", "rev-list", "--count", sha))
     matrix = read_matrix()
     notes = (
         beta_notes(repository, sha) if args.channel == "beta"
@@ -203,7 +206,7 @@ def prepare(args):
         "repository": repository, "run_id": run_id, "sha": sha,
         "channel": args.channel, "app_name": source["app_name"],
         "artifact_name": source["artifact_name"], "base_version": source["version"],
-        "matrix": matrix, "publish_release": not args.build_only,
+        "matrix": matrix, "version_code": version_code, "publish_release": not args.build_only,
     }
     tags, releases = remote_state(repository) if args.channel == "beta" or not args.build_only else ({}, {})
     if args.channel == "beta" and int(os.environ["GITHUB_RUN_ATTEMPT"]) > 1:
@@ -213,15 +216,11 @@ def prepare(args):
         if (PLAN / "notes.md").read_text(encoding="utf-8") != notes:
             raise ValueError("The saved release notes differ from this run's inputs.")
     else:
-        # 沿用已有的 CI 版本号序列，Beta 使用偶数，正式版使用奇数。
-        version_code = 1_000_000 + 2 * int(os.environ["GITHUB_RUN_NUMBER"])
-        version = source["version"]
+        tag = f"v{source['version']}"
         if args.channel == "beta":
-            version = beta_version(version, sha, tags, releases, version_code)
-            version_code = int(version.rsplit("-beta", 1)[1])
-        else:
-            version_code += 1
-        plan = dict(identity, version=version, version_code=version_code, tag=f"v{version}")
+            tag = beta_tag(source["version"], sha, tags, releases, version_code)
+        version = tag.removeprefix("v").partition("+")[0]
+        plan = dict(identity, version=version, tag=tag)
         PLAN.mkdir(parents=True, exist_ok=True)
         (PLAN / "release.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
         (PLAN / "notes.md").write_text(notes, encoding="utf-8")
@@ -245,7 +244,7 @@ def prepare(args):
         return
     output(
         should_build="true", publish_release=str(plan["publish_release"]).lower(),
-        app_name=plan["app_name"], version=plan["version"], version_code=plan["version_code"],
+        app_name=plan["app_name"], version=plan["version"],
         tag=plan["tag"], matrix=json.dumps(matrix, separators=(",", ":")),
     )
 

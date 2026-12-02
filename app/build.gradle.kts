@@ -42,7 +42,7 @@ android {
         minSdk = 24
         ndk { abiFilters += "arm64-v8a" }
         targetSdk = 35
-        versionCode = providers.gradleProperty("appVersionCode").map(String::toInt).orElse(gitCommitCount).get()
+        versionCode = gitCommitCount.get()
         versionName = appVersion
         buildConfigField("String", "APP_VERSION", "\"$appVersion\"")
         buildConfigField("String", "UPDATE_REPOSITORY", "\"$updateRepository\"")

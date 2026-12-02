@@ -32,7 +32,6 @@ jobs:
       should_build: ${{ steps.meta.outputs.should_build }}
       publish_release: ${{ steps.meta.outputs.publish_release }}
       version: ${{ steps.meta.outputs.version }}
-      version_code: ${{ steps.meta.outputs.version_code }}
       matrix: ${{ steps.meta.outputs.matrix }}
     steps:
       - name: Check out release commit
@@ -83,7 +82,6 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     env:
       APP_VERSION: ${{ needs.prepare.outputs.version }}
-      ORG_GRADLE_PROJECT_appVersionCode: ${{ needs.prepare.outputs.version_code }}
       TARGET_PLATFORM: ${{ matrix.platform }}
       TARGET_ARCH: ${{ matrix.arch }}
       TARGET_ABI: ${{ matrix.abi }}

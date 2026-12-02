@@ -18,7 +18,7 @@ sdk.dir=<本机 Android SDK 路径>
 sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'
 ```
 
-请使用包含完整历史的 Git 克隆。本地构建默认以 `git rev-list HEAD --count` 生成 `versionCode`；源码 ZIP 缺少 `.git`，无法直接按当前配置构建，浅克隆则会产生不正确的版本号。
+请使用包含完整历史的 Git 克隆。本地与 CI 均以 `git rev-list --count HEAD` 生成 APK 的 `versionCode`；源码 ZIP 缺少 `.git`，无法直接按当前配置构建，浅克隆则会产生不正确的版本号。
 
 ## 本地构建
 
@@ -125,7 +125,7 @@ ZIP 的 16 千字节对齐不等于原生库的内存页兼容性。仍需在目
 
 向任意分支（含 `main`）推送新提交时，工作流为该次推送的最后一个提交发布一份 GitHub pre-release。一次推送包含多个提交也只发一份。仅创建或删除分支且没有新提交时跳过。
 
-Beta 标签为 `vMAJOR.MINOR.PATCH-betaN`，其中 `N` 是 APK 的 `versionCode`。基础版本已正式发布时，Beta 预览下一个补丁版本；例如 `1.8.0` 发布后，后续 Beta 使用 `1.8.1-betaN`。CI 统一使用 `1_000_000 + 2 × GITHUB_RUN_NUMBER` 作为新 Beta 的编号，正式版再加 1，沿用现有版本号序列。
+Beta 标签为 `vMAJOR.MINOR.PATCH-betaN`，其中 `N` 是 APK 的 `versionCode`。基础版本已正式发布时，Beta 预览下一个补丁版本；例如 `1.8.0` 发布后，后续 Beta 使用 `1.8.1-betaN`。`N` 取构建提交的完整 Git 历史计数，同一提交生成的 Beta 和正式版具有相同的 `versionCode`。若不同提交恰好占用同一个 Beta 标签，后发布的标签追加 `+g<提交 SHA>`，APK 仍使用相同的 Beta 版本名和提交数。
 
 Latest 始终指向正式版。推送触发的发布说明列出本次推送的提交摘要和比较链接，手动发布显示所选提交。同一提交已有 Beta 时复用其标签。
 
