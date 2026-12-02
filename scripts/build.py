@@ -25,15 +25,13 @@ def gradle_environment(jdk: Path, sdk: Path) -> dict[str, str]:
     return environment
 
 
-def run_gradle(arguments: list[str], jdk: Path, sdk: Path, jobs: int) -> int:
+def run_gradle(arguments: list[str], jdk: Path, sdk: Path) -> int:
     # 直接启动仓库的 Wrapper，跨平台保持参数原样传递，避免批处理二次解释。
     command = [str(java_executable(jdk)), "-Xmx64m", "-Xms64m",
                "-Dorg.gradle.appname=gradlew", "-classpath",
                str(ROOT / "gradle/wrapper/gradle-wrapper.jar"),
                "org.gradle.wrapper.GradleWrapperMain", f"-Dorg.gradle.java.home={jdk}",
-               "--project-cache-dir", str(ROOT / "build/cache"),
-               *gradle_worker_arguments(arguments, jobs)]
-    print(f"==> Run Gradle\n  Jobs           {jobs}", flush=True)
+               "--project-cache-dir", str(ROOT / "build/cache"), *arguments]
     return subprocess.run(command, cwd=ROOT, env=gradle_environment(jdk, sdk)).returncode
 
 
@@ -82,32 +80,33 @@ def main() -> int:
             print(f"error: {error}", file=sys.stderr)
             return 1
         return 0
-    if args.command == "gradle":
-        if args.arguments and args.arguments[0] == "--":
-            args.arguments = args.arguments[1:]
-        if not args.arguments:
-            parser.error("请提供至少一个 Gradle 任务或参数")
-        try:
-            gradle_worker_arguments(args.arguments, args.jobs)
-        except ValueError as error:
-            parser.error(str(error))
-    jdk, sdk = prepare()
     if args.command == "doctor":
+        prepare()
         return 0
     if args.command == "gradle":
-        return run_gradle(args.arguments, jdk, sdk, args.jobs)
-    arguments = [":app:assembleDebug" if args.build_type == "debug" else ":app:assembleRelease"]
-    if args.app_version:
-        arguments.append(f"-PappVersion={args.app_version}")
-    if args.update_repository:
-        arguments.append(f"-PupdateRepository={args.update_repository}")
-    if args.require_release_signing:
-        arguments.append("-PrequireReleaseSigning=true")
-    result = run_gradle(arguments, jdk, sdk, args.jobs)
-    if result != 0:
-        return result
-    collect_apk(args.build_type)
-    return 0
+        arguments = args.arguments
+        if arguments and arguments[0] == "--":
+            arguments = arguments[1:]
+        if not arguments:
+            parser.error("请提供至少一个 Gradle 任务或参数")
+    else:
+        arguments = [":app:assembleDebug" if args.build_type == "debug" else ":app:assembleRelease"]
+        if args.app_version:
+            arguments.append(f"-PappVersion={args.app_version}")
+        if args.update_repository:
+            arguments.append(f"-PupdateRepository={args.update_repository}")
+        if args.require_release_signing:
+            arguments.append("-PrequireReleaseSigning=true")
+    try:
+        arguments = gradle_worker_arguments(arguments, args.jobs)
+    except ValueError as error:
+        parser.error(str(error))
+    jdk, sdk = prepare()
+    print(f"==> Run Gradle\n  Jobs           {args.jobs}", flush=True)
+    result = run_gradle(arguments, jdk, sdk)
+    if result == 0 and args.command == "build-apk":
+        collect_apk(args.build_type)
+    return result
 
 
 if __name__ == "__main__":
