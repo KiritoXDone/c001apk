@@ -17,6 +17,8 @@
 
 卡片点击仍执行原有导航回调，预先准备的访问条目只在同一来源、同一目标的同步导航中使用。列表正文预览按访问 ID 与账号版本保存在导航宿主的临时内存中，不写入路由或持久化；接口成功后释放缓存，出栈和账号重置也会清理。预览只参与首次加载，正文补全时不额外归零滚动，之后刷新沿用原有占位。预览只补充作者、正文和媒体展示，不把详情状态改为成功，也不提前启用点赞、投票及评论操作。评论数入口、外链和宽屏侧栏保留原有导航及定位行为。
 
+帖子详情以当前详情区域的可用宽度和字号判断能否容纳两列。宽度足够时左列显示正文、右列显示评论，两列独立滚动。窄屏或阅读侧栏占用空间后宽度不足时，正文和评论共用一个列表。评论入口、通知定位和排序操作均以当前布局中的评论标题为起点。
+
 ## Main sections and tabs
 
 Home / Following / Profile are peer sections, not entries in the back history. They use a Pager with Miuix's `springAnimateToPage`, following the upstream example's split between page navigation and main-section navigation. Main-section dragging remains disabled so nested topic/home pagers keep their existing gestures. The existing selected-section state, page saveable state, badge handling, and repeated-selection refresh are retained.
