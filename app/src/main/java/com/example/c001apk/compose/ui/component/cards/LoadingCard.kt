@@ -2,6 +2,7 @@ package com.example.c001apk.compose.ui.component.cards
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,12 +22,6 @@ import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Created by bggRGjQaUbCoE on 2024/6/5 */
-enum class Type {
-    TEXT,
-    INDICATOR,
-    NONE,
-}
-
 @Composable
 fun LoadingCard(
     modifier: Modifier = Modifier,
@@ -35,61 +30,41 @@ fun LoadingCard(
     isFeed: Boolean = false,
 ) {
 
-    val type: Pair<Type, String?> =
-        when (state) {
-            FooterState.End -> Pair(Type.TEXT, stringResource(id = R.string.loading_end))
-            is FooterState.Error -> Pair(Type.TEXT, state.errMsg)
-            FooterState.Loading -> Pair(Type.INDICATOR, null)
-            FooterState.Success -> Pair(Type.NONE, null)
-            LoadingState.Empty -> Pair(Type.TEXT, stringResource(id = R.string.loading_empty))
-            is LoadingState.Error -> Pair(Type.TEXT, state.errMsg)
-            LoadingState.Loading -> Pair(Type.INDICATOR, null)
-            is LoadingState.Success<*> -> Pair(Type.NONE, null)
+    val message = when (state) {
+        FooterState.End -> stringResource(R.string.loading_end)
+        LoadingState.Empty -> stringResource(R.string.loading_empty)
+        is FooterState.Error -> state.errMsg
+        is LoadingState.Error -> state.errMsg
+        FooterState.Loading, LoadingState.Loading -> null
+        FooterState.Success, is LoadingState.Success<*> -> {
+            Spacer(modifier.fillMaxWidth().height(0.dp))
+            return
         }
+    }
 
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(if (type.first == Type.NONE) 0.dp else 80.dp)
+                .height(80.dp)
                 .squircleClip(if (isFeed) 0.dp else 16.dp)
                 .clickable(
                     enabled = onClick != null,
                     onClick = onClick ?: {},
                 ),
+        contentAlignment = Alignment.Center,
     ) {
-        when (type.first) {
-            Type.TEXT ->
-                Text(
-                    modifier = Modifier.padding(16.dp).align(Alignment.Center),
-                    text =
-                        if (type.second == "response body is null")
-                            stringResource(
-                                if (onClick != null) R.string.loading_error_retry
-                                else R.string.loading_error,
-                            )
-                        else type.second ?: stringResource(id = R.string.loading_empty),
-                    textAlign = TextAlign.Center,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-
-            Type.INDICATOR ->
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = type.first == Type.INDICATOR,
-                    enter =
-                        androidx.compose.animation.fadeIn(
-                            animationSpec = androidx.compose.animation.core.tween(400),
-                        ),
-                    exit =
-                        androidx.compose.animation.fadeOut(
-                            animationSpec = androidx.compose.animation.core.tween(200),
-                        ),
-                    modifier = Modifier.align(Alignment.Center),
-                ) {
-                    CircularProgressIndicator()
-                }
-
-            Type.NONE -> {}
+        if (message == null) {
+            CircularProgressIndicator()
+        } else {
+            Text(
+                modifier = Modifier.padding(16.dp),
+                text = if (message == "response body is null") {
+                    stringResource(if (onClick != null) R.string.loading_error_retry else R.string.loading_error)
+                } else message,
+                textAlign = TextAlign.Center,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
         }
     }
 }
