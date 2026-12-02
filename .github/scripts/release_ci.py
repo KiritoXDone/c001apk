@@ -86,10 +86,6 @@ def read_source():
         raise ValueError("Expected the application base version in major.minor.patch format.")
     if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", source["artifact_name"]) is None:
         raise ValueError("Expected an artifact name using ASCII letters, digits, dots, hyphens or underscores.")
-    if type(source["version_changed"]) is not bool:
-        raise ValueError("Expected version_changed to be a Boolean.")
-    if "skip_reason" in source and not isinstance(source["skip_reason"], str):
-        raise ValueError("Expected skip_reason to be an English message.")
     return source
 
 
@@ -177,25 +173,27 @@ def restore_plan(repository, run_id, channel):
 
 
 def check_tag(tags, plan):
+    if plan["channel"] == "release":
+        ref = f"refs/tags/{plan['tag']}"
+        if os.environ["GITHUB_EVENT_NAME"] != "push" or os.environ["GITHUB_REF"] != ref:
+            raise ValueError(f"Publishing this application version requires a push of {ref}.")
+        if plan["tag"] not in tags:
+            raise ValueError(f"The pushed release tag no longer exists: {ref}.")
+
     existing = tags.get(plan["tag"])
     if existing is not None and existing != plan["sha"]:
         raise ValueError(f"Tag {plan['tag']} points to {existing}; expected {plan['sha']}.")
 
 
+def release_commit():
+    return run("git", "rev-parse", f"{os.environ['GITHUB_SHA']}^{{commit}}").strip()
+
+
 def prepare(args):
     source = read_source()
-    if os.environ["GITHUB_EVENT_NAME"] == "push" and args.channel == "release":
-        reason = source.get("skip_reason", "")
-        if not reason and not source["version_changed"]:
-            reason = "Application version is unchanged in this push; automatic release build skipped."
-        if reason:
-            print_text(reason + "\nRun Build Release manually on main to publish this commit.")
-            output(should_build="false")
-            return
-
     repository = os.environ["GITHUB_REPOSITORY"]
     run_id = os.environ["GITHUB_RUN_ID"]
-    sha = os.environ["GITHUB_SHA"]
+    sha = release_commit()
     matrix = read_matrix()
     notes = (
         beta_notes(repository, sha) if args.channel == "beta"
@@ -208,14 +206,14 @@ def prepare(args):
         "matrix": matrix, "publish_release": not args.build_only,
     }
     tags, releases = remote_state(repository) if args.channel == "beta" or not args.build_only else ({}, {})
-    if int(os.environ["GITHUB_RUN_ATTEMPT"]) > 1:
+    if args.channel == "beta" and int(os.environ["GITHUB_RUN_ATTEMPT"]) > 1:
         plan = restore_plan(repository, run_id, args.channel)
         if any(plan.get(key) != value for key, value in identity.items()):
             raise ValueError("The saved release plan differs from the current build inputs.")
         if (PLAN / "notes.md").read_text(encoding="utf-8") != notes:
             raise ValueError("The saved release notes differ from this run's inputs.")
     else:
-        # CI 编号高于旧版 Git 提交数，同一轮的正式版紧随 Beta，重跑沿用原计划。
+        # 沿用已有的 CI 版本号序列，Beta 使用偶数，正式版使用奇数。
         version_code = 1_000_000 + 2 * int(os.environ["GITHUB_RUN_NUMBER"])
         version = source["version"]
         if args.channel == "beta":
@@ -254,7 +252,9 @@ def prepare(args):
 
 def load_plan():
     plan = json.loads((PLAN / "release.json").read_text(encoding="utf-8"))
-    for key, env in (("repository", "GITHUB_REPOSITORY"), ("sha", "GITHUB_SHA"), ("run_id", "GITHUB_RUN_ID")):
+    if plan["sha"] != release_commit():
+        raise ValueError("Expected the release plan to match the triggering commit.")
+    for key, env in (("repository", "GITHUB_REPOSITORY"), ("run_id", "GITHUB_RUN_ID")):
         if plan[key] != os.environ[env]:
             raise ValueError(f"Expected the release plan to match {env}.")
     return plan

@@ -47,8 +47,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Read application metadata and version history
-        run: python .github/scripts/release_source.py --github-event --channel "$RELEASE_CHANNEL"
+      - name: Read application metadata
+        run: python .github/scripts/release_source.py --github-event
 
       - name: Check metadata and print release notes
         id: meta
@@ -201,7 +201,7 @@ jobs:
           path: build/ci/artifacts/
           merge-multiple: false
 
-      - name: Create tag and publish verified packages
+      - name: Publish verified packages
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python .github/scripts/release_ci.py publish
