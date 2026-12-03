@@ -39,7 +39,7 @@ toolbarCompose = "2.3.5"
 viewpager2 = "1.1.0"
 webkit = "1.11.0"
 
-miuix = "0.9.5-rc03"
+miuix = "0.9.5-rc04"
 
 [libraries]
 desugar-jdk = { module = "com.android.tools:desugar_jdk_libs", version = "2.1.5" }
@@ -85,6 +85,7 @@ jbcrypt = { module = "org.mindrot:jbcrypt", version.ref = "jbcrypt" }
 jp-wasabeef-transformers-coil = { module = "jp.wasabeef.transformers:coil", version.ref = "coilTransformers" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }

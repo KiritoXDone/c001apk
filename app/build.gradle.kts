@@ -215,6 +215,11 @@ dependencies {
     implementation(libs.google.accompanist.drawablepainter)
     implementation(libs.google.dagger.hilt.android)
     ksp(libs.google.dagger.hilt.android.compiler)
+    constraints {
+        add("ksp", libs.kotlin.metadata.jvm) {
+            because("Hilt 需要读取 Miuix 的 Kotlin 2.5 元数据")
+        }
+    }
     implementation(libs.google.protobuf.kotlin.lite)
 
     implementation(libs.squareup.okhttp)
