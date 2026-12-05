@@ -206,8 +206,8 @@ constructor(
         removeAllViews()
 
         normalized.forEachIndexed { index, url ->
-            val replace = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING)
-            val isGif = replace.isGifUrl
+            val originalUrl = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING)
+            val isGif = originalUrl.isGifUrl
             val imageView = BadgedImageView(context)
             imageView.apply {
                 colorPrimaryContainer = this@NineGridImageView.colorPrimaryContainer
@@ -221,7 +221,7 @@ constructor(
                 foreground =
                     AppCompatResources.getDrawable(context, R.drawable.selector_bg_12_trans)
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                val mediaHint = replace.coolApkRichMediaHint()
+                val mediaHint = originalUrl.coolApkRichMediaHint()
                 when (mediaHint) {
                     RichMediaHint.LIVE_PHOTO -> {
                         AppCompatResources.getDrawable(
@@ -239,11 +239,12 @@ constructor(
             imageView.bindRecoverableImage(
                 url = url,
                 key = url to style,
-                onOpen = {
+                originalUrl = originalUrl.takeUnless { it == url },
+                onOpen = { urlToOpen ->
                     ImageShowUtil.startBigImgView(
                         this,
                         imageView,
-                        normalized,
+                        normalized.toMutableList().apply { this[index] = urlToOpen },
                         index,
                         userAgent = userAgent,
                     )

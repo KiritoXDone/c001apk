@@ -8,7 +8,6 @@ import com.example.c001apk.compose.constant.Constants.SUFFIX_THUMBNAIL
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.util.imageDimensionsOrNull
 import com.example.c001apk.compose.util.isGifUrl
-import com.example.c001apk.compose.util.uncroppedPreviewUrl
 import com.example.c001apk.compose.view.NineGridImageView
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -42,12 +41,10 @@ fun NineImageView(
             val urls = if (cover != null && coverSize != null && coverSize.first > coverSize.second) {
                 listOf(cover)
             } else photos
-            val previews = urls.map { url ->
-                val originalUrl = url.removeSuffix(SUFFIX_THUMBNAIL)
-                val dimensions = if (url == cover) coverSize else imageDimensionsOrNull(originalUrl)
-                uncroppedPreviewUrl(originalUrl, url.toPreviewUrl(), dimensions) to dimensions
+            val singleImageSize = urls.singleOrNull()?.let { url ->
+                if (url == cover) coverSize else imageDimensionsOrNull(url.removeSuffix(SUFFIX_THUMBNAIL))
             }
-            imageView.setUrlList(previews.map { it.first }, previews.singleOrNull()?.second)
+            imageView.setUrlList(urls.map { it.toPreviewUrl() }, singleImageSize)
         },
     )
 }

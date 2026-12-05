@@ -11,12 +11,8 @@ internal fun imageDimensionsOrNull(url: String): Pair<Int, Int>? {
 }
 
 // 酷安 CDN 可能裁切超长图，预览时使用原始图片保留完整画面。
-internal fun uncroppedPreviewUrl(
-    originalUrl: String,
-    thumbnailUrl: String,
-    dimensions: Pair<Int, Int>? = imageDimensionsOrNull(originalUrl),
-): String {
-    val (width, height) = dimensions ?: return thumbnailUrl
+internal fun uncroppedPreviewUrl(originalUrl: String, thumbnailUrl: String): String {
+    val (width, height) = imageDimensionsOrNull(originalUrl) ?: return thumbnailUrl
     return if (isLongImage(width, height)) originalUrl else thumbnailUrl
 }
 

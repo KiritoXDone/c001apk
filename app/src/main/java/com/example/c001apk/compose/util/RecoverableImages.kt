@@ -2,13 +2,15 @@ package com.example.c001apk.compose.util
 
 import android.widget.ImageView
 import coil.load
+import coil.network.HttpException
 import coil.request.ImageRequest
 import com.example.c001apk.compose.BuildConfig
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.view.ImageFailureDrawable
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
 
-private class ImageBinding(val key: Any, var open: () -> Unit) {
-    var failed = false
+private class ImageBinding(val key: Any, var open: (String) -> Unit) {
+    var urlToOpen: String? = null
     var retry: () -> Unit = {}
 }
 
@@ -16,7 +18,8 @@ private class ImageBinding(val key: Any, var open: () -> Unit) {
 fun ImageView.bindRecoverableImage(
     url: String,
     key: Any,
-    onOpen: () -> Unit,
+    onOpen: (String) -> Unit,
+    originalUrl: String? = null,
     configure: ImageRequest.Builder.() -> Unit = {},
 ) {
     val previous = getTag(R.id.image_request_binding) as? ImageBinding
@@ -27,7 +30,7 @@ fun ImageView.bindRecoverableImage(
     val binding = ImageBinding(key, onOpen)
     setTag(R.id.image_request_binding, binding)
     binding.retry = {
-        binding.failed = false
+        binding.urlToOpen = url
         contentDescription = context.getString(R.string.image_loading)
         load(url) {
             configure()
@@ -36,14 +39,24 @@ fun ImageView.bindRecoverableImage(
             listener(
                 onSuccess = { _, _ -> contentDescription = context.getString(R.string.image_view) },
                 onError = { _, result ->
-                    binding.failed = true
-                    contentDescription = context.getString(R.string.image_retry_tap)
-                    logImageFailure(result.throwable)
+                    val error = result.throwable
+                    if (originalUrl != null && (error as? HttpException)?.response?.code == HTTP_NOT_FOUND) {
+                        binding.urlToOpen = originalUrl
+                        setImageDrawable(null)
+                        contentDescription = context.getString(R.string.image_view)
+                    } else {
+                        binding.urlToOpen = null
+                        contentDescription = context.getString(R.string.image_retry_tap)
+                    }
+                    logImageFailure(error)
                 },
             )
         }
     }
-    setOnClickListener { if (binding.failed) binding.retry() else binding.open() }
+    setOnClickListener {
+        val urlToOpen = binding.urlToOpen
+        if (urlToOpen == null) binding.retry() else binding.open(urlToOpen)
+    }
     binding.retry()
 }
 
@@ -51,7 +64,7 @@ fun logImageFailure(error: Throwable) {
     if (!BuildConfig.DEBUG) return
     val reason =
         when (error) {
-            is coil.network.HttpException -> "HTTP ${error.response.code}"
+            is HttpException -> "HTTP ${error.response.code}"
             else -> error.javaClass.simpleName
         }
     android.util.Log.d("ImageLoad", "Image request failed: $reason")
