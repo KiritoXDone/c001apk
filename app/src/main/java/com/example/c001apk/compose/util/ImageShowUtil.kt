@@ -39,11 +39,9 @@ object ImageShowUtil {
         val originList = urlList.map { it.viewerOriginalUrl() }
         val autoLoadOriginal = shouldAutoLoadTarget()
         val thumbnailList = urlList.mapIndexed { index, url ->
-            val preview =
-                if (autoLoadOriginal || !originList[index].mayContainCoolApkRichMedia())
-                    url.viewerUrl()
-                else originList[index]
-            uncroppedPreviewUrl(originList[index], preview)
+            if (autoLoadOriginal || !originList[index].mayContainCoolApkRichMedia())
+                url.viewerUrl()
+            else originList[index]
         }
         openViewer(
             context = imageView.context,
