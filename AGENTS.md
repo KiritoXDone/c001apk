@@ -37,7 +37,7 @@
 ## 配置来源
 
 - `app/build.gradle.kts` 管理应用身份、唯一默认版本、Git 派生版本号和签名；`gradle/libs.versions.toml` 管理插件与依赖；`gradle/wrapper/gradle-wrapper.properties` 管理 Gradle 版本。
-- `.github/CHANGELOG.md` 按版本章节保存正式版日志。`.github/workflows/build-release.yml` 在任意分支推送新提交时发布 Beta 预发布版，在推送与源码版本一致的 `vMAJOR.MINOR.PATCH` 标签时发布正式版。`.github/scripts/` 负责云端元数据、发布计划、APK 收纳和 Release 上传。
+- `.github/CHANGELOG.md` 按版本章节保存正式版日志。`.github/workflows/build-release.yml` 在分支推送新提交时发布 Beta 预发布版，以 `chore(release): prepare v<version>` 为末尾提交的推送跳过 Beta。推送与源码版本一致的 `vMAJOR.MINOR.PATCH` 标签时发布正式版。`.github/scripts/` 负责云端元数据、发布计划、APK 收纳和 Release 上传。
 - 多语言资源位于 `app/src/main/res/`；主题位于 `app/src/main/java/com/example/c001apk/compose/ui/theme/`。
 - `scripts/build_support/` 维护构建并发额度与技能同步；技能同步独立于 SDK、JDK 和应用状态。
 - `CLAUDE.md` 只保留一行 `@AGENTS.md`。`.codex/skills/` 为主源，修改后立即通过同步入口更新 `.claude/skills/` 并检查文件集合与字节一致；独立镜像改动先归入主源。

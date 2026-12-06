@@ -26,7 +26,8 @@ jobs:
   beta:
     if: >-
       github.ref_type == 'branch' && github.event.deleted != true &&
-      ((github.event_name == 'push' && github.event.commits[0].id) ||
+      ((github.event_name == 'push' && github.event.commits[0].id &&
+        !startsWith(github.event.head_commit.message, 'chore(release): prepare v')) ||
        (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
     uses: ./.github/workflows/package-release.yml
     with:

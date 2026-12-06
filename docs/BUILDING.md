@@ -118,12 +118,12 @@ ZIP 的 16 千字节对齐不等于原生库的内存页兼容性。仍需在目
 ## 发布正式版
 
 1. 更新 `app/build.gradle.kts` 中 `appVersion` 的默认版本，并在 [.github/CHANGELOG.md](../.github/CHANGELOG.md) 顶部追加 `## <版本> — <日期>` 和对应更新记录。
-2. 在要发布的提交上创建 `vMAJOR.MINOR.PATCH` 标签，将版本提交推送到 `main` 并推送该标签。例如，发布 1.9.0 时可用 `git tag v1.9.0 <版本提交>` 创建标签，再用 `git push origin refs/tags/v1.9.0` 推送。
+2. 以 `chore(release): prepare v<version>` 为标题创建版本提交，再将该提交作为分支末尾推送到 `main` 并推送 `vMAJOR.MINOR.PATCH` 标签。版本提交的分支推送跳过 Beta。例如，发布 1.9.0 时可用 `git tag v1.9.0 <版本提交>` 创建标签，再用 `git push origin refs/tags/v1.9.0` 推送。
 3. 工作流核对标签、源码默认版本和对应日志，构建并签名 APK，在该标签下发布正式版并标记为 Latest。轻量标签和附注标签均可使用。
 
 ## 发布 Beta
 
-向任意分支（含 `main`）推送新提交时，工作流为该次推送的最后一个提交发布一份 GitHub pre-release。一次推送包含多个提交也只发一份。仅创建或删除分支且没有新提交时跳过。
+向任意分支（含 `main`）推送新提交时，工作流为该次推送的最后一个提交发布一份 GitHub pre-release。末尾提交是 `chore(release): prepare v<version>` 版本提交时跳过 Beta。仅创建或删除分支且没有新提交时也跳过。
 
 Beta 标签形如 `v1.8.1-beta1`。每个基础版本从 `beta1` 开始，所有分支共用序号，下一版取该版本已有 Beta 标签或 Release 的最大序号加 1。源码版本已有公开正式版时，Beta 预览下一补丁版本。例如发布 `1.8.0` 后，后续两个新提交依次发布为 `1.8.1-beta1`、`1.8.1-beta2`。APK 的 `versionCode` 始终取构建提交的完整 Git 历史计数。
 
