@@ -11,7 +11,7 @@
 - `AppNavigator` wraps Miuix's controller and persisted back stack. Popping keeps the root. Account changes replace the root identity and clear the detail stack so old account screens cannot be restored.
 - `AppNavigationActions` retains the existing Coolapk link parsing and external-browser behavior.
 
-窄屏点击整张动态卡片时，通过 `navTransitionSource` 绑定本次访问，使用原生 `NavTransitions.expansion` 将卡片展开为详情；返回和预测返回共用原生几何、圆角及收敛进度。普通条目与展开条目分别注册，保留底栏搜索已有转场。访问 ID 在返回完整结束后轮换，旧的 `destination` / `id` 保存格式保持可读，新增的展开标记可随导航栈恢复；重建后缺少来源时由原生转场回退。
+Android 13 及以上在窄屏点击整张动态卡片时，通过 `navTransitionSource` 绑定本次访问，使用原生 `NavTransitions.expansion` 将卡片展开为详情；返回和预测返回共用原生几何、圆角及收敛进度。Android 12 及以下使用原生横滑转场，避开展开时的路径裁剪，保留正文预览。普通条目与展开条目分别注册，保留底栏搜索已有转场。访问 ID 在返回完整结束后轮换，旧的 `destination` / `id` 保存格式保持可读，新增的展开标记可随导航栈恢复；重建后缺少来源时由原生转场回退。
 
 动态展开保留完整卡片的原生来源范围，不按顶、底栏裁切。原生库没有公开来源提升时的栏位交接接口，因此仅在栏位绘制层做适配：Scaffold 将实际顶、底栏记录为 Compose 图形层，展开期间由导航宿主在卡片上方绘制，并按来源条目的原生深度逐渐淡出；返回与取消手势沿同一进度反向恢复。交接期间原位置不重复绘制，避免半透明材质叠加；实际卡片导航成功才启用，普通路由接管后停用。嵌套页面共用所属访问的栏位集合，条目销毁时解除注册并释放图形层。正文布局、背景采样与卡片几何不变，不增加截图、延时、独立动画时钟或转场曲线。
 

@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.main
 
+import android.os.Build
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
@@ -59,10 +60,12 @@ internal fun AppNavHost(
     val entries = navigator.controller.backStack.map { it as AppNavEntry }
     val navigationTransition = remember(navigator) { AppNavTransition(entries) }
     val feedChromeHost = remember(navigator) { FeedExpansionChromeHost() }
-    val feedSurface = MiuixTheme.colorScheme.surface
-    val feedExpansionTransition = remember(feedSurface) {
-        NavTransitions.expansion(containerColor = feedSurface)
-    }
+    // Android 13 以前，展开的路径裁剪可能残留在 Compose 已录制的图层中。
+    val canExpandFeedCards = feedExpansionEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val feedTransition = if (canExpandFeedCards) {
+        val feedSurface = MiuixTheme.colorScheme.surface
+        remember(feedSurface) { NavTransitions.expansion(containerColor = feedSurface) }
+    } else NavTransitions.MiuixDefault
     SideEffect {
         navigationTransition.updateBackStack(entries)
         navigator.retainFeedPreviews(entries.mapTo(mutableSetOf()) { it.id })
@@ -118,8 +121,8 @@ internal fun AppNavHost(
                 val renderEntry: @Composable (AppNavEntry) -> Unit = { entry ->
                     val transition = LocalNavTransitionScope.current
                     val accountRevision = LocalUserPreferences.current.accountRevision
-                    val feedChrome = remember(entry.id, feedExpansionEnabled) {
-                        if (feedExpansionEnabled) FeedExpansionChrome() else null
+                    val feedChrome = remember(entry.id, canExpandFeedCards) {
+                        if (canExpandFeedCards) FeedExpansionChrome() else null
                     }
                     SideEffect {
                         val entryIndex = entries.indexOfFirst { it.id == entry.id }
@@ -180,7 +183,7 @@ internal fun AppNavHost(
                 }
                 entry<ExpandedFeedNavEntry>(
                     contentKey = { it.id },
-                    transition = if (feedExpansionEnabled) feedExpansionTransition else NavTransitions.MiuixDefault,
+                    transition = feedTransition,
                     swipeDismiss = swipeDismiss,
                 ) {
                     renderEntry(it)
