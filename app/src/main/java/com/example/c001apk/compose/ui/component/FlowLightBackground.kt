@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
@@ -31,7 +32,7 @@ import top.yukonga.miuix.kmp.material.asBrush
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-// HyperOS 3 风格流光背景：RuntimeShader 绘制四点渐变并缓慢流动，不支持时退化为纯内容（GPL-3.0-only）
+// HyperOS 3 风格流光背景：RuntimeShader 绘制四点渐变，不支持时使用主题底色（GPL-3.0-only）。
 @Composable
 fun FlowLightBackground(
     modifier: Modifier = Modifier,
@@ -39,14 +40,13 @@ fun FlowLightBackground(
     backgroundModifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    // RuntimeShader 需要 API 33
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !isRuntimeShaderSupported()) {
-        Box(modifier = modifier, content = content)
+    val surface = MiuixTheme.colorScheme.surface
+    if (!isRuntimeShaderSupported()) {
+        Box(modifier = modifier.background(surface), content = content)
         return
     }
 
     Box(modifier = modifier) {
-        val surface = MiuixTheme.colorScheme.surface
         val isDarkTheme = surface.luminance() < 0.5f
         val painter = remember { FlowLightPainter() }
         val preset = remember(isDarkTheme) {
