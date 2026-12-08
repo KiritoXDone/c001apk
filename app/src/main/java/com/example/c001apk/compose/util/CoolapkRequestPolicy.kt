@@ -10,11 +10,14 @@ object CoolapkRequestPolicy {
     const val PUBLIC_USER_AGENT =
         "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
 
+    private val API_HOSTS = setOf("api.coolapk.com", "api2.coolapk.com")
+    private val PUBLIC_FEED_PATH_REGEX = Regex("^/feed/[0-9]+$")
+
     fun publicRequest(request: Request): Request =
         withoutPrivateHeaders(request).header("User-Agent", PUBLIC_USER_AGENT).build()
 
     fun isApi(url: HttpUrl) =
-        url.isHttps && url.port == 443 && url.host in setOf("api.coolapk.com", "api2.coolapk.com")
+        url.isHttps && url.port == 443 && url.host in API_HOSTS
 
     fun isAccount(url: HttpUrl) =
         url.isHttps && url.port == 443 && url.host == "account.coolapk.com"
@@ -24,14 +27,15 @@ object CoolapkRequestPolicy {
             request.url.isHttps &&
             request.url.port == 443 &&
             request.url.host == "www.coolapk.com" &&
-            Regex("^/feed/[0-9]+$").matches(request.url.encodedPath)
+            PUBLIC_FEED_PATH_REGEX.matches(request.url.encodedPath)
 
     fun withoutPrivateHeaders(request: Request): Request.Builder {
         val builder = request.newBuilder()
-        request.headers
-            .names()
-            .filter {
-                val name = it.lowercase()
+        val headers = request.headers
+        for (i in 0 until headers.size) {
+            val original = headers.name(i)
+            val name = original.lowercase()
+            if (
                 name == "cookie" ||
                     name == "authorization" ||
                     name == "user-agent" ||
@@ -40,8 +44,10 @@ object CoolapkRequestPolicy {
                     name.startsWith("x-sdk-") ||
                     name == "x-api-version" ||
                     name == "x-dark-mode"
+            ) {
+                builder.removeHeader(original)
             }
-            .forEach(builder::removeHeader)
+        }
         return builder
     }
 

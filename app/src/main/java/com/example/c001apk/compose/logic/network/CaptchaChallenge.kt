@@ -21,6 +21,9 @@ data class CaptchaChallenge(val id: String, val field: String) {
             ?.let { "NEC:${id.take(8)}:$it" }
 
     companion object {
+        private val CAPTCHA_ID_REGEX = Regex("^[a-zA-Z0-9]{16,64}$")
+        private val CAPTCHA_FIELD_REGEX = Regex("^_[a-zA-Z0-9_]{1,63}$")
+
         fun from(body: JsonObject?): CaptchaChallenge? {
             if (
                 body?.get("messageStatus")?.takeIf { it.isJsonPrimitive }?.asString !=
@@ -40,9 +43,9 @@ data class CaptchaChallenge(val id: String, val field: String) {
             val id = runCatching { extra.get("captchaId")?.asString }.getOrNull()
             val field = runCatching { extra.get("captchaField")?.asString }.getOrNull()
             return CaptchaChallenge(
-                id?.takeIf { Regex("^[a-zA-Z0-9]{16,64}$").matches(it) }
+                id?.takeIf { CAPTCHA_ID_REGEX.matches(it) }
                     ?: "414e5c9b866a03db03f860a1a9101672",
-                field?.takeIf { it.isBlank() || Regex("^_[a-zA-Z0-9_]{1,63}$").matches(it) }?.trim()
+                field?.takeIf { it.isBlank() || CAPTCHA_FIELD_REGEX.matches(it) }?.trim()
                     ?: "_v2_post_token",
             )
         }

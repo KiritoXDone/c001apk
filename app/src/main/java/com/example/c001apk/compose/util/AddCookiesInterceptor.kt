@@ -23,15 +23,16 @@ object AddCookiesInterceptor : Interceptor {
         val request = chain.request()
         if (request.tag(RequestSession::class.java)?.isCurrent() == false)
             throw IOException("账号或设备已变化，请重新加载")
-        val context = ApiSessions.store.capture()
-        val builder = CoolapkRequestPolicy.withoutPrivateHeaders(request)
         val api = CoolapkRequestPolicy.isApi(request.url)
         if (!api && !CoolapkRequestPolicy.isPublicFeed(request)) {
             return chain.proceed(CoolapkRequestPolicy.publicRequest(request))
         }
+        val context = if (api) ApiSessions.store.capture() else null
+        val builder = CoolapkRequestPolicy.withoutPrivateHeaders(request)
         val session = CookieUtil.accountSession
         val deviceCode = CookieUtil.xAppDevice
         val token = TokenV3.create(deviceCode, CookieUtil.versionCode.toInt())
+        var cookieHeader = ""
         builder.apply {
             header("User-Agent", CookieUtil.userAgent)
             header("X-Requested-With", REQUEST_WITH)
@@ -47,34 +48,29 @@ object AddCookiesInterceptor : Interceptor {
             header("X-App-Channel", CHANNEL)
             header("X-App-Mode", MODE)
             header("X-App-Supported", CookieUtil.versionCode)
-            if (api && session.isLogin)
-                header(
-                    "Cookie",
-                    listOf(
-                            "uid=${session.uid}; username=${session.username}; token=${session.token}",
-                            ApiSessions.store.cookieFor(request.url),
-                        )
-                        .filter { it.isNotEmpty() }
-                        .joinToString("; "),
-                )
-            else if (api) header("Cookie", ApiSessions.store.cookieFor(request.url))
-        }
-        if (api) {
-            val validation =
-                request.tag(CaptchaProof::class.java)?.encoded ?: ApiSessions.store.validation()
-            if (validation != null) {
-                val cookie = builder.build().header("Cookie").orEmpty()
-                builder.header(
-                    "Cookie",
-                    listOf(cookie, "validate=$validation")
-                        .filter { it.isNotEmpty() }
-                        .joinToString("; "),
-                )
+            if (api) {
+                val sessIdCookie = ApiSessions.store.cookieFor(request.url)
+                cookieHeader =
+                    if (session.isLogin) {
+                        val auth =
+                            "uid=${session.uid}; username=${session.username}; token=${session.token}"
+                        if (sessIdCookie.isNotEmpty()) "$auth; $sessIdCookie" else auth
+                    } else {
+                        sessIdCookie
+                    }
+                val validation =
+                    request.tag(CaptchaProof::class.java)?.encoded ?: ApiSessions.store.validation()
+                if (validation != null) {
+                    cookieHeader =
+                        if (cookieHeader.isNotEmpty()) "$cookieHeader; validate=$validation"
+                        else "validate=$validation"
+                }
+                header("Cookie", cookieHeader)
             }
         }
         val response = chain.proceed(builder.build())
         val accepted =
-            if (api)
+            if (api && context != null)
                 ApiSessions.store.save(request.url, response.headers.values("Set-Cookie"), context)
             else null
         return response

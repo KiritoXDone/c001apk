@@ -6,12 +6,14 @@ import com.example.c001apk.compose.util.CoolapkRequestPolicy
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import okhttp3.*
+import okio.ByteString.Companion.encodeUtf8
 
 class CaptchaInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
+        val isApiRequest = CoolapkRequestPolicy.isApi(request.url)
         val epoch = CaptchaCoordinator.epoch.get()
-        val sentValidation = ApiSessions.store.validation()
+        val sentValidation = if (isApiRequest) ApiSessions.store.validation() else null
         val response = chain.proceed(request)
         if (
             !CoolapkRequestPolicy.isApi(response.request.url) ||
@@ -19,6 +21,7 @@ class CaptchaInterceptor : Interceptor {
                 response.body?.contentType()?.subtype.equals("event-stream", ignoreCase = true)
         )
             return response
+        if (!containsCaptchaV2Marker(response)) return response
         val challenge = CaptchaChallenge.from(json(response)) ?: return response
         val session = request.tag(RequestSession::class.java) ?: return response
         if (!session.isCurrent()) return response
@@ -98,6 +101,11 @@ class CaptchaInterceptor : Interceptor {
         return verified
     }
 
+    private fun containsCaptchaV2Marker(response: Response): Boolean = runCatching {
+        response.peekBody(1024 * 1024).source().indexOf(CAPTCHA_V2_MARKER) >= 0L
+    }
+        .getOrDefault(false)
+
     private fun json(response: Response): JsonObject? = runCatching {
         JsonParser.parseString(response.peekBody(1024 * 1024).string()).asJsonObject
     }
@@ -112,4 +120,8 @@ class CaptchaInterceptor : Interceptor {
             body.get("error")?.let {
                 it.isJsonNull || it.toString() in listOf("0", "false", "\"\"")
             } != false
+
+    private companion object {
+        val CAPTCHA_V2_MARKER = "err_request_captcha_v2".encodeUtf8()
+    }
 }

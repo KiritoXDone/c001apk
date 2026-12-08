@@ -43,23 +43,40 @@ class ApiSessionStore(
     @androidx.annotation.Keep
     private data class State(val session: Session? = null, val validation: Validation? = null)
 
-    private val gson = Gson()
-    private var state =
-        runCatching { gson.fromJson(read(), State::class.java) }.getOrNull() ?: State()
+    private val readState = read
+    private var loaded = false
+    private var state = State()
     private var revision = 0L
     private val process = UUID.randomUUID().toString()
 
-    private fun session() =
-        state.session?.takeIf { it.identity == active().hash && it.expires > now() }
+    private fun ensureLoaded() {
+        if (loaded) return
+        loaded = true
+        state = runCatching { sharedGson.fromJson(readState(), State::class.java) }.getOrNull() ?: State()
+    }
 
-    @Synchronized fun capture() = Context(active(), revision)
+    private fun session(identity: Identity) =
+        state.session?.takeIf { it.identity == identity.hash && it.expires > now() }
 
-    @Synchronized fun hash() = digest(session()?.value.orEmpty())
+    private fun hashFor(identity: Identity) = digest(session(identity)?.value.orEmpty())
+
+    @Synchronized
+    fun capture(): Context {
+        ensureLoaded()
+        return Context(active(), revision)
+    }
+
+    @Synchronized
+    fun hash(): String {
+        ensureLoaded()
+        return hashFor(active())
+    }
 
     @Synchronized
     fun cookieFor(url: HttpUrl): String {
         if (!CoolapkRequestPolicy.isApi(url)) return ""
-        val record = session() ?: return ""
+        ensureLoaded()
+        val record = session(active()) ?: return ""
         if (record.hostOnly && record.domain != url.host) return ""
         if (record.domain != url.host && record.domain != "coolapk.com") return ""
         if (
@@ -71,33 +88,41 @@ class ApiSessionStore(
     }
 
     @Synchronized
-    fun validation(): String? =
-        state.validation
-            ?.takeIf {
-                it.identity == active().hash &&
-                    it.session == hash() &&
+    fun validation(): String? {
+        ensureLoaded()
+        val currentValidation = state.validation ?: return null
+        val currentIdentity = active()
+        return currentValidation
+            .takeIf {
+                it.identity == currentIdentity.hash &&
+                    it.session == hashFor(currentIdentity) &&
                     it.expires > now() &&
-                    (it.process != process || it.generation == active().generation)
+                    (it.process != process || it.generation == currentIdentity.generation)
             }
             ?.proof
+    }
 
     @Synchronized
     fun save(url: HttpUrl, headers: List<String>, context: Context): String? {
-        if (!CoolapkRequestPolicy.isApi(url) || context != capture()) return null
+        if (!CoolapkRequestPolicy.isApi(url)) return null
+        ensureLoaded()
+        val currentIdentity = active()
+        if (context.revision != revision || context.identity != currentIdentity) return null
         for (header in headers) {
             val cookie = Cookie.parse(url, header) ?: continue
             if (
                 cookie.name != "SESSID" ||
-                    cookie.domain !in setOf(url.host, "coolapk.com") ||
+                    (cookie.domain != url.host && cookie.domain != "coolapk.com") ||
                     cookie.path.length > 256
             )
                 continue
-            if (cookie.value.isEmpty() || cookie.expiresAt <= now()) {
+            val currentTime = now()
+            if (cookie.value.isEmpty() || cookie.expiresAt <= currentTime) {
                 clear()
                 return null
             }
-            if (!Regex("^[A-Za-z0-9,._~%+/-]{1,512}$").matches(cookie.value)) continue
-            val oldHash = hash()
+            if (!SESSID_VALUE_REGEX.matches(cookie.value)) continue
+            val oldHash = hashFor(currentIdentity)
             state =
                 state.copy(
                     session =
@@ -107,30 +132,33 @@ class ApiSessionStore(
                             cookie.domain,
                             cookie.hostOnly,
                             cookie.path,
-                            minOf(cookie.expiresAt, now() + 7 * 86400000L),
+                            minOf(cookie.expiresAt, currentTime + 7 * 86400000L),
                         ),
                 )
-            if (oldHash != hash()) state = state.copy(validation = null)
+            val newHash = digest(cookie.value)
+            if (oldHash != newHash) state = state.copy(validation = null)
             revision++
             persist()
-            return hash()
+            return newHash
         }
-        return hash()
+        return hashFor(currentIdentity)
     }
 
     @Synchronized
     fun acceptValidation(proof: String, context: Context, acceptedSession: String) {
-        if (context.identity != active() || acceptedSession != hash()) return
+        ensureLoaded()
+        val currentIdentity = active()
+        if (context.identity != currentIdentity || acceptedSession != hashFor(currentIdentity)) return
         state =
             state.copy(
                 validation =
                     Validation(
-                        active().hash,
+                        currentIdentity.hash,
                         acceptedSession,
                         proof,
                         now() + 86400000L,
                         process,
-                        active().generation,
+                        currentIdentity.generation,
                     ),
             )
         persist()
@@ -138,25 +166,38 @@ class ApiSessionStore(
 
     @Synchronized
     fun clearValidation() {
+        ensureLoaded()
         state = state.copy(validation = null)
         persist()
     }
 
     @Synchronized
     fun clear() {
+        loaded = true
         revision++
         state = State()
         persist()
     }
 
     private fun persist() {
-        runCatching { write(gson.toJson(state)) }
+        runCatching { write(sharedGson.toJson(state)) }
     }
 
     companion object {
-        fun digest(value: String): String =
-            MessageDigest.getInstance("SHA-256")
-                .digest(value.toByteArray(Charsets.UTF_8))
-                .joinToString("") { "%02x".format(it.toInt() and 255) }
+        private val sharedGson = Gson()
+        private val SESSID_VALUE_REGEX = Regex("^[A-Za-z0-9,._~%+/-]{1,512}$")
+        private val HEX_CHARS = "0123456789abcdef".toCharArray()
+
+        fun digest(value: String): String {
+            val bytes =
+                MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
+            val chars = CharArray(bytes.size * 2)
+            for (i in bytes.indices) {
+                val b = bytes[i].toInt() and 0xFF
+                chars[i * 2] = HEX_CHARS[b ushr 4]
+                chars[i * 2 + 1] = HEX_CHARS[b and 0x0F]
+            }
+            return String(chars)
+        }
     }
 }

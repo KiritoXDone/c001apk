@@ -70,13 +70,20 @@ object NetworkModule {
         return retrofit.create(ApiService::class.java)
     }
 
+    @Singleton
+    @Provides
+    fun provideGsonConverterFactory(): GsonConverterFactory = GsonConverterFactory.create()
+
     @Api1Service
     @Singleton
     @Provides
-    fun provideApi1ServiceRetrofit(@Api1Service okHttpClient: OkHttpClient): Retrofit {
+    fun provideApi1ServiceRetrofit(
+        @Api1Service okHttpClient: OkHttpClient,
+        converterFactory: GsonConverterFactory,
+    ): Retrofit {
         return Retrofit.Builder()
             .baseUrl(API_BASE_URL)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(converterFactory)
             .client(okHttpClient)
             .build()
     }
@@ -84,10 +91,13 @@ object NetworkModule {
     @Api1ServiceNoRedirect
     @Singleton
     @Provides
-    fun provideApi1ServiceNoRetrofit(@Api1ServiceNoRedirect okHttpClient: OkHttpClient): Retrofit {
+    fun provideApi1ServiceNoRetrofit(
+        @Api1ServiceNoRedirect okHttpClient: OkHttpClient,
+        converterFactory: GsonConverterFactory,
+    ): Retrofit {
         return Retrofit.Builder()
             .baseUrl(API_BASE_URL)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(converterFactory)
             .client(okHttpClient)
             .build()
     }
@@ -95,10 +105,13 @@ object NetworkModule {
     @Api1StreamService
     @Singleton
     @Provides
-    fun provideApi1StreamServiceRetrofit(@Api1StreamService okHttpClient: OkHttpClient): Retrofit {
+    fun provideApi1StreamServiceRetrofit(
+        @Api1StreamService okHttpClient: OkHttpClient,
+        converterFactory: GsonConverterFactory,
+    ): Retrofit {
         return Retrofit.Builder()
             .baseUrl(API_BASE_URL)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(converterFactory)
             .client(okHttpClient)
             .build()
     }
@@ -106,10 +119,13 @@ object NetworkModule {
     @Api2Service
     @Singleton
     @Provides
-    fun provideApi2ServiceRetrofit(@Api1Service okHttpClient: OkHttpClient): Retrofit {
+    fun provideApi2ServiceRetrofit(
+        @Api1Service okHttpClient: OkHttpClient,
+        converterFactory: GsonConverterFactory,
+    ): Retrofit {
         return Retrofit.Builder()
             .baseUrl(API2_BASE_URL)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(converterFactory)
             .client(okHttpClient)
             .build()
     }
@@ -117,10 +133,13 @@ object NetworkModule {
     @AccountService
     @Singleton
     @Provides
-    fun provideAccountServiceRetrofit(@AccountService okHttpClient: OkHttpClient): Retrofit {
+    fun provideAccountServiceRetrofit(
+        @AccountService okHttpClient: OkHttpClient,
+        converterFactory: GsonConverterFactory,
+    ): Retrofit {
         return Retrofit.Builder()
             .baseUrl(ACCOUNT_BASE_URL)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(converterFactory)
             .client(okHttpClient)
             .build()
     }
@@ -143,16 +162,9 @@ object NetworkModule {
     @Api1ServiceNoRedirect
     @Singleton
     @Provides
-    fun provideNoOkHttpClient(): OkHttpClient {
-        return OkHttpClient.Builder()
-            .addInterceptor(
-                com.example.c001apk.compose.logic.network.session.RequestSession.capture,
-            )
-            .addInterceptor(com.example.c001apk.compose.logic.network.ApiFailureInterceptor())
-            .addInterceptor(com.example.c001apk.compose.logic.network.CaptchaInterceptor())
-            .addNetworkInterceptor(AddCookiesInterceptor)
-            .followRedirects(false)
-            .build()
+    fun provideNoOkHttpClient(@Api1Service okHttpClient: OkHttpClient): OkHttpClient {
+        // 复用主客户端连接池与调度器，仅关闭自动重定向。
+        return okHttpClient.newBuilder().followRedirects(false).build()
     }
 
     @Api1StreamService

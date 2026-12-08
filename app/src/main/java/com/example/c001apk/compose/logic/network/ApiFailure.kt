@@ -4,8 +4,11 @@ import androidx.annotation.StringRes
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.settings.AppLanguage
 import com.example.c001apk.compose.util.CoolapkRequestPolicy
+import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import java.io.IOException
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -94,9 +97,9 @@ class ApiFailureInterceptor : Interceptor {
         )
             return response
         if (response.code !in 200..399) {
-            val accessFailure = if (response.code in listOf(400, 401, 403)) {
+            val accessFailure = if (response.code == 400 || response.code == 401 || response.code == 403) {
                 runCatching {
-                    val body = JsonParser.parseString(response.peekBody(1024 * 1024).string()).asJsonObject
+                    val body = readApiEnvelope(response) ?: return@runCatching null
                     ApiFailures.fromBody(body)?.takeIf {
                         it.kind == ApiFailureKind.CAPTCHA || it.kind == ApiFailureKind.AUTHENTICATION
                     }
@@ -113,11 +116,7 @@ class ApiFailureInterceptor : Interceptor {
         // 二进制图片与下载接口不参与 JSON 响应校验。
         val type = response.body?.contentType()?.subtype.orEmpty()
         if (!type.contains("json") && !type.contains("text")) return response
-        val body =
-            runCatching {
-                JsonParser.parseString(response.peekBody(1024 * 1024).string()).asJsonObject
-            }
-                .getOrNull() ?: return response
+        val body = runCatching { readApiEnvelope(response) }.getOrNull() ?: return response
         if (
             body.get("messageStatus")?.let {
                 !it.isJsonNull && it.asString == "err_request_captcha"
@@ -130,5 +129,41 @@ class ApiFailureInterceptor : Interceptor {
             throw failure
         }
         return response
+    }
+
+    // 流式读取顶层状态字段并跳过 data 正文，避免对整份响应体构建 Gson DOM 树。
+    private fun readApiEnvelope(response: Response): JsonObject? {
+        response.peekBody(1024 * 1024).charStream().use { stream ->
+            val reader = JsonReader(stream)
+            reader.isLenient = true
+            if (reader.peek() != JsonToken.BEGIN_OBJECT) return null
+            val envelope = JsonObject()
+            reader.beginObject()
+            while (reader.hasNext()) {
+                when (val name = reader.nextName()) {
+                    "data" -> {
+                        if (reader.peek() == JsonToken.NULL) {
+                            reader.nextNull()
+                            envelope.add("data", JsonNull.INSTANCE)
+                        } else {
+                            reader.skipValue()
+                            envelope.add("data", DATA_PRESENT_PLACEHOLDER)
+                        }
+                    }
+                    "messageStatus",
+                    "message",
+                    "error",
+                    "status",
+                    "code" -> envelope.add(name, JsonParser.parseReader(reader))
+                    else -> reader.skipValue()
+                }
+            }
+            reader.endObject()
+            return envelope
+        }
+    }
+
+    private companion object {
+        val DATA_PRESENT_PLACEHOLDER = JsonObject()
     }
 }
