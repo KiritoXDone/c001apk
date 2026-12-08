@@ -131,6 +131,7 @@ fun LazyListScope.ItemCard(
             listItemsIndexed(
                 items = loadingState.response,
                 key = { _, item -> item.entityId + item.dateline + item.fuid + item.likeUid },
+                contentType = { _, item -> feedItemContentType(item) },
             ) { index, item ->
                 FeedListEntry(
                     item = item,
@@ -538,23 +539,12 @@ fun LazyStaggeredGridScope.GridItemCard(
             gridItemsIndexed(
                 items = loadingState.response,
                 key = { index, item -> "${item.entityType}:${item.id ?: item.entityId}:$index" },
+                contentType = { _, item -> feedItemContentType(item) },
                 span = { _, item ->
                     if (cardStyle == FeedListCardStyle.LIKED_PREVIEWS && item.entityType == "feed_reply") {
                         StaggeredGridItemSpan.SingleLane
                     } else if (isReceivedLikeList) StaggeredGridItemSpan.FullLine
-                    else if (
-                        item.entityType in
-                            setOf(
-                                "feed",
-                                "apk",
-                                "product",
-                                "user",
-                                "topic",
-                                "contacts",
-                                "recentHistory",
-                                "collection",
-                            )
-                    )
+                    else if (item.entityType in SINGLE_LANE_ENTITY_TYPES)
                         StaggeredGridItemSpan.SingleLane
                     else StaggeredGridItemSpan.FullLine
                 },
@@ -594,3 +584,19 @@ fun LazyStaggeredGridScope.GridItemCard(
         }
     }
 }
+
+private val SINGLE_LANE_ENTITY_TYPES =
+    setOf(
+        "feed",
+        "apk",
+        "product",
+        "user",
+        "topic",
+        "contacts",
+        "recentHistory",
+        "collection",
+    )
+
+private fun feedItemContentType(item: HomeFeedResponse.Data): Any =
+    if (item.entityType == "card") "card:${item.entityTemplate.orEmpty()}"
+    else item.entityType.orEmpty()

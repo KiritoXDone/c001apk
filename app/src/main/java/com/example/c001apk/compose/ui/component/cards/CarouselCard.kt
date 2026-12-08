@@ -10,6 +10,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,6 +21,7 @@ import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.theme.cardBg
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 
 /** Created by bggRGjQaUbCoE on 2024/6/3 */
@@ -31,23 +34,32 @@ fun CarouselCard(
 
     entities?.let {
         Box {
-            val dataList = it.toMutableList()
-            if (it.size > 1) {
-                dataList.add(0, it.last())
-                dataList.add(dataList[1])
-            }
+            val dataList =
+                remember(it) {
+                    if (it.size > 1) {
+                        ArrayList<HomeFeedResponse.Entities>(it.size + 2).apply {
+                            add(it.last())
+                            addAll(it)
+                            add(it.first())
+                        }
+                    } else {
+                        it
+                    }
+                }
 
             val pagerState =
                 rememberPagerState(initialPage = if (it.size > 1) 1 else 0) { dataList.size }
 
             if (it.size > 1) {
-                LaunchedEffect(pagerState.currentPage) {
-                    if (pagerState.currentPage == 0) {
-                        delay(500)
-                        pagerState.scrollToPage(pagerState.pageCount - 2)
-                    } else if (pagerState.currentPage == pagerState.pageCount - 1) {
-                        delay(500)
-                        pagerState.scrollToPage(1)
+                LaunchedEffect(pagerState) {
+                    snapshotFlow { pagerState.currentPage }.collectLatest { page ->
+                        if (page == 0) {
+                            delay(500)
+                            pagerState.scrollToPage(pagerState.pageCount - 2)
+                        } else if (page == pagerState.pageCount - 1) {
+                            delay(500)
+                            pagerState.scrollToPage(1)
+                        }
                     }
                 }
             }
@@ -56,7 +68,7 @@ fun CarouselCard(
                 modifier =
                     modifier.fillMaxWidth().wrapContentHeight().squircleSurface(cardBg(), 16.dp),
                 state = pagerState,
-                beyondViewportPageCount = if (it.size > 1) it.size else 0,
+                beyondViewportPageCount = if (it.size > 1) 1 else 0,
             ) { index ->
                 val item = dataList[index]
                 CoilLoader(

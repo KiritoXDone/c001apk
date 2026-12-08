@@ -60,17 +60,17 @@ internal fun CloudHistoryList(padding: PaddingValues, onOpenLink: (String, Strin
             HistoryTimeSection.entries.forEach { section ->
                 val entries = sections[section].orEmpty()
                 if (entries.isNotEmpty()) {
-                    item(key = "section:${section.name}") {
+                    item(key = "section:${section.name}", contentType = "section") {
                         SmallTitle(stringResource(section.titleRes), modifier = Modifier.padding(top = 4.dp))
                     }
-                    itemsIndexed(entries, key = { _, entry -> "entry:${entry.id}" }) { index, entry ->
+                    itemsIndexed(entries, key = { _, entry -> "entry:${entry.id}" }, contentType = { _, _ -> "entry" }) { index, entry ->
                         GroupedListItem(first = index == 0, last = index == entries.lastIndex, showDivider = false) {
                             CloudHistoryRow(entry, onOpenLink)
                         }
                     }
                 }
             }
-            item(key = "footer") {
+            item(key = "footer", contentType = "footer") {
                 Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     when {
                         model.loading -> CircularProgressIndicator(Modifier.size(24.dp))

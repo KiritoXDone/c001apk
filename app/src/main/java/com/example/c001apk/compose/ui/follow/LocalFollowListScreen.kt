@@ -47,13 +47,14 @@ fun LocalFollowListScreen(
         topBar = { MiuixTopBar(title = stringResource(R.string.follow_local_title), navigationIcon = { BackButton(onBack) }) },
     ) { padding ->
         val listState = rememberLazyListState()
+        val targetsByType = remember(prefs.localFollowTargets) { prefs.localFollowTargets.groupBy { it.type } }
         TopBarScrollEffect { listState.animateScrollToItem(0) }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
             contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
         ) {
-            item(key = "settings") {
+            item(key = "settings", contentType = "settings") {
                 PreferenceGroup(title = stringResource(R.string.follow_settings)) {
                     SwitchPreference(
                         title = stringResource(R.string.user_quiet_follow),
@@ -70,7 +71,7 @@ fun LocalFollowListScreen(
                     SmallTitle(stringResource(R.string.follow_local_count, prefs.localFollows.size))
                 }
             }
-            itemsIndexed(prefs.localFollows, key = { _, user -> user.uid }) { index, user ->
+            itemsIndexed(prefs.localFollows, key = { _, user -> user.uid }, contentType = { _, _ -> "user" }) { index, user ->
                 GroupedListItem(first = index == 0, last = index == prefs.localFollows.lastIndex) {
                     LocalFollowUserRow(
                         user,
@@ -80,9 +81,9 @@ fun LocalFollowListScreen(
                 }
             }
             LocalFollowTargetType.entries.forEach { type ->
-                val targets = prefs.localFollowTargets.filter { it.type == type }
+                val targets = targetsByType[type].orEmpty()
                 if (targets.isNotEmpty()) {
-                    item(key = type.name) {
+                    item(key = type.name, contentType = "section") {
                         SmallTitle(stringResource(
                             when (type) {
                                 LocalFollowTargetType.TOPIC -> R.string.follow_topics
@@ -90,7 +91,7 @@ fun LocalFollowListScreen(
                             },
                         ))
                     }
-                    itemsIndexed(targets, key = { _, target -> target.key }) { index, target ->
+                    itemsIndexed(targets, key = { _, target -> target.key }, contentType = { _, _ -> "target" }) { index, target ->
                         GroupedListItem(first = index == 0, last = index == targets.lastIndex) {
                             LocalFollowRow(
                                 title = target.title,
@@ -102,7 +103,7 @@ fun LocalFollowListScreen(
                 }
             }
             if (!prefs.hasLocalFollows) {
-                item(key = "hint") {
+                item(key = "hint", contentType = "hint") {
                     PreferenceGroup {
                         BasicComponent(title = stringResource(R.string.follow_local_empty),
                             summary = stringResource(if (prefs.isLogin) R.string.follow_quiet_hint else R.string.follow_local_hint))

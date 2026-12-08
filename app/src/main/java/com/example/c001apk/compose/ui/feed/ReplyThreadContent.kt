@@ -103,6 +103,7 @@ fun ReplyThreadContent(
                             itemsIndexed(
                                 replies,
                                 key = { index, item -> "reply:${item.id}:$index" },
+                                contentType = { _, _ -> "reply" },
                             ) { index, reply ->
                                 Column {
                                     CompositionLocalProvider(

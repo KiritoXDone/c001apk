@@ -198,9 +198,12 @@ internal fun MessageScreen(
         )
     }
 
-    viewModel.toastText?.let {
-        context.makeToast(it)
-        viewModel.resetToastText()
+    val toastText = viewModel.toastText
+    LaunchedEffect(toastText) {
+        toastText?.let {
+            context.makeToast(it)
+            viewModel.resetToastText()
+        }
     }
 }
 

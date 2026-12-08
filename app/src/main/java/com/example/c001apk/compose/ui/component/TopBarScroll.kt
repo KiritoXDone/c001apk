@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
@@ -17,7 +18,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 internal val LocalTopBarScroll = staticCompositionLocalOf<MutableSharedFlow<Unit>?> { null }
-private val LocalTopBarScrollActive = staticCompositionLocalOf { true }
+private val LocalTopBarScrollActive = compositionLocalOf { true }
 
 /** Pager neighbours stay composed, but only the visible page should move. */
 @Composable

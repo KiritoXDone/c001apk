@@ -70,8 +70,8 @@ internal fun LocalHistoryList(
         HistoryTimeSection.entries.forEach { section ->
             val rows = sections[section].orEmpty()
             if (rows.isNotEmpty()) {
-                item(key = "section:${section.name}") { SmallTitle(stringResource(section.titleRes), Modifier.padding(top = 4.dp)) }
-                itemsIndexed(rows, key = { _, entry -> entry.id!! }) { index, entry ->
+                item(key = "section:${section.name}", contentType = "section") { SmallTitle(stringResource(section.titleRes), Modifier.padding(top = 4.dp)) }
+                itemsIndexed(rows, key = { _, entry -> entry.id!! }, contentType = { _, _ -> "historyRow" }) { index, entry ->
                     val record = byId.getValue(entry.id!!)
                     GroupedListItem(first = index == 0, last = index == rows.lastIndex, showDivider = false) {
                         CloudHistoryRow(entry,

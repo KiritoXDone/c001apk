@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,19 +58,27 @@ fun CarouselScreen(
 
     var refreshState by remember { mutableStateOf(false) }
 
+    val loadingState = viewModel.loadingState
     val tabList =
-        (viewModel.loadingState as? LoadingState.Success<List<HomeFeedResponse.Data>>)
-            ?.response
-            ?.find { it.entityTemplate == "iconTabLinkGridCard" }
-            ?.entities
-            ?.map { TopicBean(it.url.orEmpty(), it.title.orEmpty()) }
-            .orEmpty()
+        remember(loadingState) {
+            (loadingState as? LoadingState.Success<List<HomeFeedResponse.Data>>)
+                ?.response
+                ?.find { it.entityTemplate == "iconTabLinkGridCard" }
+                ?.entities
+                ?.map { TopicBean(it.url.orEmpty(), it.title.orEmpty()) }
+                .orEmpty()
+        }
+    val tabTitles = remember(tabList) { tabList.map { it.title } }
     val pagerState = if (tabList.isNotEmpty()) rememberPagerState { tabList.size } else null
+    val catalogDisplayState = remember(loadingState) { productCatalogContent(loadingState) }
 
     val context = LocalContext.current
-    viewModel.toastText?.let {
-        viewModel.resetToastText()
-        context.makeToast(it)
+    val toastText = viewModel.toastText
+    LaunchedEffect(toastText) {
+        toastText?.let {
+            viewModel.resetToastText()
+            context.makeToast(it)
+        }
     }
 
     Scaffold(
@@ -94,7 +103,7 @@ fun CarouselScreen(
                 )
                 if (pagerState != null) {
                     MiuixPagerTabRow(
-                        tabs = tabList.map { it.title },
+                        tabs = tabTitles,
                         pagerState = pagerState,
                         onReselect = { refreshState = true },
                     )
@@ -109,7 +118,7 @@ fun CarouselScreen(
                 resetRefreshState = {},
                 paddingValues = paddingValues,
                 needTopPadding = true,
-                displayState = productCatalogContent(viewModel.loadingState),
+                displayState = catalogDisplayState,
                 listHeader = {
                     ProductCatalogHeader(viewModel.catalogHeader, onOpenLink, viewModel::selectCatalogSort)
                 },

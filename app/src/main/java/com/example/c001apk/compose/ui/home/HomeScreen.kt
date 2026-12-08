@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -265,9 +267,7 @@ fun HomeScreen(
 
         val context = LocalContext.current
         val prefs = LocalUserPreferences.current
-        val selectedTabIndex = pagerState.currentPage.coerceIn(tabList.indices)
-        val currentTabType = tabList[selectedTabIndex]
-        val canPublish = isLogin && !prefs.hideHomePublishButton && currentTabType == TabType.FEED
+        val tabTitles = tabList.map { stringResource(tabTitleRes(it)) }
 
         LaunchedEffect(pagerState, tabList) {
             snapshotFlow { pagerState.settledPage }
@@ -284,37 +284,20 @@ fun HomeScreen(
                         onSearch = onSearch,
                         showSearchAction = showSearchAction,
                         actions = {
-                            if (canPublish) {
-                                MiuixToolbarIconButton(
-                                    onClick = rememberHapticClick {
-                                        val intent = Intent(context, ReplyActivity::class.java)
-                                        intent.putExtra("type", "createFeed")
-                                        val animationBundle =
-                                            ActivityOptionsCompat.makeCustomAnimation(
-                                                context,
-                                                R.anim.anim_bottom_sheet_slide_up,
-                                                R.anim.anim_bottom_sheet_slide_down,
-                                            ).toBundle()
-                                        context.startActivity(intent, animationBundle)
-                                    },
-                                ) {
-                                    Icon(MiuixIconVectors.edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
-                                }
-                            }
-                            if (currentTabType == TabType.APP && prefs.checkUpdate) {
-                                val apps = hiltViewModel<AppListViewModel>().appList
-                                if (apps.isNotEmpty()) {
-                                    MiuixToolbarIconButton(onClick = { onCheckUpdate(apps.map(AppItem::toUpdateCheckItem)) }) {
-                                        Icon(MiuixIconVectors.update, contentDescription = stringResource(R.string.settings_check_app_updates), modifier = Modifier.size(24.dp))
-                                    }
-                                }
-                            }
+                            HomeTopBarActions(
+                                pagerState = pagerState,
+                                tabList = tabList,
+                                hideHomePublishButton = prefs.hideHomePublishButton,
+                                checkUpdate = prefs.checkUpdate,
+                                context = context,
+                                onCheckUpdate = onCheckUpdate,
+                            )
                         },
                     )
                     MiuixPagerTabRow(
                         modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
                         withContour = true,
-                        tabs = tabList.map { stringResource(tabTitleRes(it)) },
+                        tabs = tabTitles,
                         pagerState = pagerState,
                         onReselect = onRefresh,
                     )
@@ -333,7 +316,10 @@ fun HomeScreen(
                     state = pagerState,
                     key = { index -> tabList[index].name },
                 ) { index ->
-                    TopBarScrollPage(pagerState.currentPage == index) {
+                    val isCurrentPage by remember(pagerState, index) {
+                        derivedStateOf { pagerState.currentPage == index }
+                    }
+                    TopBarScrollPage(isCurrentPage) {
                         when (val type = tabList[index]) {
                             TabType.FOLLOW,
                             TabType.FEED,
@@ -341,7 +327,7 @@ fun HomeScreen(
                             TabType.COOLPIC ->
                                 HomeFeedScreen(
                                     paddingValues = pagePadding,
-                                    refreshState = refreshState && index == pagerState.currentPage,
+                                    refreshState = refreshState && isCurrentPage,
                                     resetRefreshState = resetRefreshState,
                                     type = type,
                                     onViewUser = onViewUser,
@@ -354,7 +340,7 @@ fun HomeScreen(
                             TabType.APP ->
                                 AppListScreen(
                                     paddingValues = pagePadding,
-                                    refreshState = refreshState && index == pagerState.currentPage,
+                                    refreshState = refreshState && isCurrentPage,
                                     resetRefreshState = resetRefreshState,
                                     onViewApp = onViewApp,
                                 )
@@ -372,6 +358,46 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeTopBarActions(
+    pagerState: PagerState,
+    tabList: List<TabType>,
+    hideHomePublishButton: Boolean,
+    checkUpdate: Boolean,
+    context: android.content.Context,
+    onCheckUpdate: (List<UpdateCheckItem>) -> Unit,
+) {
+    // 将 currentPage 读取隔离在操作栏内部，切页时不触发外层 Scaffold 重组。
+    val currentTabType by remember(pagerState, tabList) {
+        derivedStateOf { tabList[pagerState.currentPage.coerceIn(tabList.indices)] }
+    }
+    if (isLogin && !hideHomePublishButton && currentTabType == TabType.FEED) {
+        MiuixToolbarIconButton(
+            onClick = rememberHapticClick {
+                val intent = Intent(context, ReplyActivity::class.java)
+                intent.putExtra("type", "createFeed")
+                val animationBundle =
+                    ActivityOptionsCompat.makeCustomAnimation(
+                        context,
+                        R.anim.anim_bottom_sheet_slide_up,
+                        R.anim.anim_bottom_sheet_slide_down,
+                    ).toBundle()
+                context.startActivity(intent, animationBundle)
+            },
+        ) {
+            Icon(MiuixIconVectors.edit, contentDescription = stringResource(R.string.feed_publish), modifier = Modifier.size(24.dp))
+        }
+    }
+    if (currentTabType == TabType.APP && checkUpdate) {
+        val apps = hiltViewModel<AppListViewModel>().appList
+        if (apps.isNotEmpty()) {
+            MiuixToolbarIconButton(onClick = { onCheckUpdate(apps.map(AppItem::toUpdateCheckItem)) }) {
+                Icon(MiuixIconVectors.update, contentDescription = stringResource(R.string.settings_check_app_updates), modifier = Modifier.size(24.dp))
             }
         }
     }

@@ -78,7 +78,10 @@ internal fun MiuixPopupOverlay(
     val mounted = remember { mutableStateOf(false) }
     val currentShow by rememberUpdatedState(show)
     val currentOnDismissFinished by rememberUpdatedState(onDismissFinished)
-    LaunchedEffect(show) { if (show) mounted.value = true }
+    // 仅在真正展开时挂载弹层，避免列表中未打开菜单为空转 LaunchedEffect 创建协程。
+    if (show && !mounted.value) {
+        LaunchedEffect(Unit) { mounted.value = true }
+    }
     if (!mounted.value) return
     BlockParentNavigationGestures()
     PopupLayout(

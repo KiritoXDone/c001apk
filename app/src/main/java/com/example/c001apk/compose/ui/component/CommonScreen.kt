@@ -121,7 +121,7 @@ fun CommonScreen(
                 state = lazyListState,
             ) {
                 if (listHeader != null) {
-                    item(key = "listHeader", span = StaggeredGridItemSpan.FullLine) { listHeader() }
+                    item(key = "listHeader", contentType = "listHeader", span = StaggeredGridItemSpan.FullLine) { listHeader() }
                 }
                 GridItemCard(
                     isReceivedLikeList = isReceivedLikeList,
@@ -159,7 +159,7 @@ fun CommonScreen(
 
                 val footer = viewModel.footerState
                 if (displayState is LoadingState.Success && footer != FooterState.Success) {
-                    item(key = "footer", span = StaggeredGridItemSpan.FullLine) {
+                    item(key = "footer", contentType = "footer", span = StaggeredGridItemSpan.FullLine) {
                         PaginationFooter(
                             modifier = Modifier.padding(horizontal = 12.dp),
                             footerState = footer,

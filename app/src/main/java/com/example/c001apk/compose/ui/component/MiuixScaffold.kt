@@ -34,7 +34,8 @@ fun MiuixScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // WebView's hardware compositor must draw once, outside the backdrop recording pass.
-    val backdrop = rememberBarBackdrop(blurBars)
+    // 无顶栏与底栏时没有任何组件采样背景，跳过全屏离屏录制以节省 GPU 填充率。
+    val backdrop = rememberBarBackdrop(blurBars && (topBar != null || bottomBar != null))
     val topBarStyle = LocalUserPreferences.current.topBarStyle
     val collapseTabs = LocalUserPreferences.current.collapseTabsOnScroll
     val tabScrollThreshold = with(LocalDensity.current) { 12.dp.toPx() }

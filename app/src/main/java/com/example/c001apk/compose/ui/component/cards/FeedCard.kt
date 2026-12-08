@@ -186,19 +186,23 @@ fun FeedRows(
     targetRow: HomeFeedResponse.TargetRow?,
     onOpenLink: (String, String?) -> Unit,
 ) {
-    val dataList = relationRows?.toMutableList() ?: ArrayList()
-    targetRow?.let {
-        dataList.add(
-            0,
-            HomeFeedResponse.RelationRows(
-                it.id.orEmpty(),
-                it.logo,
-                it.title,
-                it.url,
-                it.targetType.toString(),
-            ),
-        )
-    }
+    val dataList =
+        remember(relationRows, targetRow) {
+            buildList((relationRows?.size ?: 0) + if (targetRow != null) 1 else 0) {
+                targetRow?.let {
+                    add(
+                        HomeFeedResponse.RelationRows(
+                            it.id.orEmpty(),
+                            it.logo,
+                            it.title,
+                            it.url,
+                            it.targetType.toString(),
+                        ),
+                    )
+                }
+                relationRows?.let(::addAll)
+            }
+        }
 
     if (dataList.isNotEmpty()) {
         LazyRow(
@@ -207,7 +211,7 @@ fun FeedRows(
             contentPadding = PaddingValues(horizontal = if (isFeedContent) 16.dp else 10.dp),
         ) {
             dataList.forEach {
-                item(key = it.url) {
+                item(key = it.url, contentType = "relationRow") {
                     IconMiniScrollCardItem(
                         isFeedContent = false,
                         logoUrl = it.logo.orEmpty(),
@@ -237,12 +241,13 @@ fun FeedBottomInfo(
     Row(
         modifier = modifier.fillMaxWidth().padding(top = 10.dp),
     ) {
+        val bottomTimeLabel = remember(dateline) { fromToday(dateline) }
         Text(
             modifier = Modifier.weight(1f),
             text =
                 if (isFeedContent) {
                     if (ip.isNotEmpty()) stringResource(R.string.feed_posted_at, ip) else EMPTY_STRING
-                } else fromToday(dateline),
+                } else bottomTimeLabel,
             style = MiuixTheme.textStyles.body2.copy(fontSize = 14.sp),
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
@@ -648,18 +653,18 @@ fun FeedHeader(
         }
 
         if (isFeedContent || !data.infoHtml.isNullOrEmpty()) {
+            val fromLabel =
+                remember(isFeedContent, data.dateline, data.infoHtml) {
+                    if (isFeedContent) fromToday(data.dateline ?: 0)
+                    else data.infoHtml.orEmpty().richToString()
+                }
             Text(
                 modifier =
                     Modifier.padding(start = 10.dp).constrainAs(from) {
                         start.linkTo(avatar.end)
                         top.linkTo(username.bottom)
                     },
-                text =
-                    if (isFeedContent)
-                        fromToday(
-                            data.dateline ?: 0,
-                        )
-                    else data.infoHtml.orEmpty().richToString(),
+                text = fromLabel,
                 style = MiuixTheme.textStyles.body2.copy(fontSize = 13.sp),
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 maxLines = 1,
@@ -667,6 +672,7 @@ fun FeedHeader(
             )
         }
 
+        val deviceLabel = remember(data.deviceTitle) { data.deviceTitle?.richToString().orEmpty() }
         IconText(
             modifier =
                 Modifier.padding(
@@ -685,7 +691,7 @@ fun FeedHeader(
                         width = Dimension.fillToConstraints
                     },
             imageVector = MiuixIconVectors.myDevice,
-            title = data.deviceTitle?.richToString().orEmpty(),
+            title = deviceLabel,
             textSize = 13f,
         )
 

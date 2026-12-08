@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.R
@@ -41,8 +42,9 @@ import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -395,12 +397,14 @@ private fun PrizeRow(prize: EventDetailResponse.SponsorPrize) {
     }
 }
 
+private val EVENT_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.CHINA)
+
 @Composable
 private fun registrationPeriod(event: EventDetailResponse.Data): String {
-    val start = event.registrationStart?.formatEventDate()
-    val end = event.registrationEnd?.formatEventDate()
+    val start = remember(event.registrationStart) { event.registrationStart?.formatEventDate() }
+    val end = remember(event.registrationEnd) { event.registrationEnd?.formatEventDate() }
     return if (start != null && end != null) stringResource(R.string.event_registration_time, start, end) else stringResource(R.string.event_time_unknown)
 }
 
 private fun Long.formatEventDate(): String =
-    SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(Date(this * 1000))
+    EVENT_DATE_FORMATTER.format(Instant.ofEpochSecond(this).atZone(ZoneId.systemDefault()))

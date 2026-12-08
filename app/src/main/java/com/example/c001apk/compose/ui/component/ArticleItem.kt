@@ -85,7 +85,11 @@ fun LazyListScope.ArticleItem(
                 }
             }
         }
-    itemsIndexed(articleList, key = { _, item -> item.key }) { _, item ->
+    itemsIndexed(
+        articleList,
+        key = { _, item -> item.key },
+        contentType = { _, item -> item.type },
+    ) { _, item ->
         ReadingSurface {
             FeedArticleCard(item = item, onOpenLink = onOpenLink, onCopyText = onCopyText)
         }

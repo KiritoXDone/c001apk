@@ -72,30 +72,31 @@ internal fun MiuixGlassMenu(
         )
         return
     }
-    var anchorBounds by remember { mutableStateOf(Rect.Zero) }
+    val anchorHolder = remember { AnchorCoordinatesHolder() }
     var retainedAnchorBounds by remember { mutableStateOf(Rect.Zero) }
     Spacer(
         Modifier.onGloballyPositioned { coordinates ->
-            val anchor = coordinates.parentLayoutCoordinates ?: coordinates
-            anchorBounds = anchor.boundsInWindow()
+            anchorHolder.coordinates = coordinates.parentLayoutCoordinates ?: coordinates
         },
     )
     var retainedContent by remember { mutableStateOf(content) }
     SideEffect {
         if (expanded) {
             retainedContent = content
-            retainedAnchorBounds = anchorBounds
+            anchorHolder.coordinates
+                ?.takeIf { it.isAttached }
+                ?.let { retainedAnchorBounds = it.boundsInWindow() }
         }
     }
     val displayedContent = if (expanded) content else retainedContent
-    val backdrop = LocalPopupBackdrop.current?.rawBackdrop
-    val visuals = GlassPopupDefaults.visuals(
-        material = if (backdrop != null) GlassPopupDefaults.material() else null,
-    )
     val anchor = LocalMiuixMenuAnchor.current
     val currentExpanded by rememberUpdatedState(expanded)
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
     MiuixPopupOverlay(expanded, onDismissFinished) { visible, reportContent ->
+        val backdrop = LocalPopupBackdrop.current?.rawBackdrop
+        val visuals = GlassPopupDefaults.visuals(
+            material = if (backdrop != null) GlassPopupDefaults.material() else null,
+        )
         val menuContent: @Composable () -> Unit = {
             reportContent()
             CompositionLocalProvider(LocalGlassMenuExpanded provides currentExpanded) { displayedContent() }
@@ -125,6 +126,10 @@ internal fun MiuixGlassMenu(
     }
 }
 
+private class AnchorCoordinatesHolder {
+    var coordinates: LayoutCoordinates? = null
+}
+
 @Composable
 private fun MiuixWindowGlassMenu(
     expanded: Boolean,
@@ -135,16 +140,23 @@ private fun MiuixWindowGlassMenu(
     enableWindowDim: Boolean,
     content: @Composable () -> Unit,
 ) {
+    val anchorHolder = remember { AnchorCoordinatesHolder() }
     var anchorBoundsOnScreen by remember { mutableStateOf<Rect?>(null) }
     Spacer(
         Modifier.onGloballyPositioned { coordinates ->
-            val anchor = coordinates.parentLayoutCoordinates ?: coordinates
-            val windowOrigin = anchor.windowOriginOnScreen()
-            if (windowOrigin.isSpecified) {
-                anchorBoundsOnScreen = anchor.boundsInWindow().translate(windowOrigin)
-            }
+            anchorHolder.coordinates = coordinates.parentLayoutCoordinates ?: coordinates
         },
     )
+    SideEffect {
+        if (expanded) {
+            anchorHolder.coordinates?.takeIf { it.isAttached }?.let { anchor ->
+                val windowOrigin = anchor.windowOriginOnScreen()
+                if (windowOrigin.isSpecified) {
+                    anchorBoundsOnScreen = anchor.boundsInWindow().translate(windowOrigin)
+                }
+            }
+        }
+    }
 
     var isWindowMounted by remember { mutableStateOf(false) }
     var isPanelMounted by remember { mutableStateOf(false) }

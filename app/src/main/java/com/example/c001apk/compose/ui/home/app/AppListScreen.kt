@@ -72,7 +72,15 @@ fun AppListScreen(
             items(
                 items = sortedApps,
                 key = { it.packageInfo.packageName },
+                contentType = { "app" },
             ) {
+                val iconRequest =
+                    remember(context, it.packageInfo) {
+                        ImageRequest.Builder(context)
+                            .data(it.packageInfo)
+                            .crossfade(true)
+                            .build()
+                    }
                 top.yukonga.miuix.kmp.basic.Card(
                     Modifier.padding(horizontal = 12.dp),
                 ) {
@@ -84,11 +92,7 @@ fun AppListScreen(
                         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         startAction = {
                             AsyncImage(
-                                model =
-                                    ImageRequest.Builder(context)
-                                        .data(it.packageInfo)
-                                        .crossfade(true)
-                                        .build(),
+                                model = iconRequest,
                                 contentDescription = null,
                                 modifier = Modifier.width(44.dp).height(44.dp),
                             )

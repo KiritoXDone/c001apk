@@ -9,10 +9,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +30,9 @@ import com.example.c001apk.compose.ui.component.cards.AppUpdateCard
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
 import com.example.c001apk.compose.util.Utils.getBase64
 import com.example.c001apk.compose.util.downloadApk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -46,25 +46,27 @@ fun AppUpdateScreen(
 
     val context = LocalContext.current
     val layoutDirection = LocalLayoutDirection.current
+    val scope = rememberCoroutineScope()
     val viewModel =
         hiltViewModel<AppViewModel, AppViewModel.ViewModelFactory> { factory ->
             factory.create(EMPTY_STRING)
         }
-    var count by remember { mutableIntStateOf(0) }
+    val updateState = viewModel.updateState
+    val count = (updateState as? LoadingState.Success)?.response?.size ?: 0
 
-    fun checkUpdate() {
-        data?.let { data ->
+    suspend fun requestUpdateCheck() {
+        val items = data ?: return
+        val encoded = withContext(Dispatchers.Default) {
             val updateCheckJsonObject = JSONObject()
-            data.forEach {
-                updateCheckJsonObject.put(it.key, it.value)
-            }
-            viewModel.fetchAppsUpdate(updateCheckJsonObject.toString().getBase64(false))
+            items.forEach { updateCheckJsonObject.put(it.key, it.value) }
+            updateCheckJsonObject.toString().getBase64(false)
         }
+        viewModel.fetchAppsUpdate(encoded)
     }
 
     LaunchedEffect(Unit) {
         if (viewModel.updateState is LoadingState.Loading) {
-            checkUpdate()
+            requestUpdateCheck()
         }
     }
 
@@ -103,57 +105,53 @@ fun AppUpdateScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            when (viewModel.updateState) {
+            when (updateState) {
                 LoadingState.Loading,
                 LoadingState.Empty,
                 is LoadingState.Error -> {
-                    item(key = "updateState", span = StaggeredGridItemSpan.FullLine) {
+                    item(key = "updateState", contentType = "state", span = StaggeredGridItemSpan.FullLine) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             LoadingCard(
                                 modifier = Modifier.align(Alignment.Center),
-                                state = viewModel.updateState,
+                                state = updateState,
                                 onClick =
-                                    if (viewModel.updateState is LoadingState.Loading) null
-                                    else ::checkUpdate,
+                                    if (updateState is LoadingState.Loading) null
+                                    else { { scope.launch { requestUpdateCheck() } } },
                             )
                         }
                     }
                 }
 
                 is LoadingState.Success -> {
-                    (viewModel.updateState as? LoadingState.Success)?.response?.let {
-                        count = it.size
-                        itemsIndexed(
-                            it,
-                            key = { _, item -> item.packageName + item.id },
-                        ) { _, item ->
-                            AppUpdateCard(
-                                data = item,
-                                onViewApp = onViewApp,
-                                onDownloadApk = { packageName, id, title, versionName, versionCode
-                                    ->
-                                    viewModel.packageName = packageName
-                                    viewModel.id = id
-                                    viewModel.title = title
-                                    viewModel.versionName = versionName
-                                    viewModel.versionCode = versionCode
-                                    viewModel.onGetDownloadLink()
-                                },
-                            )
-                        }
+                    itemsIndexed(
+                        updateState.response,
+                        key = { _, item -> item.packageName + item.id },
+                        contentType = { _, _ -> "updateCard" },
+                    ) { _, item ->
+                        AppUpdateCard(
+                            data = item,
+                            onViewApp = onViewApp,
+                            onDownloadApk = { packageName, id, title, versionName, versionCode ->
+                                viewModel.packageName = packageName
+                                viewModel.id = id
+                                viewModel.title = title
+                                viewModel.versionName = versionName
+                                viewModel.versionCode = versionCode
+                                viewModel.onGetDownloadLink()
+                            },
+                        )
                     }
                 }
             }
         }
     }
 
-    when {
-        viewModel.downloadApk -> {
+    LaunchedEffect(viewModel.downloadApk) {
+        if (viewModel.downloadApk) {
+            val url = viewModel.downloadUrl
+            val fileName = "${viewModel.title}-${viewModel.versionName}-${viewModel.versionCode}.apk"
             viewModel.reset()
-            context.downloadApk(
-                viewModel.downloadUrl,
-                "${viewModel.title}-${viewModel.versionName}-${viewModel.versionCode}.apk",
-            )
+            context.downloadApk(url, fileName)
         }
     }
 }

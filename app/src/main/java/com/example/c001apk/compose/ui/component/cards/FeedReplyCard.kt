@@ -94,8 +94,8 @@ fun FeedReplyCard(
     var dropdownMenuExpanded by remember { mutableStateOf(false) }
     val performHapticClick = rememberHapticClick {}
 
-    val isFeedReply by lazy { data.fetchType == "feed_reply" }
-    val isLikeReply by lazy { data.likeUserInfo != null }
+    val isFeedReply = data.fetchType == "feed_reply"
+    val isLikeReply = data.likeUserInfo != null
     val detailComments = LocalDetailComments.current
     val threadCorners = LocalReplyThreadCorners.current
     val detailHorizontal = LocalDetailReplyHorizontalPadding.current
@@ -231,8 +231,10 @@ fun FeedReplyCard(
             onOpenLink = onOpenLink,
         )
 
+        val replyTimestamp = if (isLikeReply) (data.likeTime ?: 0) else (data.dateline ?: 0)
+        val replyDateLabel = remember(replyTimestamp) { fromToday(replyTimestamp) }
         Text(
-            text = fromToday(if (isLikeReply) (data.likeTime ?: 0) else (data.dateline ?: 0)),
+            text = replyDateLabel,
             modifier =
                 Modifier.padding(
                         start = if (isLikeReply || data.feed != null) 0.dp else FEED_REPLY_AVATAR_GAP,
