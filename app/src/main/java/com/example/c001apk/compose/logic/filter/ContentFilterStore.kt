@@ -9,7 +9,11 @@ import kotlinx.coroutines.flow.map
 
 @Singleton
 class ContentFilterStore @Inject constructor(private val preferences: DataStore<UserPreferencesCompat>) {
-    val data = preferences.data.map { ContentFilterPreferences.decode(it.contentFilterJson) }.distinctUntilChanged()
+    val data = preferences.data
+        .map { it.contentFilterJson }
+        .distinctUntilChanged()
+        .map { ContentFilterPreferences.decode(it) }
+        .distinctUntilChanged()
 
     suspend fun update(change: (ContentFilterPreferences) -> ContentFilterPreferences) {
         preferences.updateData { current ->

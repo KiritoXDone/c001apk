@@ -47,24 +47,26 @@ data class TwilightRule(
 
     fun validate() {
         validString(id, 100)
-        require(id.matches(Regex("[a-zA-Z0-9_.:-]+")) && !id.startsWith("personal.")) { "远程规则 ID 无效" }
+        require(TWILIGHT_RULE_ID_REGEX.matches(id) && !id.startsWith("personal.")) { "远程规则 ID 无效" }
         validString(reason, 200)
-        require(kind in setOf("author", "topic", "text") && level in setOf("standard", "strict"))
+        require(kind in VALID_KINDS && level in VALID_LEVELS)
         require(scopes.isNotEmpty() && scopes.size <= 3 && scopes.distinct().size == scopes.size &&
-            scopes.all { it in setOf("feed", "comment", "user") })
+            scopes.all { it in VALID_SCOPES })
         validStrings(values, 200, 256)
         validStrings(exceptions, 16, 128)
         require(groups.size <= 8 && maxDistance in 1..240)
         groups.forEach { validStrings(it, 16, 256) }
         if (kind == "text") {
             require(values.isEmpty() && groups.isNotEmpty() && groups.all { it.isNotEmpty() })
-            require(groups.flatten().all { term ->
-                val normalized = normalizeFilterText(term)
-                normalized.isNotEmpty() && EXCLUDED_TERMS.none(normalized::contains)
+            require(groups.all { group ->
+                group.all { term ->
+                    val normalized = normalizeFilterText(term)
+                    normalized.isNotEmpty() && EXCLUDED_TERMS.none(normalized::contains)
+                }
             })
         } else {
             require(values.isNotEmpty() && groups.isEmpty() && exceptions.isEmpty() && level == "standard")
-            if (kind == "author") require(values.all { it.matches(Regex("[1-9][0-9]{0,19}")) })
+            if (kind == "author") require(values.all { TWILIGHT_AUTHOR_UID_REGEX.matches(it) })
         }
         reviewedAt?.let(::validDate)
         validStrings(sources, 8, 2048)
@@ -76,6 +78,12 @@ data class TwilightRule(
 }
 
 internal val EXCLUDED_TERMS = listOf("lsp", "手冲", "后入", "性压抑")
+private val TWILIGHT_RULE_ID_REGEX = Regex("[a-zA-Z0-9_.:-]+")
+private val TWILIGHT_AUTHOR_UID_REGEX = Regex("[1-9][0-9]{0,19}")
+private val ISO_DATE_REGEX = Regex("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?(Z|[+-]\\d{2}:\\d{2})")
+private val VALID_KINDS = setOf("author", "topic", "text")
+private val VALID_LEVELS = setOf("standard", "strict")
+private val VALID_SCOPES = setOf("feed", "comment", "user")
 
 private fun validString(value: String, max: Int) {
     require(value.isNotEmpty() && value.length <= max && value.trim() == value &&
@@ -88,6 +96,6 @@ private fun validStrings(values: List<String>, maxCount: Int, maxLength: Int) {
 }
 
 private fun validDate(value: String) {
-    require(value.length <= 40 && value.matches(Regex("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?(Z|[+-]\\d{2}:\\d{2})")))
+    require(value.length <= 40 && ISO_DATE_REGEX.matches(value))
     OffsetDateTime.parse(value)
 }

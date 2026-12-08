@@ -19,7 +19,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun rememberContentFilter(): ContentFilterEngine {
     val json = LocalUserPreferences.current.contentFilterJson
-    return remember(json) { ContentFilterEngine(ContentFilterPreferences.decode(json)) }
+    return remember(json) { ContentFilterEngine.forJson(json) }
 }
 
 /** Returns before constructing the hidden content's images or interactive targets. */
@@ -31,7 +31,7 @@ fun FilteredContentNotice(
 ): Boolean {
     val filter = rememberContentFilter()
     if (!filter.isEnabled) return false
-    val input = data.filterInput(scope) ?: return false
+    val input = remember(data, scope) { data.filterInput(scope) } ?: return false
     return FilteredContentNotice(input, modifier, filter)
 }
 
@@ -41,7 +41,8 @@ fun FilteredContentNotice(
     modifier: Modifier = Modifier,
     filter: ContentFilterEngine = rememberContentFilter(),
 ): Boolean {
-    val match = filter.match(input)
+    if (!filter.isEnabled) return false
+    val match = remember(filter, input) { filter.match(input) }
     val model: ContentFilterViewModel? = if (match == null) null else hiltViewModel()
     return ContentFilterGate(
         input, match, modifier,
