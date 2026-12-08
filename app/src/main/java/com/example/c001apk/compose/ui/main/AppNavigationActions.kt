@@ -122,8 +122,12 @@ fun AppNavigator.navigateToWebView(url: String, isLogin: Boolean = false) =
 fun AppNavigator.navigateToSearch(title: String?, pageType: String?, pageParam: String?) =
     navigate(AppDestination.Search(title, pageType, pageParam))
 fun AppNavigator.navigateToSearchResult(
-    keyword: String, title: String?, pageType: String?, pageParam: String?,
-) = navigate(AppDestination.SearchResult(keyword, title, pageType, pageParam))
+    keyword: String,
+    title: String?,
+    pageType: String?,
+    pageParam: String?,
+    initialTab: Int = 0,
+) = navigate(AppDestination.SearchResult(keyword, title, pageType, pageParam, initialTab))
 fun AppNavigator.navigateToApp(packageName: String) = navigate(AppDestination.App(packageName))
 fun AppNavigator.navigateToCarousel(url: String, title: String) = navigate(AppDestination.Carousel(url, title))
 fun AppNavigator.navigateToEvent(id: String) = navigate(AppDestination.Event(id))

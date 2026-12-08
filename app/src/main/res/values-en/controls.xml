@@ -73,6 +73,11 @@
     <string name="search_user_feeds">Search this user\'s posts</string>
     <string name="search_topic_feeds">Search posts in this topic</string>
     <string name="search_product_feeds">Search posts about this product</string>
+    <string name="search_history_expand">Show all</string>
+    <string name="search_submit_query">Search \"%1$s\"</string>
+    <string name="search_submit_in_scope">Search \"%2$s\" in %1$s</string>
+    <string name="search_fill_query">Fill search query</string>
+    <string name="search_matching_history">Matching history</string>
     <string name="user_view_profile">View user profile</string>
     <string name="user_view_named_profile">View %1$s\'s profile</string>
     <string name="user_profile">User profile</string>

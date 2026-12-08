@@ -73,6 +73,11 @@
     <string name="search_user_feeds">이 사용자의 게시물 검색</string>
     <string name="search_topic_feeds">이 주제의 게시물 검색</string>
     <string name="search_product_feeds">이 기기 관련 게시물 검색</string>
+    <string name="search_history_expand">모두 보기</string>
+    <string name="search_submit_query">\"%1$s\" 검색</string>
+    <string name="search_submit_in_scope">%1$s에서 \"%2$s\" 검색</string>
+    <string name="search_fill_query">검색창에 입력</string>
+    <string name="search_matching_history">관련 기록</string>
     <string name="user_view_profile">프로필 보기</string>
     <string name="user_view_named_profile">%1$s 프로필 보기</string>
     <string name="user_profile">프로필</string>

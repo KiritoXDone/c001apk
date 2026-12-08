@@ -3,6 +3,7 @@ package com.example.c001apk.compose.ui.search
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.isVisible
@@ -32,6 +33,8 @@ fun SearchContentScreen(
     updateInitPage: () -> Unit,
     onReport: (String, ReportType) -> Unit,
     onSelectUser: ((HomeFeedResponse.Data) -> Unit)? = null,
+    listHeader: (@Composable () -> Unit)? = null,
+    listModifier: Modifier = Modifier,
 ) {
 
     val view = LocalView.current
@@ -71,6 +74,8 @@ fun SearchContentScreen(
         resetRefreshState = resetRefreshState,
         paddingValues = paddingValues,
         needTopPadding = true,
+        listHeader = listHeader,
+        listModifier = listModifier,
         onViewUser = { uid ->
             val selected = if (searchType == SearchType.USER && onSelectUser != null && uid.isNotBlank()) {
                 (viewModel.loadingState as? LoadingState.Success)?.response?.firstOrNull {

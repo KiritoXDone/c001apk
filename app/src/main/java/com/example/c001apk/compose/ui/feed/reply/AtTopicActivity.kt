@@ -7,31 +7,39 @@ import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
-import com.example.c001apk.compose.R
-import com.example.c001apk.compose.logic.settings.AppLanguage
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import com.example.c001apk.compose.ui.component.BackButton
-import com.example.c001apk.compose.ui.component.MiuixHeader as TopAppBar
+import com.example.c001apk.compose.R
+import com.example.c001apk.compose.logic.settings.AppLanguage
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
+import com.example.c001apk.compose.ui.component.MiuixSearchCircleButton
 import com.example.c001apk.compose.ui.component.MiuixSearchTextField
+import com.example.c001apk.compose.ui.component.MiuixSearchTopBar
 import com.example.c001apk.compose.ui.search.SearchContentScreen
 import com.example.c001apk.compose.ui.search.SearchFeedType
 import com.example.c001apk.compose.ui.search.SearchOrderType
@@ -40,9 +48,14 @@ import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import com.example.c001apk.compose.util.CookieUtil
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private const val MENTION_SEARCH_DEBOUNCE_MS = 260L
 
 @AndroidEntryPoint
 class AtTopicActivity : ComponentActivity() {
@@ -55,6 +68,7 @@ class AtTopicActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         val type = intent.getStringExtra("type") ?: "user"
         setContent {
             C001apkComposeTheme(
@@ -110,92 +124,127 @@ private fun AtTopicScreen(
 ) {
     val isTopic = type == "topic"
     var keyword by rememberSaveable { mutableStateOf("") }
+    var activeQuery by rememberSaveable { mutableStateOf("") }
     val title = stringResource(if (isTopic) R.string.mention_search_topic else R.string.mention_search_user)
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val topBarScrollBehavior = MiuixScrollBehavior()
+    val scrollModifier = Modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection)
+
+    LaunchedEffect(keyword) {
+        val trimmed = keyword.trim()
+        if (trimmed.isEmpty()) {
+            activeQuery = ""
+        } else {
+            delay(MENTION_SEARCH_DEBOUNCE_MS)
+            activeQuery = trimmed
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                navigationIcon = { BackButton { onBack() } },
-                title = {
-                    Text(
-                        text = title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            MiuixSearchTopBar(
+                title = title,
+                scrollBehavior = topBarScrollBehavior,
+                trailingAction = {
+                    MiuixSearchCircleButton(onClick = onBack) {
+                        Icon(
+                            imageVector = MiuixIconVectors.close1,
+                            contentDescription = stringResource(R.string.action_close),
+                            modifier = Modifier.size(20.dp),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
                 },
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding),
-        ) {
-            AtTopicSearchField(keyword, title) { keyword = it }
-
-            if (keyword.isBlank()) {
-                if (isTopic) {
-                    Text(
-                        text = stringResource(R.string.mention_hot_topics),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        style =
-                            MiuixTheme.textStyles.headline2.copy(
-                                fontWeight = FontWeight.Medium,
-                            ),
-                    )
-                    HotTopicList(onSelect = onSelect)
-                } else {
-                    val recentUsers by viewModel.recentUsers.collectAsStateWithLifecycle(initialValue = emptyList())
-                    FollowUserList(
-                        uid = CookieUtil.uid,
-                        recentUsers = recentUsers,
-                        onSelectUser = onSelectUser,
-                    )
-                }
-            } else {
-                SearchContentScreen(
-                    searchType = if (isTopic) SearchType.TOPIC else SearchType.USER,
+            ) {
+                AtTopicSearchField(
                     keyword = keyword,
-                    pageType = null,
-                    pageParam = null,
-                    refreshState = false,
-                    resetRefreshState = {},
-                    feedType = SearchFeedType.ALL,
-                    orderType = SearchOrderType.DATELINE,
-                    paddingValues = PaddingValues(0.dp),
-                    onViewUser = {},
-                    onViewFeed = { _, _ -> },
-                    onOpenLink = { _, itemTitle ->
-                        val targetTitle = itemTitle.orEmpty().trim()
-                        if (targetTitle.isNotEmpty()) {
-                            if (isTopic) onSelect("#$targetTitle# ")
-                            else onSelectUser(AtUser(targetTitle, ""))
-                        }
+                    title = title,
+                    modifier = Modifier.fillMaxWidth(),
+                    onSearch = {
+                        val trimmed = keyword.trim()
+                        activeQuery = trimmed
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
                     },
-                    onCopyText = {},
-                    updateInitPage = {},
-                    onReport = { _, _ -> },
-                    onSelectUser = if (isTopic) null else { item ->
-                        item.asAtUser()?.let(onSelectUser)
-                    },
+                    onKeywordChange = { keyword = it },
                 )
             }
+        },
+    ) { padding ->
+        if (activeQuery.isBlank()) {
+            if (isTopic) {
+                HotTopicList(
+                    paddingValues = padding,
+                    listModifier = scrollModifier,
+                    onSelect = onSelect,
+                )
+            } else {
+                val recentUsers by viewModel.recentUsers.collectAsStateWithLifecycle(initialValue = emptyList())
+                FollowUserList(
+                    uid = CookieUtil.uid,
+                    recentUsers = recentUsers,
+                    contentPadding = padding,
+                    listModifier = scrollModifier,
+                    onSelectUser = onSelectUser,
+                )
+            }
+        } else {
+            SearchContentScreen(
+                searchType = if (isTopic) SearchType.TOPIC else SearchType.USER,
+                keyword = activeQuery,
+                pageType = null,
+                pageParam = null,
+                refreshState = false,
+                resetRefreshState = {},
+                feedType = SearchFeedType.ALL,
+                orderType = SearchOrderType.DATELINE,
+                paddingValues = padding,
+                onViewUser = {},
+                onViewFeed = { _, _ -> },
+                onOpenLink = { _, itemTitle ->
+                    val targetTitle = itemTitle.orEmpty().trim()
+                    if (targetTitle.isNotEmpty()) {
+                        if (isTopic) onSelect("#$targetTitle# ")
+                        else onSelectUser(AtUser(targetTitle, ""))
+                    }
+                },
+                onCopyText = {},
+                updateInitPage = {},
+                onReport = { _, _ -> },
+                onSelectUser = if (isTopic) null else { item ->
+                    item.asAtUser()?.let(onSelectUser)
+                },
+                listModifier = scrollModifier,
+            )
         }
     }
 }
 
 @Composable
-internal fun AtTopicSearchField(keyword: String, title: String, onKeywordChange: (String) -> Unit) {
+internal fun AtTopicSearchField(
+    keyword: String,
+    title: String,
+    modifier: Modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+    onSearch: () -> Unit = {},
+    onKeywordChange: (String) -> Unit,
+) {
     MiuixSearchTextField(
         value = keyword,
         onValueChange = onKeywordChange,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-            .testTag("at_search_field"),
+        modifier = modifier.testTag("at_search_field"),
         label = title,
+        textStyle = MiuixTheme.textStyles.main,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
     )
 }
 
 @Composable
 private fun HotTopicList(
+    paddingValues: PaddingValues,
+    listModifier: Modifier,
     onSelect: (String) -> Unit,
 ) {
     SearchContentScreen(
@@ -207,7 +256,7 @@ private fun HotTopicList(
         resetRefreshState = {},
         feedType = SearchFeedType.ALL,
         orderType = SearchOrderType.DATELINE,
-        paddingValues = PaddingValues(0.dp),
+        paddingValues = paddingValues,
         onViewUser = {},
         onViewFeed = { _, _ -> },
         onOpenLink = { _, itemTitle ->
@@ -219,5 +268,14 @@ private fun HotTopicList(
         onCopyText = {},
         updateInitPage = {},
         onReport = { _, _ -> },
+        listHeader = {
+            Text(
+                text = stringResource(R.string.mention_hot_topics),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
+                style = MiuixTheme.textStyles.title4.copy(fontWeight = FontWeight.SemiBold),
+                color = MiuixTheme.colorScheme.onSurface,
+            )
+        },
+        listModifier = listModifier,
     )
 }

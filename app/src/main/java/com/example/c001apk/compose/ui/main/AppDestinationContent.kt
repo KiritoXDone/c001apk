@@ -247,15 +247,16 @@ internal fun AppDestinationContent(
                     onQueryChange = { navigator.updateSearchInput(entryId, it) },
                     onBackClick = navigator::popBackStack,
                     title = title,
-                    onSearch = { keyword ->
-                        navigator.navigateToSearchResult(keyword, title, pageType, pageParam)
+                    pageType = pageType,
+                    onSearch = { keyword, initialTab ->
+                        navigator.navigateToSearchResult(keyword, title, pageType, pageParam, initialTab)
                     },
                 )
             }
         }
 
         is AppDestination.SearchResult -> {
-            var initialPage by rememberSaveable { mutableIntStateOf(0) }
+            var initialPage by rememberSaveable(route.initialTab) { mutableIntStateOf(route.initialTab) }
             val keyword = route.keyword
             val title = route.title
             val pageType = route.pageType

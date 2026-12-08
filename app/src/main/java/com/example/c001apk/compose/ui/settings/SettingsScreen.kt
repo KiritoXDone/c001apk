@@ -16,15 +16,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.InputTransformation
@@ -38,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.focus.FocusRequester
@@ -62,6 +58,8 @@ import com.example.c001apk.compose.logic.settings.AppLanguage.findActivity
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.blacklist.BlackListType
 import com.example.c001apk.compose.ui.component.LocalDialogClose
+import com.example.c001apk.compose.ui.component.MiuixSearchCircleButton
+import com.example.c001apk.compose.ui.component.MiuixSearchTopBar
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
 import com.example.c001apk.compose.ui.component.MiuixAlertDialog as AlertDialog
 import com.example.c001apk.compose.ui.component.MiuixDialogButton as TextButton
@@ -82,7 +80,6 @@ import java.util.Formatter
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
@@ -90,7 +87,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
-private enum class SettingsSection(@param:StringRes val titleRes: Int, val icon: ImageVector) {
+internal enum class SettingsSection(@param:StringRes val titleRes: Int, val icon: ImageVector) {
     Appearance(R.string.settings_section_appearance, MiuixIconVectors.theme),
     Content(R.string.settings_section_content, MiuixIconVectors.notes),
     Privacy(R.string.settings_section_privacy, MiuixIconVectors.privacySecurity),
@@ -162,6 +159,7 @@ fun SettingsScreen(
         showHapticStrengthDialog = true
     }
     val sectionTitles = SettingsSection.entries.associateWith { stringResource(it.titleRes) }
+    val sectionSearchLabels = rememberSettingsSectionLabels()
     val languageLabel = stringResource(R.string.settings_language)
     var language by remember { mutableStateOf(AppLanguage.current(context)) }
     val languageItems =
@@ -197,35 +195,30 @@ fun SettingsScreen(
                 label = "settingsSearch",
             ) { expanded ->
                 if (expanded) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .windowInsetsPadding(
-                                WindowInsets.statusBars.union(WindowInsets.displayCutout),
-                            )
-                            .padding(bottom = 12.dp),
-                    ) {
-                    SearchBar(
-                        inputField = {
-                            MiuixSearchField(
-                                query = searchQuery,
-                                onQueryChange = { searchQuery = it },
-                                onSearch = {},
-                                expanded = true,
-                                onExpandedChange = { if (!it) closeSearch() },
-                                modifier = Modifier.testTag("settings-search"),
-                                label = "",
-                                shouldAutoFocus = true,
-                            )
-                        },
-                        onExpandedChange = { if (!it) closeSearch() },
-                        expanded = true,
-                        outsideEndAction = {
-                            MiuixToolbarIconButton(onClick = closeSearch) {
-                                Icon(MiuixIconVectors.close1, contentDescription = stringResource(R.string.settings_search_close))
+                    MiuixSearchTopBar(
+                        title = stringResource(R.string.search_hint),
+                        scrollBehavior = topBarScrollBehavior,
+                        trailingAction = {
+                            MiuixSearchCircleButton(onClick = closeSearch) {
+                                Icon(
+                                    MiuixIconVectors.close1,
+                                    contentDescription = stringResource(R.string.settings_search_close),
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                )
                             }
                         },
-                    ) {}
+                    ) {
+                        MiuixSearchField(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            onSearch = {},
+                            expanded = true,
+                            onExpandedChange = { if (!it) closeSearch() },
+                            modifier = Modifier.fillMaxWidth().testTag("settings-search"),
+                            label = stringResource(R.string.settings_search_open),
+                            shouldAutoFocus = true,
+                        )
                     }
                 } else {
                     TopAppBar(
@@ -277,11 +270,20 @@ fun SettingsScreen(
                                 end = paddingValues.calculateRightPadding(layoutDirection),
                             ),
                     ) {
-                        val visibleSections =
-                            SettingsSection.entries.filter { matchesSearch(sectionTitles.getValue(it)) }
-                        visibleSections.forEach { section ->
+                        val isFiltering = searchQuery.isNotBlank()
+                        val sectionMatches = SettingsSection.entries.mapNotNull { section ->
+                            val match = matchSettingsEntry(
+                                query = searchQuery,
+                                title = sectionTitles.getValue(section),
+                                itemLabels = sectionSearchLabels.getValue(section),
+                            )
+                            if (match.isMatched) section to match else null
+                        }
+                        sectionMatches.forEach { (section, match) ->
+                            val matchedSummary = match.matchedLabels.takeIf { isFiltering && it.isNotEmpty() }
+                                ?.joinToString(" · ")
                             item(key = section.name) {
-                                if (section == SettingsSection.Appearance) {
+                                if (section == SettingsSection.Appearance && !isFiltering) {
                                     PreferenceGroup {
                                         BasicListItem(
                                             headlineText = sectionTitles.getValue(section),
@@ -310,6 +312,7 @@ fun SettingsScreen(
                                 } else {
                                     BasicListItem(
                                         headlineText = sectionTitles.getValue(section),
+                                        supportingText = matchedSummary,
                                         leadingImageVector = section.icon,
                                         holdDownState = wide && activeSection == section,
                                         onClick = {
@@ -321,6 +324,21 @@ fun SettingsScreen(
                                         },
                                     )
                                 }
+                            }
+                        }
+                        if (isFiltering && matchesSearch(languageLabel)) {
+                            item(key = "language_search") {
+                                SelectionListItem(
+                                    leadingImageVector = MiuixIconVectors.translate,
+                                    title = languageLabel,
+                                    value = language,
+                                    selections = languageItems,
+                                    onSelected = { tag ->
+                                        language = tag
+                                        AppLanguage.set(context, tag)
+                                        context.findActivity()?.recreate()
+                                    },
+                                )
                             }
                         }
                         if (matchesSearch(accountsLabel)) {
@@ -347,15 +365,24 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        if (searchQuery.isNotBlank() && visibleSections.isEmpty() &&
+                        if (isFiltering && sectionMatches.isEmpty() &&
+                            !matchesSearch(languageLabel) &&
                             !matchesSearch(accountsLabel) && !matchesSearch(aboutLabel)
                         ) {
                             item(key = "no-results") {
-                                Text(
-                                    text = stringResource(R.string.settings_search_empty),
-                                    modifier = Modifier.fillMaxWidth().padding(28.dp),
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 24.dp, vertical = 48.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_search_empty),
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
                             }
                         }
                     }

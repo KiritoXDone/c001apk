@@ -73,6 +73,11 @@
     <string name="search_user_feeds">搜索此用户的动态</string>
     <string name="search_topic_feeds">搜索此话题的动态</string>
     <string name="search_product_feeds">搜索此产品的动态</string>
+    <string name="search_history_expand">展开全部</string>
+    <string name="search_submit_query">搜索“%1$s”</string>
+    <string name="search_submit_in_scope">在 %1$s 中搜索“%2$s”</string>
+    <string name="search_fill_query">填入搜索框</string>
+    <string name="search_matching_history">相关历史</string>
     <string name="user_view_profile">查看用户主页</string>
     <string name="user_view_named_profile">查看%1$s的主页</string>
     <string name="user_profile">用户主页</string>

@@ -73,6 +73,11 @@
     <string name="search_user_feeds">このユーザーの投稿を検索</string>
     <string name="search_topic_feeds">このトピックの投稿を検索</string>
     <string name="search_product_feeds">この製品の投稿を検索</string>
+    <string name="search_history_expand">すべて表示</string>
+    <string name="search_submit_query">「%1$s」を検索</string>
+    <string name="search_submit_in_scope">%1$s 内で「%2$s」を検索</string>
+    <string name="search_fill_query">検索欄に入力</string>
+    <string name="search_matching_history">一致する履歴</string>
     <string name="user_view_profile">プロフィールを見る</string>
     <string name="user_view_named_profile">%1$s のプロフィールを見る</string>
     <string name="user_profile">プロフィール</string>

@@ -13,29 +13,31 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.res.stringResource
-import com.example.c001apk.compose.R
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.RecentAtUser
 import com.example.c001apk.compose.logic.state.FooterState
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.MiuixActionButton
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.cards.AppCard
 import com.example.c001apk.compose.ui.component.cards.AppCardType
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
 import com.example.c001apk.compose.ui.ffflist.FFFContentViewModel
 import com.example.c001apk.compose.ui.theme.cardBg
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -62,6 +64,8 @@ internal fun HomeFeedResponse.Data.asAtUser(): AtUser? {
 internal fun FollowUserList(
     uid: String?,
     recentUsers: List<RecentAtUser>,
+    contentPadding: PaddingValues = PaddingValues(),
+    listModifier: Modifier = Modifier,
     onSelectUser: (AtUser) -> Unit,
 ) {
     val viewModel =
@@ -82,6 +86,8 @@ internal fun FollowUserList(
         stopAutomaticLoading = viewModel.stopAutomaticLoading,
         onLoadMore = viewModel::loadMore,
         onSelectUser = onSelectUser,
+        contentPadding = contentPadding,
+        listModifier = listModifier,
     )
 }
 
@@ -93,7 +99,10 @@ internal fun AtUserSuggestions(
     stopAutomaticLoading: Boolean,
     onLoadMore: () -> Unit,
     onSelectUser: (AtUser) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(),
+    listModifier: Modifier = Modifier,
 ) {
+    val layoutDirection = LocalLayoutDirection.current
     val visibleRecentUsers = recentUsers.take(5)
     val recentNames = visibleRecentUsers.mapTo(mutableSetOf()) { it.username }
     val followedUsers = (state as? LoadingState.Success)?.response.orEmpty().filter {
@@ -104,18 +113,33 @@ internal fun AtUserSuggestions(
         followedUsers.isNotEmpty() || !stopAutomaticLoading || footerState is FooterState.Error
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 6.dp, bottom = 10.dp),
+        modifier = Modifier.fillMaxSize().then(listModifier),
+        contentPadding = PaddingValues(
+            start = contentPadding.calculateLeftPadding(layoutDirection),
+            end = contentPadding.calculateRightPadding(layoutDirection),
+            top = contentPadding.calculateTopPadding() + 8.dp,
+            bottom = contentPadding.calculateBottomPadding() + 12.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (visibleRecentUsers.isNotEmpty()) {
-            item(key = "recent_title") { UserSectionTitle(stringResource(R.string.mention_recent)) }
+            item(key = "recent_title") {
+                UserSectionTitle(
+                    title = stringResource(R.string.mention_recent),
+                    icon = MiuixIconVectors.recent,
+                )
+            }
             items(visibleRecentUsers, key = { "recent_user:${it.username}" }) { user ->
                 RecentAtUserRow(user) { onSelectUser(AtUser(user.username, user.avatar)) }
             }
         }
         if (showFollowSection) {
-            item(key = "follow_title") { UserSectionTitle(stringResource(R.string.mention_following)) }
+            item(key = "follow_title") {
+                UserSectionTitle(
+                    title = stringResource(R.string.mention_following),
+                    icon = MiuixIconVectors.contactsCircle,
+                )
+            }
             when (state) {
                 is LoadingState.Success -> {
                     itemsIndexed(followedUsers) { index, item ->
@@ -151,7 +175,7 @@ internal fun AtUserSuggestions(
                 }
                 else -> item(key = "follow_state") {
                     LoadingCard(
-                        modifier = Modifier.padding(horizontal = 10.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp),
                         state = state,
                         onClick = if (state is LoadingState.Loading) null else onLoadMore,
                     )
@@ -162,33 +186,58 @@ internal fun AtUserSuggestions(
 }
 
 @Composable
-private fun UserSectionTitle(title: String) {
+private fun UserSectionTitle(title: String, @Suppress("UNUSED_PARAMETER") icon: ImageVector) {
     Text(
         text = title,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-        style = MiuixTheme.textStyles.headline2.copy(fontWeight = FontWeight.Medium),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
+        style = MiuixTheme.textStyles.title4.copy(fontWeight = FontWeight.SemiBold),
+        color = MiuixTheme.colorScheme.onSurface,
     )
 }
 
 @Composable
 private fun RecentAtUserRow(user: RecentAtUser, onClick: () -> Unit) {
+    val colors = MiuixTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)
-            .squircleClip(16.dp).background(cardBg()).clickable(onClick = onClick).padding(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .squircleClip(16.dp)
+            .background(cardBg())
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val avatarModifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))
+        val avatarModifier = Modifier.size(42.dp).squircleClip(12.dp)
         if (user.avatar.isBlank()) {
-            Box(avatarModifier.background(MiuixTheme.colorScheme.surfaceContainer))
+            Box(
+                modifier = avatarModifier.background(colors.surfaceContainerHigh),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = MiuixIconVectors.contactsCircle,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = colors.onSurfaceVariantSummary,
+                )
+            }
         } else {
             CoilLoader(modifier = avatarModifier, url = user.avatar)
         }
         Text(
             text = user.username,
-            modifier = Modifier.padding(start = 10.dp),
-            style = MiuixTheme.textStyles.body1,
+            modifier = Modifier.weight(1f),
+            style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
+            color = colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+        )
+        Icon(
+            imageVector = MiuixIconVectors.chevronForward,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = colors.onSurfaceVariantSummary,
         )
     }
 }

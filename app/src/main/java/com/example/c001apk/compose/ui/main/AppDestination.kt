@@ -33,6 +33,7 @@ sealed interface AppDestination {
     ) : AppDestination
     @Serializable data class SearchResult(
         val keyword: String, val title: String?, val pageType: String?, val pageParam: String?,
+        val initialTab: Int = 0,
     ) : AppDestination
     @Serializable data class CopyText(val text: String?) : AppDestination
     @Serializable data class Topic(val tag: String?, val id: String?) : AppDestination

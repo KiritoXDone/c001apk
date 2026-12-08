@@ -15,6 +15,7 @@ import top.yukonga.miuix.kmp.menu.WindowIconCascadingDropdownMenu
 @Composable
 internal fun MiuixCascadingMenu(
     entries: List<DropdownEntry>,
+    useSearchCircleButton: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     if (!shouldUseGlassMenu()) {
@@ -29,14 +30,25 @@ internal fun MiuixCascadingMenu(
     )
     MiuixMenuBox {
         val anchor = checkNotNull(LocalMiuixMenuAnchor.current)
-        MiuixMenuIconButton(
-            onClick = {
-                isHeldDown = true
-                expanded = true
-            },
-            holdDownState = isHeldDown,
-            content = content,
-        )
+        if (useSearchCircleButton) {
+            MiuixSearchCircleButton(
+                onClick = {
+                    isHeldDown = true
+                    expanded = true
+                },
+                holdDownState = isHeldDown,
+                content = content,
+            )
+        } else {
+            MiuixMenuIconButton(
+                onClick = {
+                    isHeldDown = true
+                    expanded = true
+                },
+                holdDownState = isHeldDown,
+                content = content,
+            )
+        }
         MiuixPopupOverlay(expanded, onDismissFinished = { isHeldDown = false }) { visible, reportContent ->
             GlassIconDropdownMenu(
                 show = visible,
