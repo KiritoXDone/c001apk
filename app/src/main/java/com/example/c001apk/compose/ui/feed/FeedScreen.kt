@@ -450,9 +450,10 @@ fun FeedScreen(
                                             dropdownMenuExpanded = false
                                             viewModel.collections.open(id)
                                         },
-                                        onLongClick = localFavoriteClick,
-                                        onLongClickLabel =
-                                            stringResource(if (viewModel.isFav) R.string.feed_remove_local else R.string.feed_save_local),
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(if (viewModel.isFav) R.string.feed_remove_local else R.string.feed_save_local)) },
+                                        onClick = localFavoriteClick,
                                     )
                                     if (ownFeed) {
                                         DropdownMenuItem(

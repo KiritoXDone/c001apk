@@ -17,7 +17,7 @@
     <string name="entry_exists">Already exists</string>
     <string name="favorite_saved">Saved to local favorites</string>
     <string name="favorite_removed">Removed from local favorites</string>
-    <string name="collection_login">Log in to use account collections, or long-press Save to use local favorites</string>
+    <string name="collection_login">Log in to use account collections, or use local favorites instead</string>
     <string name="collection_account_changed">Account changed. Reopen the collections dialog.</string>
     <string name="collection_saved">Saved to account collections</string>
     <string name="collection_removed">Removed from account collections</string>

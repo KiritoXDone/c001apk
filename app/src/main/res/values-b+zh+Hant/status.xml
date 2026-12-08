@@ -18,7 +18,7 @@
     <string name="entry_exists">已存在</string>
     <string name="favorite_saved">已儲存到本地收藏</string>
     <string name="favorite_removed">已取消本地收藏</string>
-    <string name="collection_login">登入後可使用賬號收藏；長按收藏可儲存到本地</string>
+    <string name="collection_login">登入後可使用賬號收藏，未登入可使用本地收藏</string>
     <string name="collection_account_changed">賬號已切換，請重新開啟收藏夾</string>
     <string name="collection_saved">已儲存到賬號收藏夾</string>
     <string name="collection_removed">已取消賬號收藏</string>

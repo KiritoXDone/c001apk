@@ -18,7 +18,7 @@
     <string name="entry_exists">이미 있습니다</string>
     <string name="favorite_saved">로컬 즐겨찾기에 저장되었습니다</string>
     <string name="favorite_removed">로컬 즐겨찾기에서 제거되었습니다</string>
-    <string name="collection_login">로그인하면 계정 컬렉션을 사용할 수 있습니다. 저장을 길게 누르면 로컬 즐겨찾기에 저장됩니다.</string>
+    <string name="collection_login">로그인하면 계정 컬렉션을 사용할 수 있습니다. 로그인하지 않은 경우 로컬 즐겨찾기를 이용하세요.</string>
     <string name="collection_account_changed">계정이 변경되었습니다. 컬렉션을 다시 여세요.</string>
     <string name="collection_saved">계정 컬렉션에 저장되었습니다</string>
     <string name="collection_removed">계정 컬렉션에서 제거되었습니다</string>

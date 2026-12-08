@@ -18,7 +18,7 @@
     <string name="entry_exists">既に存在します</string>
     <string name="favorite_saved">ローカルのお気に入りに保存しました</string>
     <string name="favorite_removed">ローカルのお気に入りから削除しました</string>
-    <string name="collection_login">ログインするとアカウントのコレクションが使えます。「保存」を長押しするとローカル保存できます。</string>
+    <string name="collection_login">ログインするとアカウントのコレクションが使えます。未ログイン時はローカルのお気に入りをご利用ください。</string>
     <string name="collection_account_changed">アカウントが切り替わりました。コレクションを開き直してください。</string>
     <string name="collection_saved">アカウントのコレクションに保存しました</string>
     <string name="collection_removed">アカウントのコレクションから削除しました</string>
