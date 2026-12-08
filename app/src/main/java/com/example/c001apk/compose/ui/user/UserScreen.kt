@@ -374,7 +374,8 @@ fun UserScreen(
                                 .testTag("user_feed_refresh"),
                             refreshTexts = pullToRefreshTexts(),
                             pullToRefreshState = feedRefreshState,
-                            contentPadding = PaddingValues(top = paddingValues.calculateTopPadding()),
+                            // PullToRefresh 位于资料卡下方，顶部偏移需与内层列表一致，避免被动态卡片遮挡。
+                            contentPadding = PaddingValues(top = UserProfileDefaults.SectionSpacing),
                             isRefreshing = viewModel.isRefreshing || viewModel.loadingState is LoadingState.Loading,
                             onRefresh = {
                                 viewModel.isPull = true
