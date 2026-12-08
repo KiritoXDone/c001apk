@@ -42,13 +42,14 @@ class AppUpdates @Inject constructor(@ApplicationContext context: Context) {
     private val _state = MutableStateFlow(State())
     val state = _state.asStateFlow()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val client =
+    private val client by lazy {
         OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .callTimeout(20, TimeUnit.SECONDS)
             .followRedirects(false)
             .build()
+    }
     private var coldChecked = false
     private var job: Job? = null
     private var manualRequested = false

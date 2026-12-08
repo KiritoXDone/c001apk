@@ -16,14 +16,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @Singleton
 class StartupImageCacheCleaner @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val preferences: UserPreferencesRepository,
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     // 每个进程只在首次进入主界面时清理，任务不随 Activity 重建或销毁而取消。
-    private val cleanup = CoroutineScope(SupervisorJob() + Dispatchers.IO).async(
+    private val cleanup = scope.async(
         start = CoroutineStart.LAZY,
     ) {
         try {
@@ -55,10 +58,32 @@ class StartupImageCacheCleaner @Inject constructor(
                 }
             }
         }
-        var failed = false
-        directories.forEach { directory ->
-            if (!directory.deleteRecursively()) failed = true
+        // 先原子重命名腾出目录再异步递归删除，避免启动首帧被文件遍历阻塞。
+        val stamp = System.nanoTime()
+        val deferredDeletes = ArrayList<File>()
+        directories.forEachIndexed { index, directory ->
+            if (!directory.exists()) return@forEachIndexed
+            val trash = File(directory.parentFile, ".c001-trash-$stamp-$index")
+            if (directory.renameTo(trash)) {
+                deferredDeletes.add(trash)
+            } else {
+                deferredDeletes.add(directory)
+            }
         }
-        if (failed) throw IOException("部分图片缓存未能清理")
+        // 同步回收上次异常中断遗留的临时清理目录。
+        (listOf(context.cacheDir) + context.externalCacheDirs.filterNotNull()).forEach { root ->
+            root.listFiles { file -> file.name.startsWith(".c001-trash-") }?.forEach { stale ->
+                if (stale !in deferredDeletes) deferredDeletes.add(stale)
+            }
+        }
+        if (deferredDeletes.isNotEmpty()) {
+            scope.launch {
+                deferredDeletes.forEach { target ->
+                    if (!target.deleteRecursively()) {
+                        Log.w("StartupImageCache", "部分图片缓存未能清理：${target.name}")
+                    }
+                }
+            }
+        }
     }
 }

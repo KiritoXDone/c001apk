@@ -160,9 +160,12 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            CompositionLocalProvider(
-                LocalUserPreferences provides preferences,
-            ) {
+            val lastSyncedPreferences =
+                androidx.compose.runtime.remember {
+                    arrayOfNulls<com.example.c001apk.compose.logic.datastore.UserPreferencesCompat>(1)
+                }
+            if (lastSyncedPreferences[0] !== preferences) {
+                lastSyncedPreferences[0] = preferences
                 com.example.c001apk.compose.util.CookieUtil.publishAccount(preferences)
                 szlmId = preferences.szlmId
                 xAppDevice = preferences.xAppDevice
@@ -189,7 +192,10 @@ class MainActivity : ComponentActivity() {
                 hapticStrength = preferences.hapticStrength
                 customHaptics = preferences.customHaptics
                 reverseHapticEffects = preferences.reverseHapticEffects
-
+            }
+            CompositionLocalProvider(
+                LocalUserPreferences provides preferences,
+            ) {
                 C001apkComposeTheme(
                     darkTheme = preferences.isDarkMode(),
                     themeType = preferences.themeType,

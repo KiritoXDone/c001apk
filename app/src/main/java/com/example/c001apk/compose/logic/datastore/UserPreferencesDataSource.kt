@@ -14,6 +14,7 @@ import com.example.c001apk.compose.logic.smid.withCurrentDevice
 import com.example.c001apk.compose.logic.smid.withDigitalUnionId
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 class UserPreferencesDataSource
@@ -121,10 +122,14 @@ constructor(
         it.withCurrentDevice().copy(deviceIdentityRevision = it.deviceIdentityRevision + 1)
     }
 
-    internal suspend fun initializeMissingDeviceParameters() = userPreferences.updateData { current ->
-        if (current.xAppDevice.isNotBlank()) current
-        else current.withDigitalUnionId(current.szlmId)
-            .copy(deviceIdentityRevision = current.deviceIdentityRevision + 1)
+    internal suspend fun initializeMissingDeviceParameters(): UserPreferencesCompat {
+        val existing = userPreferences.data.first()
+        if (existing.xAppDevice.isNotBlank()) return existing
+        return userPreferences.updateData { current ->
+            if (current.xAppDevice.isNotBlank()) current
+            else current.withDigitalUnionId(current.szlmId)
+                .copy(deviceIdentityRevision = current.deviceIdentityRevision + 1)
+        }
     }
 
     suspend fun setImageQuality(value: Int) =

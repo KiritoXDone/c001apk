@@ -21,22 +21,43 @@ object AppLanguage {
     private const val PREFS = "app_language"
     private const val KEY = "tag"
 
+    @Volatile
+    private var cachedTag: String? = null
+
+    @Volatile
+    private var cachedAppWrapped: Pair<String, Context>? = null
+
     fun current(context: Context): String {
+        cachedTag?.let { return it }
         val tag = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, SYSTEM).orEmpty()
-        return if (tag == "zh") CHINESE else tag
+        val resolved = if (tag == "zh") CHINESE else tag
+        cachedTag = resolved
+        return resolved
     }
 
     fun set(context: Context, tag: String) {
+        val resolved = if (tag == "zh") CHINESE else tag
+        cachedTag = resolved
+        cachedAppWrapped = null
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, tag).apply()
     }
 
     fun wrap(base: Context, tag: String = current(base)): Context {
         if (tag.isEmpty()) return base
+        if (base === c001Application) {
+            cachedAppWrapped?.let { (cached, ctx) ->
+                if (cached == tag) return ctx
+            }
+        }
         val locale = Locale.forLanguageTag(tag)
         val configuration = Configuration(base.resources.configuration)
         configuration.setLocale(locale)
         configuration.setLocales(LocaleList(locale))
-        return base.createConfigurationContext(configuration)
+        val wrapped = base.createConfigurationContext(configuration)
+        if (base === c001Application) {
+            cachedAppWrapped = tag to wrapped
+        }
+        return wrapped
     }
 
     fun getString(@StringRes resId: Int, vararg formatArgs: Any): String =

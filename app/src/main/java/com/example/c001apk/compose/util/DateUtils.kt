@@ -3,9 +3,12 @@ package com.example.c001apk.compose.util
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.c001Application
 import com.example.c001apk.compose.logic.settings.AppLanguage
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 object DateUtils {
     private const val ONE_MINUTE = 60L
@@ -13,10 +16,16 @@ object DateUtils {
     private const val ONE_DAY = 86400L
     private const val ONE_MONTH = 2592000L
 
+    private val formatterCache = ConcurrentHashMap<Pair<String, Locale>, DateTimeFormatter>()
+
+    private fun formatterFor(pattern: String, locale: Locale): DateTimeFormatter =
+        formatterCache.getOrPut(pattern to locale) { DateTimeFormatter.ofPattern(pattern, locale) }
+
     @JvmStatic
     fun fromToday(time: Long): String {
         val context = AppLanguage.wrap(c001Application)
-        val ago = (System.currentTimeMillis() / 1000 - time).coerceAtLeast(0)
+        val nowSeconds = System.currentTimeMillis() / 1000
+        val ago = (nowSeconds - time).coerceAtLeast(0)
         if (ago == 0L) return context.getString(R.string.time_just_now)
         val relative = when {
             ago < ONE_MINUTE -> R.plurals.time_seconds_ago to ago
@@ -29,15 +38,18 @@ object DateUtils {
             val (resource, count) = relative
             return context.resources.getQuantityString(resource, count.toInt(), count)
         }
-        val date = Date(time * 1000)
-        val sameYear = Calendar.getInstance().get(Calendar.YEAR) ==
-            Calendar.getInstance().apply { this.time = date }.get(Calendar.YEAR)
+        val zone = ZoneId.systemDefault()
+        val nowDate = ZonedDateTime.ofInstant(Instant.ofEpochSecond(nowSeconds), zone)
+        val targetDate = ZonedDateTime.ofInstant(Instant.ofEpochSecond(time), zone)
+        val sameYear = nowDate.year == targetDate.year
         val pattern = context.getString(if (sameYear) R.string.time_date_pattern else R.string.time_full_date_pattern)
-        return SimpleDateFormat(pattern, context.resources.configuration.locales[0]).format(date)
+        val locale = context.resources.configuration.locales[0]
+        return formatterFor(pattern, locale).format(targetDate)
     }
 
-    fun timeStamp2Date(time: Long): String = SimpleDateFormat(
-        "yyyy-MM-dd HH:mm:ss",
-        AppLanguage.wrap(c001Application).resources.configuration.locales[0],
-    ).format(Date(time * 1000))
+    fun timeStamp2Date(time: Long): String {
+        val locale = AppLanguage.wrap(c001Application).resources.configuration.locales[0]
+        val dateTime = ZonedDateTime.ofInstant(Instant.ofEpochSecond(time), ZoneId.systemDefault())
+        return formatterFor("yyyy-MM-dd HH:mm:ss", locale).format(dateTime)
+    }
 }

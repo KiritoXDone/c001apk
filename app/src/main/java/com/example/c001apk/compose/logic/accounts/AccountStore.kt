@@ -5,6 +5,7 @@ import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
 import com.example.c001apk.compose.util.CookieUtil
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -22,7 +23,14 @@ class AccountStore @Inject constructor(private val preferences: DataStore<UserPr
             result
         }
 
-    suspend fun initialize() = change { it }
+    suspend fun initialize(): UserPreferencesCompat {
+        val current = preferences.data.first()
+        if (AccountState.migrate(current) == current) {
+            CookieUtil.publishAccount(current)
+            return current
+        }
+        return change { it }
+    }
 
     suspend fun saveLogin(account: SavedAccount, expectedRevision: Long) = change {
         check(it.accountRevision == expectedRevision) { "账号已切换，请重新登录" }
