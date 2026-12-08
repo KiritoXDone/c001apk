@@ -1,6 +1,7 @@
 package com.example.c001apk.compose.ui.component
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
@@ -25,26 +26,36 @@ fun NineImageView(
     val primaryContainer = MiuixTheme.colorScheme.primaryContainer.toArgb()
     val onPrimaryContainer = MiuixTheme.colorScheme.onPrimaryContainer.toArgb()
 
+    val (previewUrls, singleImageSize) =
+        remember(pic, picArr, feedType) {
+            val photos = picArr.orEmpty()
+            val cover =
+                if (photos.isNotEmpty() && (feedType == "feedArticle" || feedType == "trade")) {
+                    pic?.takeIf { it.isNotEmpty() } ?: photos.first()
+                } else null
+            val coverSize = cover?.let { imageDimensionsOrNull(it.removeSuffix(SUFFIX_THUMBNAIL)) }
+            val urls =
+                if (cover != null && coverSize != null && coverSize.first > coverSize.second) {
+                    listOf(cover)
+                } else photos
+            val resolvedSingleSize =
+                urls.singleOrNull()?.let { url ->
+                    if (url == cover) coverSize
+                    else imageDimensionsOrNull(url.removeSuffix(SUFFIX_THUMBNAIL))
+                }
+            urls.map { it.toPreviewUrl() } to resolvedSingleSize
+        }
+
     AndroidView(
         modifier = modifier,
         factory = { NineGridImageView(it) },
+        onReset = { it.resetForReuse() },
         update = { imageView ->
             imageView.isSingle = isSingle
             imageView.userAgent = prefs.userAgent
             imageView.colorPrimaryContainer = primaryContainer
             imageView.colorOnPrimaryContainer = onPrimaryContainer
-            val photos = picArr.orEmpty()
-            val cover = if (photos.isNotEmpty() && (feedType == "feedArticle" || feedType == "trade")) {
-                pic?.takeIf { it.isNotEmpty() } ?: photos.first()
-            } else null
-            val coverSize = cover?.let { imageDimensionsOrNull(it.removeSuffix(SUFFIX_THUMBNAIL)) }
-            val urls = if (cover != null && coverSize != null && coverSize.first > coverSize.second) {
-                listOf(cover)
-            } else photos
-            val singleImageSize = urls.singleOrNull()?.let { url ->
-                if (url == cover) coverSize else imageDimensionsOrNull(url.removeSuffix(SUFFIX_THUMBNAIL))
-            }
-            imageView.setUrlList(urls.map { it.toPreviewUrl() }, singleImageSize)
+            imageView.setUrlList(previewUrls, singleImageSize)
         },
     )
 }

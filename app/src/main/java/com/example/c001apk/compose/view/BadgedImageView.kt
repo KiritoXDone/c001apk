@@ -33,8 +33,19 @@ class BadgedImageView(
     private var badgeHeight = 0
     private val badgeGravity: Int = Gravity.END or Gravity.BOTTOM
     private val badgePadding: Int = 4.dp
+    private val containerRect = Rect()
     var colorPrimaryContainer: Int = Color.BLACK
     var colorOnPrimaryContainer: Int = Color.WHITE
+
+    fun clearBadge() {
+        if (badge != null) {
+            badge = null
+            badgeWidth = 0
+            badgeHeight = 0
+            badgeBoundsSet = false
+            invalidate()
+        }
+    }
 
     fun setBadge(text: String) {
         val drawable = BadgeDrawable(text, colorPrimaryContainer, colorOnPrimaryContainer)
@@ -71,11 +82,12 @@ class BadgedImageView(
 
     private fun Drawable.layoutBadge(gravity: Int, badgeWidth: Int, badgeHeight: Int) {
         val badgeBounds = bounds
+        containerRect.set(0, 0, this@BadgedImageView.width, this@BadgedImageView.height)
         Gravity.apply(
             gravity,
             badgeWidth,
             badgeHeight,
-            Rect(0, 0, this@BadgedImageView.width, this@BadgedImageView.height),
+            containerRect,
             badgePadding,
             badgePadding,
             badgeBounds,

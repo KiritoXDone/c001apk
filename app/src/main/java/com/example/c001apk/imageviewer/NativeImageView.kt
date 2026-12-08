@@ -472,6 +472,8 @@ class NativeImageView(context: Context) : View(context) {
         }
     }
 
+    private val tileVisibleScratch = RectF()
+
     private fun updateTiles() {
         val image = decodedImage ?: return
         val tiles = image.tiles ?: return
@@ -483,15 +485,13 @@ class NativeImageView(context: Context) : View(context) {
             tiles.updateViewport(null, currentScale)
             return
         }
-        tiles.updateViewport(
-            RectF(
-                -imageRect.left / currentScale,
-                -imageRect.top / currentScale,
-                (width - imageRect.left) / currentScale,
-                (height - imageRect.top) / currentScale,
-            ),
-            currentScale,
+        tileVisibleScratch.set(
+            -imageRect.left / currentScale,
+            -imageRect.top / currentScale,
+            (width - imageRect.left) / currentScale,
+            (height - imageRect.top) / currentScale,
         )
+        tiles.updateViewport(tileVisibleScratch, currentScale)
     }
 
     private companion object {

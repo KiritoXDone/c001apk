@@ -20,6 +20,7 @@ internal fun writeImageCache(
     val temporary = File.createTempFile("image-", ".tmp", directory)
     try {
         var received = 0L
+        var lastProgress = -1
         temporary.outputStream().use { output ->
             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
             while (true) {
@@ -29,7 +30,11 @@ internal fun writeImageCache(
                 output.write(buffer, 0, count)
                 received += count
                 if (expectedLength > 0) {
-                    onProgress(((received * 100) / expectedLength).coerceIn(0, 100).toInt())
+                    val percent = ((received * 100) / expectedLength).coerceIn(0, 100).toInt()
+                    if (percent != lastProgress) {
+                        lastProgress = percent
+                        onProgress(percent)
+                    }
                 }
             }
         }

@@ -28,9 +28,16 @@ internal class NativeImageTiles(
     private val handler = Handler(Looper.getMainLooper())
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val tileBounds = RectF()
-    private val decoded = mutableMapOf<TileRequest, Bitmap>()
+    private val visibleRawScratch = RectF()
+    private val clippedScratch = Rect()
+    private val decoded = LinkedHashMap<TileRequest, Bitmap>(MAX_CACHED_TILES + 1, 0.75f, true)
     private val attempted = mutableSetOf<TileRequest>()
     private var needed = emptySet<TileRequest>()
+    private var lastGridSample = 0
+    private var lastFirstCol = -1
+    private var lastLastCol = -1
+    private var lastFirstRow = -1
+    private var lastLastRow = -1
     private var decoding = false
     private var closed = false
     @Volatile private var viewportRevision = 0
@@ -38,40 +45,100 @@ internal class NativeImageTiles(
 
     fun updateViewport(visible: RectF?, scale: Float) {
         if (closed) return
-        val requests = if (visible == null || visible.isEmpty) emptySet() else requestsFor(visible, scale)
-        if (needed == requests) return
+        if (visible == null || visible.isEmpty) {
+            if (needed.isEmpty()) return
+            needed = emptySet()
+            lastGridSample = 0
+            lastFirstCol = -1
+            viewportRevision++
+            attempted.clear()
+            return
+        }
+        visibleRawScratch.set(visible)
+        imageToRaw.mapRect(visibleRawScratch)
+        clippedScratch.set(
+            floor(visibleRawScratch.left).toInt().coerceIn(0, rawWidth),
+            floor(visibleRawScratch.top).toInt().coerceIn(0, rawHeight),
+            ceil(visibleRawScratch.right).toInt().coerceIn(0, rawWidth),
+            ceil(visibleRawScratch.bottom).toInt().coerceIn(0, rawHeight),
+        )
+        if (clippedScratch.isEmpty) {
+            if (needed.isEmpty()) return
+            needed = emptySet()
+            lastGridSample = 0
+            lastFirstCol = -1
+            viewportRevision++
+            attempted.clear()
+            return
+        }
+        var sample = 1
+        while (sample < MAX_SAMPLE && sample * 2f * scale <= 1f) sample *= 2
+        while (sample < MAX_SAMPLE && tileCount(clippedScratch, sample) > MAX_TILES) sample *= 2
+        if (tileCount(clippedScratch, sample) > MAX_TILES) {
+            if (needed.isEmpty()) return
+            needed = emptySet()
+            lastGridSample = 0
+            lastFirstCol = -1
+            viewportRevision++
+            attempted.clear()
+            return
+        }
+        val edge = TILE_EDGE * sample
+        val firstCol = clippedScratch.left / edge
+        val lastCol = (clippedScratch.right - 1) / edge
+        val firstRow = clippedScratch.top / edge
+        val lastRow = (clippedScratch.bottom - 1) / edge
+        // 缩放平移未跨瓦片网格边界时直接返回，避免每帧分配集合与矩形对象。
+        if (
+            sample == lastGridSample &&
+                firstCol == lastFirstCol &&
+                lastCol == lastLastCol &&
+                firstRow == lastFirstRow &&
+                lastRow == lastLastRow
+        ) {
+            return
+        }
+        lastGridSample = sample
+        lastFirstCol = firstCol
+        lastLastCol = lastCol
+        lastFirstRow = firstRow
+        lastLastRow = lastRow
+
+        val requests = buildSet((lastCol - firstCol + 1) * (lastRow - firstRow + 1)) {
+            for (row in firstRow..lastRow) {
+                val top = row * edge
+                val bottom = top + minOf(edge, rawHeight - top)
+                for (col in firstCol..lastCol) {
+                    val left = col * edge
+                    val right = left + minOf(edge, rawWidth - left)
+                    add(TileRequest(Rect(left, top, right, bottom), sample))
+                }
+            }
+        }
         needed = requests
         viewportRevision++
-        decoded.keys.retainAll(needed)
+        trimDecodedCache()
         attempted.retainAll(needed)
+        for (request in needed) {
+            if (request in decoded) attempted.add(request)
+        }
         decodeNeededTiles()
     }
 
-    private fun requestsFor(visible: RectF, scale: Float): Set<TileRequest> {
-        val visibleRaw = RectF(visible).also(imageToRaw::mapRect)
-        val clipped = Rect(
-            floor(visibleRaw.left).toInt().coerceIn(0, rawWidth),
-            floor(visibleRaw.top).toInt().coerceIn(0, rawHeight),
-            ceil(visibleRaw.right).toInt().coerceIn(0, rawWidth),
-            ceil(visibleRaw.bottom).toInt().coerceIn(0, rawHeight),
-        )
-        if (clipped.isEmpty) return emptySet()
-        var sample = 1
-        while (sample < MAX_SAMPLE && sample * 2f * scale <= 1f) sample *= 2
-        while (sample < MAX_SAMPLE && tileCount(clipped, sample) > MAX_TILES) sample *= 2
-        if (tileCount(clipped, sample) > MAX_TILES) return emptySet()
-        val edge = TILE_EDGE * sample
-        return buildSet {
-            var top = clipped.top / edge * edge
-            while (top < clipped.bottom) {
-                val bottom = top + minOf(edge, rawHeight - top)
-                var left = clipped.left / edge * edge
-                while (left < clipped.right) {
-                    val right = left + minOf(edge, rawWidth - left)
-                    add(TileRequest(Rect(left, top, right, bottom), sample))
-                    left = right
-                }
-                top = bottom
+    private fun trimDecodedCache() {
+        // 保留少量离屏瓦片做微幅抖动缓冲，同时清除不同采样率的旧瓦片。
+        val iterator = decoded.entries.iterator()
+        while (iterator.hasNext()) {
+            val entry = iterator.next()
+            if (entry.key.sample != lastGridSample) {
+                iterator.remove()
+            }
+        }
+        val lruIterator = decoded.entries.iterator()
+        while (decoded.size > MAX_CACHED_TILES && lruIterator.hasNext()) {
+            val entry = lruIterator.next()
+            if (entry.key !in needed) {
+                lruIterator.remove()
             }
         }
     }
@@ -118,7 +185,10 @@ internal class NativeImageTiles(
                         }
                     }
                 }
-                if (changed) onTilesChanged?.invoke()
+                if (changed) {
+                    trimDecodedCache()
+                    onTilesChanged?.invoke()
+                }
                 decodeNeededTiles()
             }
         }
@@ -126,7 +196,8 @@ internal class NativeImageTiles(
 
     @Suppress("DEPRECATION")
     fun clipDecodedTiles(canvas: Canvas) {
-        for (request in decoded.keys) {
+        for (request in needed) {
+            if (request !in decoded) continue
             tileBounds.set(request.region)
             rawToImage.mapRect(tileBounds)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -138,10 +209,11 @@ internal class NativeImageTiles(
     }
 
     fun draw(canvas: Canvas) {
-        if (decoded.isEmpty()) return
+        if (decoded.isEmpty() || needed.isEmpty()) return
         val saved = canvas.save()
         canvas.concat(rawToImage)
-        decoded.forEach { (request, bitmap) ->
+        for (request in needed) {
+            val bitmap = decoded[request] ?: continue
             canvas.drawBitmap(bitmap, null, request.region, paint)
         }
         canvas.restoreToCount(saved)
@@ -160,6 +232,7 @@ internal class NativeImageTiles(
     private companion object {
         const val TILE_EDGE = 512
         const val MAX_TILES = 24
+        const val MAX_CACHED_TILES = 36
         const val MAX_SAMPLE = 512
         val decoderExecutor = Executors.newFixedThreadPool(2)
     }

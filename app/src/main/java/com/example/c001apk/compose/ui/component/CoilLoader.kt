@@ -1,22 +1,20 @@
 package com.example.c001apk.compose.ui.component
 
 import android.graphics.drawable.Drawable
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.R
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import coil.decode.GifDecoder
-import coil.decode.ImageDecoderDecoder
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
@@ -24,10 +22,12 @@ import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.http2https
 import com.example.c001apk.compose.util.isGifUrl
 import com.example.c001apk.compose.util.logImageFailure
-import jp.wasabeef.transformers.coil.ColorFilterTransformation
+import com.example.c001apk.compose.util.sharedGifDecoderFactory
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private val DARK_MODE_IMAGE_COLOR_FILTER = ColorFilter.tint(Color(0x2D000000), BlendMode.SrcAtop)
 
 /** Created by bggRGjQaUbCoE on 2024/6/11 */
 @Composable
@@ -43,66 +43,55 @@ fun CoilLoader(
     val prefs = LocalUserPreferences.current
     url?.let {
         val context = LocalContext.current
-        val imageUrl = it.http2https
-        val isGif = imageUrl.isGifUrl
+        val imageUrl = remember(it) { it.http2https }
+        val isGif = remember(imageUrl) { imageUrl.isGifUrl }
         var failed by remember(imageUrl) { mutableStateOf(false) }
         var attempt by remember(imageUrl) { mutableIntStateOf(0) }
-        Box(modifier = modifier, propagateMinConstraints = true) {
-            key(imageUrl, attempt) {
-                AsyncImage(
-                    model =
-                        ImageRequest.Builder(context)
-                            .allowHardware(allowHardware)
-                            .memoryCachePolicy(CachePolicy.ENABLED)
-                            .diskCachePolicy(CachePolicy.ENABLED)
-                            .memoryCacheKey(imageUrl)
-                            .diskCacheKey(imageUrl)
-                            .data(imageUrl)
-                            .addHeader("User-Agent", prefs.userAgent)
-                            .apply {
-                                if (isGif) {
-                                    decoderFactory(
-                                        if (Build.VERSION.SDK_INT >= 28) {
-                                            ImageDecoderDecoder.Factory()
-                                        } else {
-                                            GifDecoder.Factory()
-                                        },
-                                    )
-                                }
-                                colorFilter
-                                    ?.takeUnless { isGif }
-                                    ?.let {
-                                        transformations(
-                                            ColorFilterTransformation(Color(colorFilter).toArgb()),
-                                        )
-                                    }
-                                if (
-                                    shouldApplyDarkFilter &&
-                                        !isGif &&
-                                        colorFilter == null &&
-                                        prefs.isDarkMode() &&
-                                        CookieUtil.imageFilter
-                                ) {
-                                    transformations(
-                                        ColorFilterTransformation(Color(0x2D000000).toArgb()),
-                                    )
-                                }
-                            }
-                            .crossfade(true)
-                            .build(),
-                    contentDescription = null,
-                    contentScale = contentScale,
-                    modifier = Modifier.fillMaxWidth(),
-                    onSuccess = {
-                        failed = false
-                        onSuccess?.invoke(it.result.drawable)
-                    },
-                    onError = {
-                        failed = true
-                        logImageFailure(it.result.throwable)
-                    },
-                )
+        val userAgent = prefs.userAgent
+        val isDarkMode = prefs.isDarkMode()
+        // 使用 GPU ColorFilter 替代 CPU 位图变换，保留 HARDWARE 位图并避免重复拷贝。
+        val composeColorFilter =
+            remember(isGif, colorFilter, shouldApplyDarkFilter, isDarkMode, CookieUtil.imageFilter) {
+                when {
+                    isGif -> null
+                    colorFilter != null -> ColorFilter.tint(Color(colorFilter), BlendMode.SrcAtop)
+                    shouldApplyDarkFilter && isDarkMode && CookieUtil.imageFilter ->
+                        DARK_MODE_IMAGE_COLOR_FILTER
+                    else -> null
+                }
             }
+        val imageRequest =
+            remember(context, imageUrl, userAgent, isGif, allowHardware, attempt) {
+                ImageRequest.Builder(context)
+                    .allowHardware(allowHardware)
+                    .memoryCachePolicy(CachePolicy.ENABLED)
+                    .diskCachePolicy(CachePolicy.ENABLED)
+                    .diskCacheKey(imageUrl)
+                    .data(imageUrl)
+                    .addHeader("User-Agent", userAgent)
+                    .apply {
+                        if (isGif) decoderFactory(sharedGifDecoderFactory)
+                        if (attempt > 0) setParameter("retry_attempt", attempt)
+                    }
+                    .crossfade(true)
+                    .build()
+            }
+        Box(modifier = modifier, propagateMinConstraints = true) {
+            AsyncImage(
+                model = imageRequest,
+                contentDescription = null,
+                contentScale = contentScale,
+                colorFilter = composeColorFilter,
+                modifier = Modifier.fillMaxWidth(),
+                onSuccess = {
+                    failed = false
+                    onSuccess?.invoke(it.result.drawable)
+                },
+                onError = {
+                    failed = true
+                    logImageFailure(it.result.throwable)
+                },
+            )
             if (failed) {
                 Box(
                     Modifier.matchParentSize().background(MiuixTheme.colorScheme.surfaceContainer),

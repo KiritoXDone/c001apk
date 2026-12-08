@@ -26,14 +26,13 @@ SOFTWARE.
 
 import android.content.Context
 import android.graphics.Color
-import android.os.Build
+import android.graphics.PorterDuff
 import android.util.AttributeSet
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.setPadding
-import coil.decode.GifDecoder
-import coil.decode.ImageDecoderDecoder
+import coil.dispose
 import coil.request.CachePolicy
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
@@ -44,9 +43,9 @@ import com.example.c001apk.compose.util.bindRecoverableImage
 import com.example.c001apk.compose.util.dp
 import com.example.c001apk.compose.util.http2https
 import com.example.c001apk.compose.util.isGifUrl
+import com.example.c001apk.compose.util.sharedGifDecoderFactory
 import com.example.c001apk.media.RichMediaHint
 import com.example.c001apk.media.coolApkRichMediaHint
-import jp.wasabeef.transformers.coil.ColorFilterTransformation
 
 class NineGridImageView
 @JvmOverloads
@@ -138,37 +137,24 @@ constructor(
         layoutChildrenView()
     }
 
-    private fun findPosition(childNum: Int): IntArray {
-        val position = IntArray(2)
-        for (i in 0 until rows) {
-            for (j in 0 until columns) {
-                if (i * columns + j == childNum) {
-                    position[0] = i // 行
-                    position[1] = j // 列
-                    break
-                }
-            }
-        }
-        return position
-    }
-
     private fun layoutChildrenView() {
-        if (urlList.isEmpty()) {
+        if (urlList.isEmpty() || columns <= 0) {
             return
         }
         val childrenCount = urlList.size
+        val scaleType =
+            if (childrenCount == 1) ImageView.ScaleType.FIT_CENTER
+            else ImageView.ScaleType.CENTER_CROP
         for (i in 0 until childrenCount) {
-            val position = findPosition(i)
-            val left = (singleWidth + gap) * position[1] + paddingLeft
-            val top = (singleHeight + gap) * position[0] + paddingTop
+            val row = i / columns
+            val col = i % columns
+            val left = (singleWidth + gap) * col + paddingLeft
+            val top = (singleHeight + gap) * row + paddingTop
             val right = left + singleWidth
             val bottom = top + singleHeight
             val childrenView = getChildAt(i) as ImageView
-            if (childrenCount == 1) {
-                // 只有一张图片
-                childrenView.scaleType = ImageView.ScaleType.FIT_CENTER
-            } else {
-                childrenView.scaleType = ImageView.ScaleType.CENTER_CROP
+            if (childrenView.scaleType != scaleType) {
+                childrenView.scaleType = scaleType
             }
             childrenView.layout(left, top, right, bottom)
         }
@@ -192,35 +178,66 @@ constructor(
 
     fun getImageViewAt(position: Int) = getChildAt(position) as? ImageView
 
+    fun resetForReuse() {
+        urlList = emptyList()
+        lastLoadStyle = null
+        for (i in 0 until childCount) {
+            val child = getChildAt(i) as? BadgedImageView ?: continue
+            child.dispose()
+            child.setImageDrawable(null)
+            child.setTag(R.id.image_request_binding, null)
+            child.clearBadge()
+            child.clearColorFilter()
+        }
+    }
+
+    private fun obtainChildView(index: Int): BadgedImageView {
+        if (index < childCount) {
+            return getChildAt(index) as BadgedImageView
+        }
+        return BadgedImageView(context).apply {
+            setCornerRadius(12.dp)
+            setBorderWidth(1.dp)
+            setPadding(1.dp)
+            setBorderColor(context.getColor(R.color.image_stroke))
+            background = AppCompatResources.getDrawable(context, R.drawable.round_corners_12)
+            foreground = AppCompatResources.getDrawable(context, R.drawable.selector_bg_12_trans)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }.also { addView(it, generateDefaultLayoutParams()) }
+    }
+
     fun setUrlList(urlList: List<String>, singleImageSize: Pair<Int, Int>?) {
         val normalized = urlList.map { url ->
             val originalUrl = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING).http2https
             if (originalUrl.isGifUrl) originalUrl else url.http2https
         }
-        val style = listOf(userAgent, CookieUtil.isDarkMode, CookieUtil.imageFilter, isSingle)
+        val useDarkFilter = CookieUtil.isDarkMode && CookieUtil.imageFilter
+        val style = listOf(userAgent, useDarkFilter, isSingle)
         if (normalized == this.urlList && style == lastLoadStyle) return
         this.singleImageSize = singleImageSize ?: (1 to 1)
         this.urlList = normalized
         lastLoadStyle = style
         generateChildrenLayout(normalized.size)
-        removeAllViews()
+        if (childCount > normalized.size) {
+            for (i in normalized.size until childCount) {
+                (getChildAt(i) as? BadgedImageView)?.dispose()
+            }
+            removeViews(normalized.size, childCount - normalized.size)
+        }
 
         normalized.forEachIndexed { index, url ->
             val originalUrl = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING)
             val isGif = originalUrl.isGifUrl
-            val imageView = BadgedImageView(context)
+            val imageView = obtainChildView(index)
             imageView.apply {
                 colorPrimaryContainer = this@NineGridImageView.colorPrimaryContainer
                 colorOnPrimaryContainer = this@NineGridImageView.colorOnPrimaryContainer
-                setCornerRadius(12.dp)
-                setBorderWidth(1.dp)
-                setPadding(1.dp)
-                setBorderColor(context.getColor(R.color.image_stroke))
-                background =
-                    AppCompatResources.getDrawable(context, R.drawable.round_corners_12)
-                foreground =
-                    AppCompatResources.getDrawable(context, R.drawable.selector_bg_12_trans)
-                scaleType = ImageView.ScaleType.CENTER_CROP
+                // 使用 GPU ColorFilter 叠加暗色蒙层，保留 HARDWARE 位图。
+                if (!isGif && useDarkFilter) {
+                    setColorFilter(DARK_OVERLAY_COLOR, PorterDuff.Mode.SRC_ATOP)
+                } else {
+                    clearColorFilter()
+                }
                 val mediaHint = originalUrl.coolApkRichMediaHint()
                 when (mediaHint) {
                     RichMediaHint.LIVE_PHOTO -> {
@@ -228,17 +245,16 @@ constructor(
                                 context,
                                 R.drawable.ic_live_photo_badge,
                             )
-                            ?.let { setBadge(it, 24.dp, 24.dp) }
+                            ?.let { setBadge(it, 24.dp, 24.dp) } ?: clearBadge()
                     }
                     RichMediaHint.ULTRA_HDR -> setBadge("HDR")
-                    RichMediaHint.NONE -> if (isGif) setBadge("GIF")
+                    RichMediaHint.NONE -> if (isGif) setBadge("GIF") else clearBadge()
                 }
             }
-            addView(imageView, generateDefaultLayoutParams())
 
             imageView.bindRecoverableImage(
                 url = url,
-                key = url to style,
+                key = url to userAgent,
                 originalUrl = originalUrl.takeUnless { it == url },
                 onOpen = { urlToOpen ->
                     ImageShowUtil.startBigImgView(
@@ -252,23 +268,18 @@ constructor(
             ) {
                 memoryCachePolicy(CachePolicy.ENABLED)
                 diskCachePolicy(CachePolicy.ENABLED)
-                memoryCacheKey(url)
                 diskCacheKey(url)
                 crossfade(200)
                 if (isGif) {
-                    decoderFactory(
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                            ImageDecoderDecoder.Factory()
-                        } else {
-                            GifDecoder.Factory()
-                        },
-                    )
+                    decoderFactory(sharedGifDecoderFactory)
                 }
-                if (!isGif && CookieUtil.isDarkMode && CookieUtil.imageFilter)
-                    transformations(ColorFilterTransformation(Color.parseColor("#2D000000")))
                 addHeader("User-Agent", userAgent)
             }
         }
         requestLayout()
+    }
+
+    private companion object {
+        const val DARK_OVERLAY_COLOR = 0x2D000000
     }
 }
