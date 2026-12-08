@@ -85,18 +85,22 @@ fun MarkdownBody(
     val scope = rememberCoroutineScope()
     val requesters =
         remember(content) { content.headings.values.associateWith { BringIntoViewRequester() } }
-    val open: (String) -> Unit = { url ->
-        if (url.startsWith("#")) {
-            MarkdownContent.anchorKey(url)?.let { requesters[it] }
-                ?.let { scope.launch { it.bringIntoView() } }
-        } else if (MarkdownContent.allowsUrl(url)) {
-            val resolved =
-                if (java.net.URI(url).scheme == null)
-                    java.net.URI("https://www.coolapk.com/").resolve(url).toString()
-                else url
-            onOpenLink?.invoke(resolved, null)
+    val currentOnOpenLink by rememberUpdatedState(onOpenLink)
+    val open: (String) -> Unit =
+        remember(content, requesters, scope) {
+            { url ->
+                if (url.startsWith("#")) {
+                    MarkdownContent.anchorKey(url)?.let { requesters[it] }
+                        ?.let { scope.launch { it.bringIntoView() } }
+                } else if (MarkdownContent.allowsUrl(url)) {
+                    val resolved =
+                        if (java.net.URI(url).scheme == null)
+                            java.net.URI("https://www.coolapk.com/").resolve(url).toString()
+                        else url
+                    currentOnOpenLink?.invoke(resolved, null)
+                }
+            }
         }
-    }
     TextSelection(selectable, modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             content.document?.let { document ->

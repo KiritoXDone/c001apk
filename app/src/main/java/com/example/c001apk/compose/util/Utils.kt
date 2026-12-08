@@ -350,6 +350,7 @@ object Utils {
      * @receiver 原始文本
      * @return 格式化后文本
      */
-    fun String.richToString(htmlCompat: Int = HtmlCompat.FROM_HTML_MODE_COMPACT) =
-        HtmlCompat.fromHtml(this, htmlCompat).toString()
+    fun String.richToString(htmlCompat: Int = HtmlCompat.FROM_HTML_MODE_COMPACT): String =
+        if ('<' !in this && '&' !in this) this
+        else HtmlCompat.fromHtml(this, htmlCompat).toString()
 }

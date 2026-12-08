@@ -17,6 +17,9 @@ import java.util.regex.Pattern
  */
 object SpannableStringBuilderUtil {
 
+    private val EMOJI_PATTERN: Pattern = Pattern.compile("\\[[^\\]]+\\]")
+    private val BADGE_EMOJIS = setOf("[楼主]", "[层主]", "[置顶]")
+
     fun setText(
         mContext: Context,
         text: String,
@@ -26,14 +29,15 @@ object SpannableStringBuilderUtil {
         onOpenLink: (String, String?) -> Unit,
         onShowImages: (String) -> Unit,
     ): SpannableStringBuilder {
+        val htmlSource = if ('\n' in text) text.replace("\n", "<br/>") else text
         val mess = HtmlCompat.fromHtml(
-            text.replace("\n", "<br/>"),
-            HtmlCompat.FROM_HTML_MODE_COMPACT
+            htmlSource,
+            HtmlCompat.FROM_HTML_MODE_COMPACT,
         )
         val builder = SpannableStringBuilder(mess)
         val urls = builder.getSpans(
             0, mess.length,
-            URLSpan::class.java
+            URLSpan::class.java,
         )
         urls.forEach {
             val myURLSpan =
@@ -44,39 +48,42 @@ object SpannableStringBuilderUtil {
             builder.setSpan(myURLSpan, start, end, flags)
             builder.removeSpan(it)
         }
-        CoolapkLink.findPlainUrls(builder).forEach { (range, url) ->
-            val start = range.first
-            val end = range.last + 1
-            if (builder.getSpans(start, end, ClickableSpan::class.java).isEmpty()) {
-                val myURLSpan =
-                    MyURLSpan(url, linkTextColor, onShowTotalReply, onOpenLink, onShowImages)
-                builder.setSpan(myURLSpan, start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (builder.contains("://")) {
+            CoolapkLink.findPlainUrls(builder).forEach { (range, url) ->
+                val start = range.first
+                val end = range.last + 1
+                if (builder.getSpans(start, end, ClickableSpan::class.java).isEmpty()) {
+                    val myURLSpan =
+                        MyURLSpan(url, linkTextColor, onShowTotalReply, onOpenLink, onShowImages)
+                    builder.setSpan(myURLSpan, start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
             }
         }
-        if (CookieUtil.showEmoji) {
-            val pattern = Pattern.compile("\\[[^\\]]+\\]")
-            val matcher = pattern.matcher(builder)
+        if (CookieUtil.showEmoji && '[' in builder) {
+            val matcher = EMOJI_PATTERN.matcher(builder)
+            val emojiSize = (size * 1.3).toInt()
+            val badgeWidth = (size * 2).toInt()
+            val badgeHeight = size.toInt()
             while (matcher.find()) {
                 val group = matcher.group()
                 EmojiUtils.emojiMap[group]?.let {
-                    AppCompatResources.getDrawable(mContext, it)?.let { emoji ->
+                    AppCompatResources.getDrawable(mContext, it)?.mutate()?.let { emoji ->
                         if (group == "[图片]")
                             DrawableCompat.setTint(emoji, linkTextColor)
 
-                        if (group in listOf("[楼主]", "[层主]", "[置顶]")) {
-                            emoji.setBounds(0, 0, (size * 2).toInt(), size.toInt())
+                        if (group in BADGE_EMOJIS) {
+                            emoji.setBounds(0, 0, badgeWidth, badgeHeight)
                             DrawableCompat.setTint(emoji, linkTextColor)
                         } else
-                            emoji.setBounds(0, 0, (size * 1.3).toInt(), (size * 1.3).toInt())
-                        val imageSpan = CenteredImageSpan(emoji, (size * 1.3).toInt(), group)
+                            emoji.setBounds(0, 0, emojiSize, emojiSize)
+                        val imageSpan = CenteredImageSpan(emoji, emojiSize, group)
                         builder.setSpan(
                             imageSpan,
                             matcher.start(),
                             matcher.end(),
-                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
                         )
                     }
-
                 }
             }
         }

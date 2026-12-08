@@ -1,6 +1,5 @@
 package com.example.c001apk.compose.ui.component
 
-import android.graphics.Typeface
 import android.text.TextUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -32,24 +31,19 @@ fun LinkText(
     val userPreference = LocalUserPreferences.current
 
     val primary = MiuixTheme.colorScheme.primary.toArgb()
+    val resolvedColor = color ?: contentColor.toArgb()
     AndroidView(
         modifier = modifier,
-        factory = { context ->
-            LinkTextView(context).apply {
-                if (isBold) setTypeface(typeface, Typeface.BOLD)
-                setLineSpacing(0.0f, lineSpacingMultiplier)
-                maxLines?.let {
-                    this.maxLines = it
-                    this.ellipsize = ellipsize
-                }
-                setTextColor(contentColor.toArgb())
-                color?.let {
-                    setTextColor(it)
-                }
-            }
-        },
+        factory = { context -> LinkTextView(context) },
+        onReset = { it.resetForReuse() },
         update = { textView ->
-            textView.setTextColor(color ?: contentColor.toArgb())
+            textView.setStyle(
+                isBold = isBold,
+                lineSpacingMultiplier = lineSpacingMultiplier,
+                maxLines = maxLines,
+                ellipsize = ellipsize,
+                textColor = resolvedColor,
+            )
             textView.setParams(
                 isReply = isReply,
                 size = textSize,

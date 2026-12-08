@@ -3,8 +3,10 @@ package com.example.c001apk.compose.view
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
 import android.text.Selection
 import android.text.Spannable
+import android.text.TextUtils
 import android.text.method.LinkMovementMethod
 import android.text.method.Touch
 import android.text.style.ClickableSpan
@@ -13,6 +15,7 @@ import android.util.TypedValue
 import android.view.MotionEvent
 import android.widget.TextView
 import com.example.c001apk.compose.ui.theme.DefaultFontScale
+import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.SpannableStringBuilderUtil
 
 //https://stackoverflow.com/questions/8558732
@@ -127,16 +130,78 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
         }
     }
 
+    private var boundIsReply: Boolean? = null
+    private var boundTextSizeSp: Float = Float.NaN
+    private var boundIsBold: Boolean? = null
+    private var boundLineSpacingMultiplier: Float = Float.NaN
+    private var boundMaxLines: Int? = null
+    private var boundEllipsize: TextUtils.TruncateAt? = null
+    private var boundTextColor: Int? = null
+    private var boundRawText: String? = null
+    private var boundLinkColor: Int = 0
+    private var boundRenderedTextSizePx: Float = Float.NaN
+    private var boundShowEmoji: Boolean? = null
+
+    private var currentOnShowTotalReply: (() -> Unit)? = null
+    private var currentOnOpenLink: (String, String?) -> Unit = { _, _ -> }
+    private var currentOnShowImages: (String) -> Unit = {}
+
+    fun resetForReuse() {
+        linkHit = false
+        trackingLink = false
+        boundRawText = null
+        boundShowEmoji = null
+        currentOnShowTotalReply = null
+        currentOnOpenLink = { _, _ -> }
+        currentOnShowImages = {}
+        text = null
+    }
+
+    fun setStyle(
+        isBold: Boolean,
+        lineSpacingMultiplier: Float,
+        maxLines: Int?,
+        ellipsize: TextUtils.TruncateAt,
+        textColor: Int,
+    ) {
+        if (boundIsBold != isBold) {
+            boundIsBold = isBold
+            setTypeface(null, if (isBold) Typeface.BOLD else Typeface.NORMAL)
+        }
+        if (boundLineSpacingMultiplier != lineSpacingMultiplier) {
+            boundLineSpacingMultiplier = lineSpacingMultiplier
+            setLineSpacing(0.0f, lineSpacingMultiplier)
+        }
+        val resolvedMaxLines = maxLines ?: Int.MAX_VALUE
+        val resolvedEllipsize = if (maxLines != null) ellipsize else null
+        if (boundMaxLines != resolvedMaxLines || boundEllipsize != resolvedEllipsize) {
+            boundMaxLines = resolvedMaxLines
+            boundEllipsize = resolvedEllipsize
+            this.maxLines = resolvedMaxLines
+            this.ellipsize = resolvedEllipsize
+        }
+        if (boundTextColor != textColor) {
+            boundTextColor = textColor
+            setTextColor(textColor)
+        }
+    }
+
     fun setParams(
         isReply: Boolean = false,
         size: Float,
         fontScale: Float,
     ) {
-        movementMethod =
-            if (isReply) LocalLinkMovementMethod.instanceR else LocalLinkMovementMethod.instance
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, size * fontScale * DefaultFontScale)
+        if (boundIsReply != isReply) {
+            boundIsReply = isReply
+            movementMethod =
+                if (isReply) LocalLinkMovementMethod.instanceR else LocalLinkMovementMethod.instance
+        }
+        val scaledSize = size * fontScale * DefaultFontScale
+        if (boundTextSizeSp != scaledSize) {
+            boundTextSizeSp = scaledSize
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, scaledSize)
+        }
     }
-
 
     fun setSpText(
         text: String,
@@ -145,14 +210,32 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
         onOpenLink: (String, String?) -> Unit,
         onShowImages: (String) -> Unit,
     ) {
+        currentOnShowTotalReply = onShowTotalReply
+        currentOnOpenLink = onOpenLink
+        currentOnShowImages = onShowImages
+        val showEmoji = CookieUtil.showEmoji
+        val currentSizePx = textSize
+        // 内容与排版参数未变化时直接复用已有 Spannable，跳过 HTML 解析与 View 重排。
+        if (
+            boundRawText == text &&
+                boundLinkColor == color &&
+                boundRenderedTextSizePx == currentSizePx &&
+                boundShowEmoji == showEmoji
+        ) {
+            return
+        }
+        boundRawText = text
+        boundLinkColor = color
+        boundRenderedTextSizePx = currentSizePx
+        boundShowEmoji = showEmoji
         val spText = SpannableStringBuilderUtil.setText(
             context,
             text,
-            textSize,
+            currentSizePx,
             color,
-            onShowTotalReply,
-            onOpenLink,
-            onShowImages,
+            { currentOnShowTotalReply?.invoke() },
+            { url, title -> currentOnOpenLink(url, title) },
+            { url -> currentOnShowImages(url) },
         )
         setText(spText)
     }
