@@ -24,7 +24,7 @@ class LocalFollowPager internal constructor(
         var page = 1
         var last: String? = null
         var ended = false
-        val buffer = mutableListOf<HomeFeedResponse.Data>()
+        val buffer = ArrayDeque<HomeFeedResponse.Data>()
         val seen = mutableSetOf<String>()
     }
 
@@ -96,11 +96,18 @@ class LocalFollowPager internal constructor(
                     }
                 }
             }
-            val cursor =
-                cursors
-                    .filter { it.buffer.isNotEmpty() }
-                    .maxByOrNull { it.buffer.first().dateline ?: 0L } ?: break
-            val item = cursor.buffer.removeAt(0)
+            var bestCursor: Cursor? = null
+            var bestDateline = Long.MIN_VALUE
+            for (candidate in cursors) {
+                if (candidate.buffer.isEmpty()) continue
+                val dateline = candidate.buffer.first().dateline ?: 0L
+                if (bestCursor == null || dateline > bestDateline) {
+                    bestCursor = candidate
+                    bestDateline = dateline
+                }
+            }
+            val cursor = bestCursor ?: break
+            val item = cursor.buffer.removeFirst()
             if (seen.add(item.id!!)) output.add(item)
         }
         failedSources = failures

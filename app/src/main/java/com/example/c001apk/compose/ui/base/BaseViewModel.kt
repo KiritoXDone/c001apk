@@ -88,7 +88,7 @@ abstract class BaseViewModel(
         automaticLoadPaused = false
         fetchJob = viewModelScope.launch(Dispatchers.IO) {
             try {
-                val filters = ContentFilterEngine(contentFilters.data.first())
+                val filters = ContentFilterEngine.forPreferences(contentFilters.data.first())
                 val result = loadFilteredPages(
                     fetch = { customFetchData().first { it !is LoadingState.Loading } },
                     accept = { state, attempt ->
@@ -120,10 +120,9 @@ abstract class BaseViewModel(
                                 lastItem = raw.lastOrNull { !it.id.isNullOrBlank() }?.id ?: lastItem
                                 val rawEnd = raw.any { it.entityTemplate == "noMoreDataCard" }
                                 isEnd = rawEnd
-                                val templates = if (CookieUtil.showSquare) entityTemplateList else
-                                    entityTemplateList.filterNot { it in listOf("iconMiniScrollCard", "iconMiniGridCard") }
+                                val templates = if (CookieUtil.showSquare) ENTITY_TEMPLATES else ENTITY_TEMPLATES_NO_SQUARE
                                 var response = raw.filter {
-                                    (it.entityType in entityTypeList || it.entityTemplate in templates || isAdditionalItemSupported(it)) &&
+                                    (it.entityType in ENTITY_TYPES || it.entityTemplate in templates || isAdditionalItemSupported(it)) &&
                                         !blackListRepo.checkUid(it.fromuid?.takeIf(String::isNotBlank) ?: it.uid.orEmpty()) &&
                                         !blackListRepo.checkTopic(it.tags.orEmpty() + it.ttitle.orEmpty() + it.relationRows?.firstOrNull()?.title.orEmpty())
                                 }
@@ -345,5 +344,14 @@ abstract class BaseViewModel(
 
     open fun handleFollowResponse(follow: Int): Boolean? {
         return null
+    }
+
+    private companion object {
+        val ENTITY_TYPES = entityTypeList.toHashSet()
+        val ENTITY_TEMPLATES = entityTemplateList.toHashSet()
+        val ENTITY_TEMPLATES_NO_SQUARE =
+            entityTemplateList
+                .filterNot { it == "iconMiniScrollCard" || it == "iconMiniGridCard" }
+                .toHashSet()
     }
 }

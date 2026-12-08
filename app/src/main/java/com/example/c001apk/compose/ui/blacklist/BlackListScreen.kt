@@ -20,10 +20,16 @@ import com.example.c001apk.compose.ui.component.*
 import com.example.c001apk.compose.util.makeToast
 import com.google.gson.Gson
 import java.io.IOException
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Text
+
+private val BLACKLIST_GSON = Gson()
+private val BLACKLIST_EXPORT_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss", Locale.ROOT)
 
 /** Created by bggRGjQaUbCoE on 2024/6/16 */
 enum class BlackListType { USER, TOPIC }
@@ -43,6 +49,7 @@ fun BlackListScreen(
     val blackList = entries.orEmpty()
     val context = LocalContext.current
     val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
     val queryState = rememberSaveable(type, saver = TextFieldState.Saver) { TextFieldState() }
     var menu by remember(type) { mutableStateOf(false) }
     var showClearDialog by remember(type) { mutableStateOf(false) }
@@ -52,13 +59,16 @@ fun BlackListScreen(
             ActivityResultContracts.CreateDocument("application/json"),
         ) backup@{ uri ->
             if (uri == null) return@backup
-            try {
-                val output = context.contentResolver.openOutputStream(uri)
-                    ?: throw IOException("Cannot create export file")
-                output.use { it.write(Gson().toJson(blackList.map { entry -> entry.data }).toByteArray()) }
-                context.makeToast(resources.getString(R.string.blocklist_exported))
-            } catch (e: Exception) {
-                context.makeToast(resources.getString(R.string.export_failed))
+            val snapshot = blackList.map { it.data }
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val output = context.contentResolver.openOutputStream(uri)
+                            ?: throw IOException("Cannot create export file")
+                        output.use { it.write(BLACKLIST_GSON.toJson(snapshot).toByteArray()) }
+                    }.isSuccess
+                }
+                context.makeToast(resources.getString(if (ok) R.string.blocklist_exported else R.string.export_failed))
             }
         }
 
@@ -67,12 +77,7 @@ fun BlackListScreen(
             context.makeToast(resources.getString(R.string.blocklist_empty))
         } else {
             try {
-                val date =
-                    SimpleDateFormat(
-                            "yyyy-MM-dd_HH.mm.ss",
-                            Locale.getDefault(),
-                        )
-                        .format(Date())
+                val date = LocalDateTime.now().format(BLACKLIST_EXPORT_DATE_FORMATTER)
                 backupSAFLauncher.launch("${type.lowercase()}_blacklist_$date.json")
             } catch (e: Exception) {
                 context.makeToast(resources.getString(R.string.export_failed))
@@ -84,20 +89,32 @@ fun BlackListScreen(
     val restoreSAFLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) restore@{ uri ->
             if (uri == null) return@restore
-            try {
-                val string =
-                    context.contentResolver.openInputStream(uri)?.reader().use { it?.readText() }
-                        ?: throw IOException("Backup file was damaged")
-                val dataList: List<String> =
-                    Gson().fromJson(string, Array<String>::class.java).toList()
-                val currentList: List<String> = blackList.map { it.data }
-                val newList: List<String> =
-                    if (currentList.isEmpty()) dataList else dataList.filter { it !in currentList }
-                if (newList.isNotEmpty()) viewModel.insertList(newList.map { StringEntity(it) })
-                context.makeToast(resources.getString(R.string.blocklist_imported))
-            } catch (e: Exception) {
-                context.makeToast(resources.getString(R.string.blocklist_import_failed))
-                e.printStackTrace()
+            val existingSnapshot = blackList
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val content =
+                            context.contentResolver.openInputStream(uri)?.reader().use { it?.readText() }
+                                ?: throw IOException("Backup file was damaged")
+                        val dataList =
+                            BLACKLIST_GSON.fromJson(content, Array<String>::class.java)?.asList()
+                                ?: throw IOException("Backup file was damaged")
+                        // 使用 HashSet 在后台线程 O(N + M) 去重，避免主线程 I/O 与二次方扫描。
+                        val existing = existingSnapshot.mapTo(HashSet(existingSnapshot.size)) { it.data }
+                        dataList.asSequence()
+                            .filter { it !in existing }
+                            .distinct()
+                            .map { StringEntity(it) }
+                            .toList()
+                    }
+                }
+                result.onSuccess { newEntities ->
+                    if (newEntities.isNotEmpty()) viewModel.insertList(newEntities)
+                    context.makeToast(resources.getString(R.string.blocklist_imported))
+                }.onFailure { e ->
+                    context.makeToast(resources.getString(R.string.blocklist_import_failed))
+                    e.printStackTrace()
+                }
             }
         }
 

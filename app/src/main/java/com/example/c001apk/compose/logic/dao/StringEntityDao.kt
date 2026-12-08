@@ -21,6 +21,9 @@ interface StringEntityDao {
     @Query("SELECT * FROM StringEntity ORDER BY id DESC")
     fun loadAllListFlow(): Flow<List<StringEntity>>
 
+    @Query("SELECT data FROM StringEntity")
+    suspend fun loadAllData(): List<String>
+
     @Query("SELECT 1 FROM StringEntity WHERE data = :data LIMIT 1")
     suspend fun isExist(data: String): Boolean
 

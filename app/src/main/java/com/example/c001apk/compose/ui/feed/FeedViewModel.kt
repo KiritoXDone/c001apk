@@ -679,7 +679,7 @@ constructor(
         replyAutomaticPaused = false
         replyFetchJob = viewModelScope.launch(Dispatchers.IO) {
             try {
-                val filters = ContentFilterEngine(contentFilters.data.first())
+                val filters = ContentFilterEngine.forPreferences(contentFilters.data.first())
                 val paused = loadFilteredPages(
                     fetch = { networkRepo.getReply2Reply(targetId, replyPage, replyLastItem).first { it !is LoadingState.Loading } },
                     accept = { state, attempt ->

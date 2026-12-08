@@ -149,8 +149,10 @@ constructor(
     }
 
     private suspend fun append(current: LocalFollowPager, reset: Boolean) {
-        val filters = ContentFilterEngine(contentFilters.data.first())
-        var combined = if (reset) emptyList() else (loadingState as? LoadingState.Success)?.response.orEmpty()
+        val filters = ContentFilterEngine.forPreferences(contentFilters.data.first())
+        val existing = if (reset) emptyList() else (loadingState as? LoadingState.Success)?.response.orEmpty()
+        val combined = ArrayList<HomeFeedResponse.Data>(existing.size + 20).apply { addAll(existing) }
+        val seenIds = HashSet<String?>(existing.size * 2 + 32).apply { existing.forEach { add(it.id) } }
         val paused = loadFilteredPages(
             fetch = { current.next() },
             accept = { items, _ ->
@@ -158,7 +160,9 @@ constructor(
                     blackListRepo.checkUid(it.uid.orEmpty()) ||
                         blackListRepo.checkTopic(it.tags.orEmpty() + it.ttitle.orEmpty())
                 }
-                combined = (combined + added).distinctBy { it.id }
+                for (item in added) {
+                    if (seenIds.add(item.id)) combined.add(item)
+                }
                 current.isEnd || current.warning != null || added.any { filters.match(it) == null }
             },
         )
