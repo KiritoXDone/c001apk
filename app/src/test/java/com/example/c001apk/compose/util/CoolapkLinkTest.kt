@@ -212,4 +212,42 @@ class CoolapkLinkTest {
         assertFalse(CoolapkLink.isHighlightedHyperlink("https://image.coolapk.com/feed/1.jpg", "查看图片(1)"))
         assertFalse(CoolapkLink.isHighlightedHyperlink("/feed/replyList?id=123", "共 5 条回复"))
     }
+
+    @Test
+    fun relaxesCoolapkSubdomainsPortsAndExternalAppSchemesSafely() {
+        assertEquals(
+            CoolapkLinkTarget.Feed("75502724", false, null),
+            CoolapkLink.resolve("https://dyh.coolapk.com/article/75502724"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.Feed("75502724", false, null),
+            CoolapkLink.resolve("https://www.coolapk.com:8443/feed/detail/75502724"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.Feed("75502724", false, null),
+            CoolapkLink.resolve("https://c.coolapk.com/feed/share/75502724?shareKey=abc~123"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.ExternalWeb("https://www.coolapk.com/album/12345"),
+            CoolapkLink.resolve("/album/12345"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.ExternalApp("bilibili://video/BV1xx411c7mD"),
+            CoolapkLink.resolve("bilibili://video/BV1xx411c7mD"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.ExternalApp("mailto:test@example.com"),
+            CoolapkLink.resolve("mailto:test@example.com"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.ExternalWeb("https://my_host.local/path?q=a|b"),
+            CoolapkLink.resolve("https://my_host.local/path?q=a|b"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.ExternalWeb("https://invalid_host..example/path?a=1"),
+            CoolapkLink.resolve("https://invalid_host..example/path?a=1"),
+        )
+        assertEquals(CoolapkLinkTarget.Unsupported, CoolapkLink.resolve("content://com.example/a"))
+        assertEquals(CoolapkLinkTarget.Unsupported, CoolapkLink.resolve("intent://scan/#Intent;end"))
+    }
 }

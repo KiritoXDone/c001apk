@@ -55,7 +55,10 @@ data class CoolapkLink(
             )
 
         private val coolapkSchemes = setOf("coolmarket", "coolapk")
-        private val allowedAppSchemes = setOf("legado", "yuedu")
+        private val blockedExternalSchemes =
+            setOf("javascript", "vbscript", "file", "content", "data", "about", "blob", "intent")
+        private val opaqueExternalSchemes = setOf("mailto", "tel", "sms", "magnet")
+        private val schemeNameRegex = Regex("[a-z][a-z0-9+.-]*")
         private val plainUrlRegex =
             Regex("(?:https?://|coolmarket://|coolapk://|legado://|yuedu://)[^\\s<>\"'，。！？；：、（）【】《》]+")
         private val sharedUrlRegex = Regex("(?:https?://|coolmarket://|coolapk://)[^\\s<>\"']+")
@@ -110,11 +113,17 @@ data class CoolapkLink(
                     "download",
                 )
 
-        private val coolapkWebFallbackRoutes = setOf("s", "qr", "mp", "file", "doc", "download")
-        private val detailPlaceholders = setOf("detail", "share", "index", "info")
+        private val detailPlaceholders = setOf("detail", "share", "index", "info", "view", "show")
         private val topicQueryActions = setOf("detail", "newtagdetail", "tagfeedlist")
         private val userQueryActions = setOf("space", "profile", "detail")
-        private val redundantLinkLabelPrefixes = listOf("[链接]", "[网页链接]")
+
+        fun isCoolapkHost(host: String): Boolean {
+            val lower = host.trim().lowercase()
+            return lower == "coolapk.com" ||
+                lower.endsWith(".coolapk.com") ||
+                lower == "coolapk1s.com" ||
+                lower.endsWith(".coolapk1s.com")
+        }
 
         fun parse(value: String): CoolapkLink? = runCatching {
             if (value.length > 8192 || value.any { it.code < 32 || it == '\\' }) return null
@@ -146,7 +155,7 @@ data class CoolapkLink(
 
             if (':' !in raw.substringBefore('/')) {
                 val firstPart = raw.substringBefore('/').substringBefore('?').substringBefore('#')
-                if (firstPart.lowercase() in hosts) {
+                if (isCoolapkHost(firstPart)) {
                     return parseHttp("https://$raw")
                 }
                 if ('/' in raw && firstPart.lowercase() in relativeRoutePrefixes) {
@@ -185,8 +194,7 @@ data class CoolapkLink(
 
             resolveExternal(raw)?.let { return it }
 
-            val route = normalizedSegments(link).firstOrNull()?.lowercase().orEmpty()
-            if (route in coolapkWebFallbackRoutes && link.path.startsWith("/")) {
+            if (link.path.startsWith("/") && link.segments.isNotEmpty()) {
                 val webUrl = normalizeExternal("https://www.coolapk.com${link.path}")
                 if (webUrl != null) return CoolapkLinkTarget.ExternalWeb(webUrl)
             }
@@ -202,6 +210,7 @@ data class CoolapkLink(
             val parts = normalizedSegments(link)
             val route = parts.firstOrNull()?.lowercase().orEmpty()
             val second = parts.getOrNull(1).orEmpty()
+            val third = parts.getOrNull(2).orEmpty()
 
             return when {
                 route == "link" -> {
@@ -215,8 +224,9 @@ data class CoolapkLink(
                 }
 
                 route in feedRoutes -> {
-                    val feedId = extractNumericId(second, link.query, "id", "fid", "feedId", "feed_id")
-                        ?: return null
+                    val feedId =
+                        extractNumericId(second, third, link.query, "id", "fid", "feedId", "feed_id")
+                            ?: return null
                     val targetReplyId =
                         (link.query["rid"]
                             ?: link.query["rrid"]
@@ -232,13 +242,21 @@ data class CoolapkLink(
                     parts.size >= 4 &&
                     parts[2].lowercase() in dyhArticleSegments -> {
                     val articleId =
-                        extractNumericId(parts[3], link.query, "id", "fid", "feedId", "feed_id")
-                            ?: return null
+                        extractNumericId(
+                            parts[3],
+                            parts.getOrNull(4).orEmpty(),
+                            link.query,
+                            "id",
+                            "fid",
+                            "feedId",
+                            "feed_id",
+                        ) ?: return null
                     CoolapkLinkTarget.Feed(articleId, openReplies = false, replyId = null)
                 }
 
                 route == "event" -> {
-                    val eventId = extractNumericId(second, link.query, "id", "eventId") ?: return null
+                    val eventId =
+                        extractNumericId(second, third, link.query, "id", "eventId") ?: return null
                     CoolapkLinkTarget.Event(eventId)
                 }
 
@@ -317,22 +335,6 @@ data class CoolapkLink(
             }
         }
 
-        fun linkLabelPrefixLength(displayText: CharSequence): Int {
-            for (prefix in redundantLinkLabelPrefixes) {
-                if (displayText.startsWith(prefix)) {
-                    val rest = displayText.subSequence(prefix.length, displayText.length)
-                    if (rest.isNotBlank()) return prefix.length
-                }
-            }
-            return 0
-        }
-
-        fun stripLinkLabelPrefix(displayText: String): String {
-            val trimmed = displayText.trim()
-            val prefixLength = linkLabelPrefixLength(trimmed)
-            return if (prefixLength > 0) trimmed.substring(prefixLength).trimStart() else trimmed
-        }
-
         fun isHighlightedHyperlink(url: String, displayText: String): Boolean {
             val target = url.trim()
             val label = displayText.trim()
@@ -363,11 +365,27 @@ data class CoolapkLink(
                 return null
             }
             val candidate = if (raw.startsWith("//")) "https:$raw" else raw
-            val httpUrl = candidate.toHttpUrlOrNull() ?: return null
-            if (httpUrl.scheme != "http" && httpUrl.scheme != "https") return null
-            if (httpUrl.host.isEmpty()) return null
-            if (httpUrl.username.isNotEmpty() || httpUrl.password.isNotEmpty()) return null
-            return httpUrl.toString()
+            val schemeDelimiter = candidate.indexOf("://")
+            if (schemeDelimiter <= 0) return null
+            val scheme = candidate.substring(0, schemeDelimiter).lowercase()
+            if (scheme != "http" && scheme != "https") return null
+
+            val httpUrl = candidate.toHttpUrlOrNull()
+            if (httpUrl != null) {
+                if (httpUrl.host.isEmpty()) return null
+                if (httpUrl.username.isNotEmpty() || httpUrl.password.isNotEmpty()) return null
+                return httpUrl.toString()
+            }
+
+            // OkHttp 拒绝非标准字符或域名时仅保留最小安全边界，避免误拦可打开链接。
+            val afterScheme = candidate.substring(schemeDelimiter + 3)
+            val authority = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+            if (authority.isEmpty() || '@' in authority || authority.any(Char::isWhitespace)) {
+                return null
+            }
+            val host = extractHost(authority)
+            if (host.isEmpty()) return null
+            return candidate
         }
 
         fun external(value: String): Boolean = normalizeExternal(value) != null
@@ -377,13 +395,32 @@ data class CoolapkLink(
             if (raw.isEmpty() || raw.length > 8192 || raw.any { it.code < 32 || it == '\\' }) {
                 return null
             }
-            val scheme = raw.substringBefore("://", "").lowercase()
-            if (scheme !in allowedAppSchemes) return null
-            return raw.takeIf { it.length > scheme.length + 3 }
+            val colonIndex = raw.indexOf(':')
+            if (colonIndex <= 0) return null
+            val scheme = raw.substring(0, colonIndex).lowercase()
+            if (!schemeNameRegex.matches(scheme)) return null
+            if (
+                scheme == "http" ||
+                    scheme == "https" ||
+                    scheme in coolapkSchemes ||
+                    scheme in blockedExternalSchemes
+            ) {
+                return null
+            }
+            if (raw.startsWith("$scheme://", ignoreCase = true)) {
+                return raw.takeIf { it.length > scheme.length + 3 }
+            }
+            if (scheme in opaqueExternalSchemes) {
+                return raw.takeIf { it.length > scheme.length + 1 }
+            }
+            return null
         }
 
         fun isCoolapkImageHost(value: String): Boolean {
-            val host = normalizeExternal(value)?.toHttpUrlOrNull()?.host?.lowercase() ?: return false
+            val normalized = normalizeExternal(value) ?: return false
+            val afterScheme = normalized.substringAfter("://", "")
+            val authority = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+            val host = extractHost(authority).lowercase()
             return host == "image.coolapk.com" || host.endsWith(".image.coolapk.com")
         }
 
@@ -425,14 +462,21 @@ data class CoolapkLink(
         }
 
         private fun parseHttp(raw: String): CoolapkLink? {
-            val httpUrl = raw.toHttpUrlOrNull() ?: return null
-            if (httpUrl.scheme != "http" && httpUrl.scheme != "https") return null
-            if (httpUrl.username.isNotEmpty() || httpUrl.password.isNotEmpty()) return null
-            if (httpUrl.host.lowercase() !in hosts) return null
-            if (httpUrl.port != 80 && httpUrl.port != 443) return null
+            val schemeDelimiter = raw.indexOf("://")
+            if (schemeDelimiter <= 0) return null
+            val scheme = raw.substring(0, schemeDelimiter).lowercase()
+            if (scheme != "http" && scheme != "https") return null
 
-            val afterScheme = raw.substringAfter("://")
+            val afterScheme = raw.substring(schemeDelimiter + 3)
             val authorityEnd = afterScheme.indexOfAny(charArrayOf('/', '?', '#'))
+            val authority =
+                if (authorityEnd == -1) afterScheme else afterScheme.substring(0, authorityEnd)
+            if (authority.isEmpty() || '@' in authority || authority.any(Char::isWhitespace)) {
+                return null
+            }
+            val host = extractHost(authority).lowercase()
+            if (!isCoolapkHost(host)) return null
+
             val remainder = if (authorityEnd == -1) "/" else afterScheme.substring(authorityEnd)
             val withoutFragment = remainder.substringBefore('#')
             val fragment = remainder.substringAfter('#', "")
@@ -453,11 +497,11 @@ data class CoolapkLink(
             val slashIndex = beforeQuery.indexOf('/')
             val authority = if (slashIndex == -1) beforeQuery else beforeQuery.substring(0, slashIndex)
             if ('@' in authority) return null
-            val host = authority.substringBefore(':').lowercase()
+            val host = extractHost(authority).lowercase()
             val tailPath = if (slashIndex == -1) "" else beforeQuery.substring(slashIndex)
 
             val rawPath =
-                if (host in hosts || host == "com.coolapk.market") {
+                if (isCoolapkHost(host) || host == "com.coolapk.market") {
                     if ((tailPath.isEmpty() || tailPath == "/") && fragment.startsWith("/")) {
                         return parseRelativePathAndQuery(fragment)
                     }
@@ -468,6 +512,14 @@ data class CoolapkLink(
                     "/$host$tailPath"
                 }
             return buildLink(rawPath, rawQuery)
+        }
+
+        private fun extractHost(authority: String): String {
+            if (authority.startsWith('[')) {
+                val endBracket = authority.indexOf(']')
+                return if (endBracket > 1) authority.substring(0, endBracket + 1) else ""
+            }
+            return authority.substringBefore(':')
         }
 
         private fun parseRelativePathAndQuery(raw: String): CoolapkLink? {
@@ -577,6 +629,7 @@ data class CoolapkLink(
 
         private fun extractNumericId(
             segment: String,
+            nextSegment: String,
             query: Map<String, String>,
             vararg queryKeys: String,
         ): String? {
@@ -585,11 +638,16 @@ data class CoolapkLink(
                     .trim()
                     .replace(htmlSuffixRegex, "")
             if (numericIdRegex.matches(cleaned)) return cleaned
-            if (cleaned.isEmpty() || cleaned.lowercase() in detailPlaceholders) {
-                for (key in queryKeys) {
-                    val value = query[key]?.trim()
-                    if (value != null && numericIdRegex.matches(value)) return value
-                }
+            val nextCleaned =
+                nextSegment
+                    .trim()
+                    .replace(htmlSuffixRegex, "")
+            if (cleaned.lowercase() in detailPlaceholders && numericIdRegex.matches(nextCleaned)) {
+                return nextCleaned
+            }
+            for (key in queryKeys) {
+                val value = query[key]?.trim()
+                if (value != null && numericIdRegex.matches(value)) return value
             }
             return null
         }
