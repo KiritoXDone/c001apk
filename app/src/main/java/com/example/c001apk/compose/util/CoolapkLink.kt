@@ -335,30 +335,6 @@ data class CoolapkLink(
             }
         }
 
-        fun isHighlightedHyperlink(url: String, displayText: String): Boolean {
-            val target = url.trim()
-            val label = displayText.trim()
-            if (target.isEmpty() || label.isEmpty()) return false
-            if (label == "查看更多") return false
-            if (target.contains("/feed/replyList", ignoreCase = true)) return false
-            if (isCoolapkImageHost(target)) return false
-            if (target.startsWith("#") && !target.startsWith("#/")) return true
-
-            val parsed = parse(target)
-            if (parsed != null) {
-                val route = normalizedSegments(parsed).firstOrNull()?.lowercase()
-                val isExplicitUrl = target.contains("://") || target.startsWith("//")
-                if (route == "u" || route == "user") {
-                    return isExplicitUrl && !label.startsWith("@")
-                }
-                if (route == "t" || route == "topic") {
-                    val isHashTag = label.length >= 2 && label.startsWith("#") && label.endsWith("#")
-                    return isExplicitUrl && !isHashTag
-                }
-            }
-            return true
-        }
-
         fun normalizeExternal(value: String): String? {
             val raw = value.trim()
             if (raw.isEmpty() || raw.length > 8192 || raw.any { it.code < 32 || it == '\\' }) {

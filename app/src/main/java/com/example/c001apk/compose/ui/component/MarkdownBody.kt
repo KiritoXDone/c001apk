@@ -143,38 +143,14 @@ private fun InlineText(
 ) {
     val primary = MiuixTheme.colorScheme.primary
     val surface = MiuixTheme.colorScheme.surfaceContainer
-    val linkWeight = if (bold) FontWeight.Bold else FontWeight.Medium
     val value =
-        remember(node, primary, surface, linkWeight, open) {
+        remember(node, primary, surface, open) {
             buildAnnotatedString {
                 fun appendHyperlink(
                     destination: String,
-                    highlight: Boolean,
                     content: () -> Unit,
                 ) {
-                    val styles =
-                        if (highlight) {
-                            TextLinkStyles(
-                                style =
-                                    SpanStyle(
-                                        color = primary,
-                                        fontWeight = linkWeight,
-                                        textDecoration = TextDecoration.Underline,
-                                    ),
-                                pressedStyle =
-                                    SpanStyle(
-                                        color = primary.copy(alpha = 0.7f),
-                                        fontWeight = linkWeight,
-                                        textDecoration = TextDecoration.Underline,
-                                        background = primary.copy(alpha = 0.14f),
-                                    ),
-                            )
-                        } else {
-                            TextLinkStyles(
-                                style = SpanStyle(color = primary),
-                                pressedStyle = SpanStyle(color = primary.copy(alpha = 0.7f)),
-                            )
-                        }
+                    val styles = TextLinkStyles(SpanStyle(color = primary))
                     withLink(LinkAnnotation.Clickable(destination, styles) { open(destination) }) {
                         content()
                     }
@@ -198,10 +174,7 @@ private fun InlineText(
                                             append(literal.substring(cursor, range.first))
                                         }
                                         val label = literal.substring(range.first, range.last + 1)
-                                        appendHyperlink(
-                                            destination = url,
-                                            highlight = CoolapkLink.isHighlightedHyperlink(url, label),
-                                        ) {
+                                        appendHyperlink(url) {
                                             append(label)
                                         }
                                         cursor = range.last + 1
@@ -233,12 +206,7 @@ private fun InlineText(
                             }
                         is Link ->
                             if (n.destination.isNotBlank()) {
-                                val highlight =
-                                    CoolapkLink.isHighlightedHyperlink(
-                                        n.destination,
-                                        MarkdownContent.plainText(n),
-                                    )
-                                appendHyperlink(n.destination, highlight) {
+                                appendHyperlink(n.destination) {
                                     children(childInLink = true)
                                 }
                             } else children()

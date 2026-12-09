@@ -196,24 +196,6 @@ class CoolapkLinkTest {
     }
 
     @Test
-    fun classifiesInlineHyperlinksDistinctFromMentionsAndTopics() {
-        assertTrue(CoolapkLink.isHighlightedHyperlink("https://www.coolapk.com/feed/12345", "查看链接"))
-        assertTrue(CoolapkLink.isHighlightedHyperlink("/article/12345", "另一篇文章"))
-        assertTrue(CoolapkLink.isHighlightedHyperlink("https://example.com", "https://example.com"))
-        assertTrue(CoolapkLink.isHighlightedHyperlink("#section-1", "跳到正文"))
-        assertTrue(CoolapkLink.isHighlightedHyperlink("https://www.coolapk.com/u/123", "作者主页"))
-
-        assertFalse(CoolapkLink.isHighlightedHyperlink("/u/123", "@张三"))
-        assertFalse(CoolapkLink.isHighlightedHyperlink("/u/123", "张三"))
-        assertFalse(CoolapkLink.isHighlightedHyperlink("https://www.coolapk.com/u/123", "@张三"))
-        assertFalse(CoolapkLink.isHighlightedHyperlink("/t/数码", "#数码#"))
-        assertFalse(CoolapkLink.isHighlightedHyperlink("https://www.coolapk.com/t/数码", "#数码#"))
-        assertFalse(CoolapkLink.isHighlightedHyperlink("/feed/12345", "查看更多"))
-        assertFalse(CoolapkLink.isHighlightedHyperlink("https://image.coolapk.com/feed/1.jpg", "查看图片(1)"))
-        assertFalse(CoolapkLink.isHighlightedHyperlink("/feed/replyList?id=123", "共 5 条回复"))
-    }
-
-    @Test
     fun relaxesCoolapkSubdomainsPortsAndExternalAppSchemesSafely() {
         assertEquals(
             CoolapkLinkTarget.Feed("75502724", false, null),

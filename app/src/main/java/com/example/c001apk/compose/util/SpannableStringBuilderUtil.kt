@@ -40,27 +40,20 @@ object SpannableStringBuilderUtil {
             URLSpan::class.java,
         )
         urls.forEach {
-            val start = builder.getSpanStart(it)
-            val end = builder.getSpanEnd(it)
-            val flags = builder.getSpanFlags(it)
-            val displayText = if (start in 0..end && end <= builder.length) {
-                builder.subSequence(start, end).toString()
-            } else {
-                ""
-            }
-            val isHyperlink =
-                CoolapkLink.isHighlightedHyperlink(it.url, displayText) &&
-                    !displayText.trim().startsWith("[图片]")
             val myURLSpan =
                 MyURLSpan(
-                    mUrl = it.url,
-                    linkTextColor = linkTextColor,
-                    onShowTotalReply = onShowTotalReply,
-                    onOpenLink = onOpenLink,
-                    onShowImages = onShowImages,
-                    isHyperlink = isHyperlink,
+                    it.url,
+                    linkTextColor,
+                    onShowTotalReply,
+                    onOpenLink,
+                    onShowImages,
                 )
-            builder.setSpan(myURLSpan, start, end, flags)
+            builder.setSpan(
+                myURLSpan,
+                builder.getSpanStart(it),
+                builder.getSpanEnd(it),
+                builder.getSpanFlags(it),
+            )
             builder.removeSpan(it)
         }
         if (builder.contains("://")) {
@@ -68,18 +61,18 @@ object SpannableStringBuilderUtil {
                 val start = range.first
                 val end = range.last + 1
                 if (builder.getSpans(start, end, ClickableSpan::class.java).isEmpty()) {
-                    val displayText = builder.subSequence(start, end).toString()
-                    val isHyperlink = CoolapkLink.isHighlightedHyperlink(url, displayText)
-                    val myURLSpan =
+                    builder.setSpan(
                         MyURLSpan(
-                            mUrl = url,
-                            linkTextColor = linkTextColor,
-                            onShowTotalReply = onShowTotalReply,
-                            onOpenLink = onOpenLink,
-                            onShowImages = onShowImages,
-                            isHyperlink = isHyperlink,
-                        )
-                    builder.setSpan(myURLSpan, start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            url,
+                            linkTextColor,
+                            onShowTotalReply,
+                            onOpenLink,
+                            onShowImages,
+                        ),
+                        start,
+                        end,
+                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
                 }
             }
         }
