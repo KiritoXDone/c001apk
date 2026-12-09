@@ -213,13 +213,21 @@ private fun InlineText(
                     }
                 }
 
+                var stripNextLinkPrefix = false
+
                 fun appendNode(n: Node, inLink: Boolean) {
                     fun children(childInLink: Boolean = inLink) {
                         MarkdownContent.children(n).forEach { appendNode(it, childInLink) }
                     }
                     when (n) {
                         is MdText -> {
-                            val literal = n.literal
+                            val literal =
+                                if (stripNextLinkPrefix) {
+                                    stripNextLinkPrefix = false
+                                    CoolapkLink.stripLinkLabelPrefix(n.literal)
+                                } else {
+                                    n.literal
+                                }
                             if (!inLink && literal.contains("://")) {
                                 val plainUrls = CoolapkLink.findPlainUrls(literal)
                                 if (plainUrls.isEmpty()) {
@@ -272,7 +280,9 @@ private fun InlineText(
                                         MarkdownContent.plainText(n),
                                     )
                                 appendHyperlink(n.destination, highlight) {
+                                    if (highlight) stripNextLinkPrefix = true
                                     children(childInLink = true)
+                                    stripNextLinkPrefix = false
                                 }
                             } else children()
                         is Image ->

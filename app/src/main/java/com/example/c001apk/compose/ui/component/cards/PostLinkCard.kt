@@ -1,6 +1,7 @@
 package com.example.c001apk.compose.ui.component.cards
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
+import com.example.c001apk.compose.util.CoolapkLink
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.TextNode
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleBorder
@@ -27,6 +32,12 @@ import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+internal data class StandaloneArticleLink(
+    val url: String,
+    val title: String,
+)
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PostLinkCard(
     url: String,
@@ -35,12 +46,13 @@ fun PostLinkCard(
     subtitle: String? = null,
     iconUrl: String? = null,
     containerColor: Color = MiuixTheme.colorScheme.surfaceContainerHigh,
+    onLongClick: (() -> Unit)? = null,
     onOpenLink: (String, String?) -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
     val cornerRadius = 14.dp
     val displaySubtitle = remember(url, subtitle) { formatLinkCardSubtitle(url, subtitle) }
-    val cleanTitle = remember(title) { title?.trim().orEmpty() }
+    val cleanTitle = remember(title) { CoolapkLink.stripLinkLabelPrefix(title.orEmpty()) }
     val hasDistinctTitle = cleanTitle.isNotEmpty() && cleanTitle != displaySubtitle
     val primaryText = if (cleanTitle.isNotEmpty()) cleanTitle else displaySubtitle
     if (primaryText.isEmpty() && url.isBlank()) return
@@ -56,9 +68,11 @@ fun PostLinkCard(
                     color = colors.dividerLine,
                     cornerRadius = cornerRadius,
                 )
-                .clickable(role = Role.Button) {
-                    onOpenLink(url, title)
-                }
+                .combinedClickable(
+                    role = Role.Button,
+                    onClick = { onOpenLink(url, cleanTitle.ifEmpty { title }) },
+                    onLongClick = onLongClick,
+                )
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -130,6 +144,23 @@ fun PostLinkCard(
             modifier = Modifier.size(16.dp),
         )
     }
+}
+
+internal fun parseStandaloneArticleLink(rawMessage: String?): StandaloneArticleLink? {
+    val trimmed = rawMessage?.replace("<!--break-->", "")?.trim().orEmpty()
+    if (trimmed.length < 7 || !trimmed.startsWith("<a", ignoreCase = true) || !trimmed.endsWith("</a>", ignoreCase = true)) {
+        return null
+    }
+    val body = Jsoup.parseBodyFragment(trimmed).body()
+    val meaningfulNodes =
+        body.childNodes().filterNot { it is TextNode && it.wholeText.isBlank() }
+    val anchor = meaningfulNodes.singleOrNull() as? Element ?: return null
+    if (anchor.normalName() != "a") return null
+    val href = anchor.attr("href").trim()
+    val rawLabel = anchor.text().trim()
+    if (href.isEmpty() || !CoolapkLink.isHighlightedHyperlink(href, rawLabel)) return null
+    val cleanTitle = CoolapkLink.stripLinkLabelPrefix(rawLabel).ifEmpty { href }
+    return StandaloneArticleLink(url = href, title = cleanTitle)
 }
 
 internal fun formatLinkCardSubtitle(url: String, subtitle: String?): String {

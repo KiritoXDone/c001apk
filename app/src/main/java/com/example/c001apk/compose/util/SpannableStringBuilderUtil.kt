@@ -111,8 +111,9 @@ object SpannableStringBuilderUtil {
         }
         if (highlightedLinks.isNotEmpty()) {
             val iconSizePx = (size * 0.92f).toInt().coerceAtLeast(1)
+            val leadingGapUnitPx = (size * 0.14f).toInt().coerceAtLeast(1)
             val trailingGapPx = (size * 0.18f).toInt().coerceAtLeast(1)
-            // 从后往前插入图标占位符，避免前置偏移影响后续链接区间。
+            // 从后往前插入或替换图标占位符，避免前置偏移影响后续链接区间。
             highlightedLinks
                 .sortedByDescending { it.start }
                 .forEachIndexed { index, entry ->
@@ -126,11 +127,26 @@ object SpannableStringBuilderUtil {
                     val start = builder.getSpanStart(entry.span)
                     val end = builder.getSpanEnd(entry.span)
                     if (start !in 0 until end) return@forEachIndexed
+                    val label = builder.subSequence(start, end)
+                    val redundantPrefixLen = CoolapkLink.linkLabelPrefixLength(label)
+                    val leadingGapPx =
+                        if (start > 0 && !builder[start - 1].isWhitespace()) leadingGapUnitPx
+                        else 0
+
                     builder.removeSpan(entry.span)
-                    builder.insert(start, LINK_ICON_PREFIX)
                     val prefixLen = LINK_ICON_PREFIX.length
+                    val newEnd =
+                        if (redundantPrefixLen > 0) {
+                            var trimEnd = start + redundantPrefixLen
+                            while (trimEnd < end && builder[trimEnd] == ' ') trimEnd++
+                            builder.replace(start, trimEnd, LINK_ICON_PREFIX)
+                            end - (trimEnd - start) + prefixLen
+                        } else {
+                            builder.insert(start, LINK_ICON_PREFIX)
+                            end + prefixLen
+                        }
                     builder.setSpan(
-                        InlineLinkIconSpan(linkIcon, iconSizePx, trailingGapPx),
+                        InlineLinkIconSpan(linkIcon, iconSizePx, leadingGapPx, trailingGapPx),
                         start,
                         start + 1,
                         Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
@@ -163,7 +179,7 @@ object SpannableStringBuilderUtil {
                             linkGroupId = groupId,
                         ),
                         start + prefixLen,
-                        end + prefixLen,
+                        newEnd,
                         entry.flags,
                     )
                 }

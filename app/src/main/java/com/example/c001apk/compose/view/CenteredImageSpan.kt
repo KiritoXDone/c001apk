@@ -42,6 +42,7 @@ class CenteredImageSpan(drawableRes: Drawable, private val size: Int, private va
 class InlineLinkIconSpan(
     drawable: Drawable,
     private val iconSizePx: Int,
+    private val leadingGapPx: Int,
     private val trailingGapPx: Int,
 ) : ImageSpan(drawable) {
 
@@ -51,7 +52,7 @@ class InlineLinkIconSpan(
         start: Int,
         end: Int,
         fm: Paint.FontMetricsInt?,
-    ): Int = iconSizePx + trailingGapPx
+    ): Int = leadingGapPx + iconSizePx + trailingGapPx
 
     override fun draw(
         canvas: Canvas,
@@ -67,7 +68,7 @@ class InlineLinkIconSpan(
         val b = drawable
         val fm = paint.fontMetricsInt
         val transY = ((y + fm.descent + y + fm.ascent) / 2f - b.bounds.height() / 2f)
-        canvas.withTranslation(x = x, y = transY) {
+        canvas.withTranslation(x = x + leadingGapPx, y = transY) {
             b.draw(this)
         }
     }

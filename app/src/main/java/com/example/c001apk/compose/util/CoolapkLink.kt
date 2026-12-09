@@ -114,6 +114,7 @@ data class CoolapkLink(
         private val detailPlaceholders = setOf("detail", "share", "index", "info")
         private val topicQueryActions = setOf("detail", "newtagdetail", "tagfeedlist")
         private val userQueryActions = setOf("space", "profile", "detail")
+        private val redundantLinkLabelPrefixes = listOf("[链接]", "[网页链接]")
 
         fun parse(value: String): CoolapkLink? = runCatching {
             if (value.length > 8192 || value.any { it.code < 32 || it == '\\' }) return null
@@ -314,6 +315,22 @@ data class CoolapkLink(
 
                 else -> null
             }
+        }
+
+        fun linkLabelPrefixLength(displayText: CharSequence): Int {
+            for (prefix in redundantLinkLabelPrefixes) {
+                if (displayText.startsWith(prefix)) {
+                    val rest = displayText.subSequence(prefix.length, displayText.length)
+                    if (rest.isNotBlank()) return prefix.length
+                }
+            }
+            return 0
+        }
+
+        fun stripLinkLabelPrefix(displayText: String): String {
+            val trimmed = displayText.trim()
+            val prefixLength = linkLabelPrefixLength(trimmed)
+            return if (prefixLength > 0) trimmed.substring(prefixLength).trimStart() else trimmed
         }
 
         fun isHighlightedHyperlink(url: String, displayText: String): Boolean {

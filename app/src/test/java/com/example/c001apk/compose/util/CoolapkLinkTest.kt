@@ -1,5 +1,7 @@
 package com.example.c001apk.compose.util
 
+import com.example.c001apk.compose.ui.component.cards.StandaloneArticleLink
+import com.example.c001apk.compose.ui.component.cards.parseStandaloneArticleLink
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -211,5 +213,56 @@ class CoolapkLinkTest {
         assertFalse(CoolapkLink.isHighlightedHyperlink("/feed/12345", "查看更多"))
         assertFalse(CoolapkLink.isHighlightedHyperlink("https://image.coolapk.com/feed/1.jpg", "查看图片(1)"))
         assertFalse(CoolapkLink.isHighlightedHyperlink("/feed/replyList?id=123", "共 5 条回复"))
+    }
+
+    @Test
+    fun stripsRedundantLinkPrefixAndDetectsStandaloneArticleLinkBlocks() {
+        assertEquals(4, CoolapkLink.linkLabelPrefixLength("[链接]GitHub - fdxqn/CFree..."))
+        assertEquals("GitHub - fdxqn/CFree...", CoolapkLink.stripLinkLabelPrefix("[链接]GitHub - fdxqn/CFree..."))
+        assertEquals("查看链接", CoolapkLink.stripLinkLabelPrefix("查看链接"))
+        assertEquals(0, CoolapkLink.linkLabelPrefixLength("[链接]"))
+
+        assertEquals(
+            StandaloneArticleLink(
+                url = "https://github.com/fdxqn/CFreezer",
+                title = "GitHub - fdxqn/CFree...",
+            ),
+            parseStandaloneArticleLink(
+                """<a class="feed-link-url" href="https://github.com/fdxqn/CFreezer" target="_blank" rel="nofollow">[链接]GitHub - fdxqn/CFree...</a>""",
+            ),
+        )
+        assertEquals(
+            StandaloneArticleLink(
+                url = "https://pan.quark.cn/s/0c5cfe00c34b#/list/share",
+                title = "夸克网盘分享",
+            ),
+            parseStandaloneArticleLink(
+                """<a class="feed-link-url" href="https://pan.quark.cn/s/0c5cfe00c34b#/list/share" target="_blank" rel="nofollow">[链接]夸克网盘分享</a>""",
+            ),
+        )
+        assertEquals(
+            StandaloneArticleLink(
+                url = "https://www.coolapk.com/feed/75502724",
+                title = "相关酷安帖子",
+            ),
+            parseStandaloneArticleLink(
+                """<a class="feed-link-url" href="https://www.coolapk.com/feed/75502724">[链接]相关酷安帖子</a>""",
+            ),
+        )
+        assertNull(
+            parseStandaloneArticleLink(
+                """<a class="feed-link-tag" href="/t/CFreezer?type=12">#CFreezer#</a>""",
+            ),
+        )
+        assertNull(
+            parseStandaloneArticleLink(
+                """<a class="feed-link-uname" href="/u/l奋斗的小青年">@l奋斗的小青年</a>""",
+            ),
+        )
+        assertNull(
+            parseStandaloneArticleLink(
+                """前缀说明 <a class="feed-link-url" href="https://example.com">[链接]说明</a>""",
+            ),
+        )
     }
 }
