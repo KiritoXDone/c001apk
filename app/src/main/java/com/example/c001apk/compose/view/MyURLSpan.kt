@@ -19,8 +19,6 @@ class MyURLSpan(
     private val onOpenLink: (String, String?) -> Unit,
     private val onShowImages: (String) -> Unit,
     val isHyperlink: Boolean = false,
-    private val showUnderline: Boolean = isHyperlink,
-    val linkGroupId: Int = 0,
 ) :
     ClickableSpan() {
 
@@ -53,7 +51,7 @@ class MyURLSpan(
             } else {
                 linkTextColor
             }
-        ds.isUnderlineText = showUnderline
+        ds.isUnderlineText = isHyperlink
         if (isHyperlink) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val current = ds.typeface

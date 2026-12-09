@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -34,7 +31,6 @@ import org.commonmark.ext.task.list.items.TaskListItemMarker
 import org.commonmark.node.*
 import org.commonmark.node.Text as MdText
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -148,33 +144,6 @@ private fun InlineText(
     val primary = MiuixTheme.colorScheme.primary
     val surface = MiuixTheme.colorScheme.surfaceContainer
     val linkWeight = if (bold) FontWeight.Bold else FontWeight.Medium
-    val iconHeightSp = (size * 0.92f).sp
-    val iconWidthSp = (size * 1.1f).sp
-    val inlineContent =
-        remember(primary, iconWidthSp, iconHeightSp) {
-            mapOf(
-                "link" to
-                    InlineTextContent(
-                        Placeholder(
-                            width = iconWidthSp,
-                            height = iconHeightSp,
-                            placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
-                        ),
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize().padding(end = 2.dp),
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            Icon(
-                                imageVector = MiuixIconVectors.link,
-                                contentDescription = null,
-                                tint = primary,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    },
-            )
-        }
     val value =
         remember(node, primary, surface, linkWeight, open) {
             buildAnnotatedString {
@@ -186,11 +155,17 @@ private fun InlineText(
                     val styles =
                         if (highlight) {
                             TextLinkStyles(
-                                style = SpanStyle(color = primary, fontWeight = linkWeight),
+                                style =
+                                    SpanStyle(
+                                        color = primary,
+                                        fontWeight = linkWeight,
+                                        textDecoration = TextDecoration.Underline,
+                                    ),
                                 pressedStyle =
                                     SpanStyle(
                                         color = primary.copy(alpha = 0.7f),
                                         fontWeight = linkWeight,
+                                        textDecoration = TextDecoration.Underline,
                                         background = primary.copy(alpha = 0.14f),
                                     ),
                             )
@@ -201,19 +176,9 @@ private fun InlineText(
                             )
                         }
                     withLink(LinkAnnotation.Clickable(destination, styles) { open(destination) }) {
-                        if (highlight) {
-                            appendInlineContent("link", "\u200B")
-                            append("\u2060")
-                            withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
-                                content()
-                            }
-                        } else {
-                            content()
-                        }
+                        content()
                     }
                 }
-
-                var stripNextLinkPrefix = false
 
                 fun appendNode(n: Node, inLink: Boolean) {
                     fun children(childInLink: Boolean = inLink) {
@@ -221,13 +186,7 @@ private fun InlineText(
                     }
                     when (n) {
                         is MdText -> {
-                            val literal =
-                                if (stripNextLinkPrefix) {
-                                    stripNextLinkPrefix = false
-                                    CoolapkLink.stripLinkLabelPrefix(n.literal)
-                                } else {
-                                    n.literal
-                                }
+                            val literal = n.literal
                             if (!inLink && literal.contains("://")) {
                                 val plainUrls = CoolapkLink.findPlainUrls(literal)
                                 if (plainUrls.isEmpty()) {
@@ -280,9 +239,7 @@ private fun InlineText(
                                         MarkdownContent.plainText(n),
                                     )
                                 appendHyperlink(n.destination, highlight) {
-                                    if (highlight) stripNextLinkPrefix = true
                                     children(childInLink = true)
-                                    stripNextLinkPrefix = false
                                 }
                             } else children()
                         is Image ->
@@ -297,7 +254,6 @@ private fun InlineText(
     Text(
         value,
         modifier = modifier,
-        inlineContent = inlineContent,
         fontSize = size.sp,
         lineHeight = (size * 1.45f).sp,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,

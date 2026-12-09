@@ -455,6 +455,7 @@ fun FeedMessage(
                 if (isFeedContent) MiuixTheme.colorScheme.surfaceContainerHigh
                 else MiuixTheme.colorScheme.surface,
             modifier = modifier.padding(top = 10.dp),
+            onLongClick = { onCopyText(data.extraUrl) },
             onOpenLink = onOpenLink,
         )
     }

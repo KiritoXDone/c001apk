@@ -28,7 +28,7 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
     private var dontConsumeNonUrlClicks = true
     var linkHit = false
     private var trackingLink = false
-    private var pressedLinkSpans: List<MyURLSpan> = emptyList()
+    private var pressedLinkSpan: MyURLSpan? = null
 
     constructor(context: Context) : super(context)
     constructor(context: Context, attrs: AttributeSet?) : super(context, attrs)
@@ -99,7 +99,7 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
                         link[0].onClick(widget)
                     } else {
                         if (widget is LinkTextView) {
-                            (link[0] as? MyURLSpan)?.let { widget.setPressedLink(buffer, it) }
+                            (link[0] as? MyURLSpan)?.let(widget::setPressedLink)
                         }
                     }
                     val linkText =
@@ -150,26 +150,18 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
     private var currentOnOpenLink: (String, String?) -> Unit = { _, _ -> }
     private var currentOnShowImages: (String) -> Unit = {}
 
-    fun setPressedLink(buffer: Spannable, target: MyURLSpan) {
-        clearPressedLink()
-        val matched =
-            if (target.linkGroupId != 0) {
-                buffer
-                    .getSpans(0, buffer.length, MyURLSpan::class.java)
-                    .filter { it.linkGroupId == target.linkGroupId }
-            } else {
-                listOf(target)
-            }
-        if (matched.isEmpty()) return
-        matched.forEach { it.isPressed = true }
-        pressedLinkSpans = matched
+    fun setPressedLink(target: MyURLSpan) {
+        if (pressedLinkSpan === target) return
+        pressedLinkSpan?.isPressed = false
+        target.isPressed = true
+        pressedLinkSpan = target
         invalidate()
     }
 
     fun clearPressedLink() {
-        if (pressedLinkSpans.isEmpty()) return
-        pressedLinkSpans.forEach { it.isPressed = false }
-        pressedLinkSpans = emptyList()
+        val previous = pressedLinkSpan ?: return
+        previous.isPressed = false
+        pressedLinkSpan = null
         invalidate()
     }
 

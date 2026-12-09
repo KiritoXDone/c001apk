@@ -4,13 +4,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.logic.model.FeedArticleContentBean
-import com.example.c001apk.compose.ui.component.LocalMarkdownRaw
 import com.example.c001apk.compose.ui.component.NineImageView
 import com.example.c001apk.compose.ui.component.RichPostText
 import com.example.c001apk.compose.util.longClick
@@ -27,34 +25,19 @@ fun FeedArticleCard(
 
     when (item.type) {
         "text" -> {
-            val rawMessage = item.message.orEmpty()
-            val standaloneLink =
-                if (LocalMarkdownRaw.current) null
-                else remember(rawMessage) { parseStandaloneArticleLink(rawMessage) }
-            if (standaloneLink != null) {
-                PostLinkCard(
-                    url = standaloneLink.url,
-                    title = standaloneLink.title,
-                    containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.padding(horizontal = 16.dp).padding(top = 12.dp),
-                    onLongClick = { onCopyText(rawMessage) },
-                    onOpenLink = onOpenLink,
-                )
-            } else {
-                RichPostText(
-                    text = rawMessage,
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .longClick {
-                                onCopyText(rawMessage)
-                            }
-                            .padding(horizontal = 16.dp)
-                            .padding(top = 12.dp),
-                    lineSpacingMultiplier = 1.45f,
-                    textSize = 16f,
-                    onOpenLink = onOpenLink,
-                )
-            }
+            RichPostText(
+                text = item.message.orEmpty(),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .longClick {
+                            onCopyText(item.message.orEmpty())
+                        }
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 12.dp),
+                lineSpacingMultiplier = 1.45f,
+                textSize = 16f,
+                onOpenLink = onOpenLink,
+            )
         }
 
         "image" -> {
