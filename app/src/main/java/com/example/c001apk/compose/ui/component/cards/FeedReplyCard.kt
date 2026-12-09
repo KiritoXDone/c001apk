@@ -231,10 +231,8 @@ fun FeedReplyCard(
             onOpenLink = onOpenLink,
         )
 
-        val replyTimestamp = if (isLikeReply) (data.likeTime ?: 0) else (data.dateline ?: 0)
-        val replyDateLabel = remember(replyTimestamp) { fromToday(replyTimestamp) }
         Text(
-            text = replyDateLabel,
+            text = fromToday(if (isLikeReply) (data.likeTime ?: 0) else (data.dateline ?: 0)),
             modifier =
                 Modifier.padding(
                         start = if (isLikeReply || data.feed != null) 0.dp else FEED_REPLY_AVATAR_GAP,

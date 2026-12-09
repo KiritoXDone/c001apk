@@ -43,15 +43,20 @@ internal class NativeImageTiles(
     @Volatile private var viewportRevision = 0
     var onTilesChanged: (() -> Unit)? = null
 
+    private fun clearActiveViewport() {
+        if (needed.isEmpty() && decoded.isEmpty()) return
+        needed = emptySet()
+        lastGridSample = 0
+        lastFirstCol = -1
+        viewportRevision++
+        decoded.clear()
+        attempted.clear()
+    }
+
     fun updateViewport(visible: RectF?, scale: Float) {
         if (closed) return
         if (visible == null || visible.isEmpty) {
-            if (needed.isEmpty()) return
-            needed = emptySet()
-            lastGridSample = 0
-            lastFirstCol = -1
-            viewportRevision++
-            attempted.clear()
+            clearActiveViewport()
             return
         }
         visibleRawScratch.set(visible)
@@ -63,24 +68,14 @@ internal class NativeImageTiles(
             ceil(visibleRawScratch.bottom).toInt().coerceIn(0, rawHeight),
         )
         if (clippedScratch.isEmpty) {
-            if (needed.isEmpty()) return
-            needed = emptySet()
-            lastGridSample = 0
-            lastFirstCol = -1
-            viewportRevision++
-            attempted.clear()
+            clearActiveViewport()
             return
         }
         var sample = 1
         while (sample < MAX_SAMPLE && sample * 2f * scale <= 1f) sample *= 2
         while (sample < MAX_SAMPLE && tileCount(clippedScratch, sample) > MAX_TILES) sample *= 2
         if (tileCount(clippedScratch, sample) > MAX_TILES) {
-            if (needed.isEmpty()) return
-            needed = emptySet()
-            lastGridSample = 0
-            lastFirstCol = -1
-            viewportRevision++
-            attempted.clear()
+            clearActiveViewport()
             return
         }
         val edge = TILE_EDGE * sample

@@ -71,7 +71,7 @@ fun CoilLoader(
                     .addHeader("User-Agent", userAgent)
                     .apply {
                         if (isGif) decoderFactory(sharedGifDecoderFactory)
-                        if (attempt > 0) setParameter("retry_attempt", attempt)
+                        if (attempt > 0) setParameter("retry_attempt", attempt, memoryCacheKey = null)
                     }
                     .crossfade(true)
                     .build()

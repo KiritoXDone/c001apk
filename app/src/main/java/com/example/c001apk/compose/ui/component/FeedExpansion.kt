@@ -13,16 +13,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
-import java.util.concurrent.atomic.AtomicLong
+import java.util.UUID
 import kotlinx.coroutines.flow.collect
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-private val NEXT_FEED_VISIT_ID = AtomicLong(0L)
-
-private fun nextFeedVisitId(): String = NEXT_FEED_VISIT_ID.incrementAndGet().toString()
 
 internal interface FeedExpansionNavigation {
     val originId: String
@@ -52,7 +48,7 @@ internal fun rememberFeedCardExpansion(
     val chrome = LocalFeedExpansionChrome.current
     val currentOnOpen by rememberUpdatedState(onOpen)
     var visitId by rememberSaveable(navigation.originId, feedId) {
-        mutableStateOf(nextFeedVisitId())
+        mutableStateOf(UUID.randomUUID().toString())
     }
     var wasOpened by rememberSaveable(navigation.originId, feedId) { mutableStateOf(false) }
     val entry = remember(navigation, feedId, visitId) { navigation.createEntry(feedId, visitId) }
@@ -65,7 +61,7 @@ internal fun rememberFeedCardExpansion(
             }.collect { hasReturned ->
                 if (hasReturned) {
                     wasOpened = false
-                    visitId = nextFeedVisitId()
+                    visitId = UUID.randomUUID().toString()
                 }
             }
         }

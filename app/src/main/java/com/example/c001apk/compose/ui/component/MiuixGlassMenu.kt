@@ -74,9 +74,15 @@ internal fun MiuixGlassMenu(
     }
     val anchorHolder = remember { AnchorCoordinatesHolder() }
     var retainedAnchorBounds by remember { mutableStateOf(Rect.Zero) }
+    val currentExpanded by rememberUpdatedState(expanded)
     Spacer(
         Modifier.onGloballyPositioned { coordinates ->
-            anchorHolder.coordinates = coordinates.parentLayoutCoordinates ?: coordinates
+            val anchor = coordinates.parentLayoutCoordinates ?: coordinates
+            anchorHolder.coordinates = anchor
+            // 仅在菜单已展开时实时跟踪锚点位移，收起态在滚动期零计算、零状态写入。
+            if (currentExpanded && anchor.isAttached) {
+                retainedAnchorBounds = anchor.boundsInWindow()
+            }
         },
     )
     var retainedContent by remember { mutableStateOf(content) }
@@ -89,11 +95,11 @@ internal fun MiuixGlassMenu(
         }
     }
     val displayedContent = if (expanded) content else retainedContent
+    // 必须在根页面作用域内读取 backdrop，PopupLayout 插槽内部读不到 LocalPopupBackdrop。
+    val backdrop = LocalPopupBackdrop.current?.rawBackdrop
     val anchor = LocalMiuixMenuAnchor.current
-    val currentExpanded by rememberUpdatedState(expanded)
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
     MiuixPopupOverlay(expanded, onDismissFinished) { visible, reportContent ->
-        val backdrop = LocalPopupBackdrop.current?.rawBackdrop
         val visuals = GlassPopupDefaults.visuals(
             material = if (backdrop != null) GlassPopupDefaults.material() else null,
         )
@@ -142,9 +148,17 @@ private fun MiuixWindowGlassMenu(
 ) {
     val anchorHolder = remember { AnchorCoordinatesHolder() }
     var anchorBoundsOnScreen by remember { mutableStateOf<Rect?>(null) }
+    val currentExpanded by rememberUpdatedState(expanded)
     Spacer(
         Modifier.onGloballyPositioned { coordinates ->
-            anchorHolder.coordinates = coordinates.parentLayoutCoordinates ?: coordinates
+            val anchor = coordinates.parentLayoutCoordinates ?: coordinates
+            anchorHolder.coordinates = anchor
+            if (currentExpanded && anchor.isAttached) {
+                val windowOrigin = anchor.windowOriginOnScreen()
+                if (windowOrigin.isSpecified) {
+                    anchorBoundsOnScreen = anchor.boundsInWindow().translate(windowOrigin)
+                }
+            }
         },
     )
     SideEffect {

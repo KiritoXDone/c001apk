@@ -237,13 +237,12 @@ fun FeedBottomInfo(
     Row(
         modifier = modifier.fillMaxWidth().padding(top = 10.dp),
     ) {
-        val bottomTimeLabel = remember(dateline) { fromToday(dateline) }
         Text(
             modifier = Modifier.weight(1f),
             text =
                 if (isFeedContent) {
                     if (ip.isNotEmpty()) stringResource(R.string.feed_posted_at, ip) else EMPTY_STRING
-                } else bottomTimeLabel,
+                } else fromToday(dateline),
             style = MiuixTheme.textStyles.body2.copy(fontSize = 14.sp),
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
@@ -579,18 +578,14 @@ fun FeedHeader(
         }
 
         if (isFeedContent || !data.infoHtml.isNullOrEmpty()) {
-            val fromLabel =
-                remember(isFeedContent, data.dateline, data.infoHtml) {
-                    if (isFeedContent) fromToday(data.dateline ?: 0)
-                    else data.infoHtml.orEmpty().richToString()
-                }
+            val infoText = remember(data.infoHtml) { data.infoHtml.orEmpty().richToString() }
             Text(
                 modifier =
                     Modifier.padding(start = 10.dp).constrainAs(from) {
                         start.linkTo(avatar.end)
                         top.linkTo(username.bottom)
                     },
-                text = fromLabel,
+                text = if (isFeedContent) fromToday(data.dateline ?: 0) else infoText,
                 style = MiuixTheme.textStyles.body2.copy(fontSize = 13.sp),
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 maxLines = 1,
