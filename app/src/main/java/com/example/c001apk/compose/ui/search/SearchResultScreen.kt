@@ -1,14 +1,7 @@
 package com.example.c001apk.compose.ui.search
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -25,9 +18,7 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.MiuixCascadingMenu
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
-import com.example.c001apk.compose.ui.component.MiuixPagerTabRow
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
-import com.example.c001apk.compose.ui.component.MiuixSearchCircleButton
 import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -116,11 +107,10 @@ fun SearchResultScreen(
     val tabList = SearchType.entries
     val isGlobalSearch = pageType.isNullOrEmpty()
     val safeInitialPage = if (isGlobalSearch) initialPage.coerceIn(tabList.indices) else 0
-    val pagerState =
-        rememberPagerState(
-            initialPage = safeInitialPage,
-            pageCount = { if (isGlobalSearch) tabList.size else 1 },
-        )
+    var selectedSearchType by
+        rememberSaveable(isGlobalSearch, safeInitialPage) {
+            mutableStateOf(if (isGlobalSearch) tabList[safeInitialPage] else SearchType.FEED)
+        }
     var refreshState by remember { mutableStateOf(false) }
     var feedType by rememberSaveable { mutableStateOf(SearchFeedType.ALL) }
     val defaultOrder = LocalUserPreferences.current.defaultSearchOrder
@@ -128,34 +118,100 @@ fun SearchResultScreen(
         SearchOrderType.entries.firstOrNull { it.name == defaultOrder } ?: SearchOrderType.COMPREHENSIVE
     }
     var orderType by rememberSaveable { mutableStateOf(defaultOrderType) }
-    val hasActiveFilter = feedType != SearchFeedType.ALL || orderType != defaultOrderType
+    val isFeedSearch = selectedSearchType == SearchType.FEED
+    val hasActiveFilter =
+        selectedSearchType != SearchType.FEED ||
+            feedType != SearchFeedType.ALL ||
+            (isFeedSearch && orderType != defaultOrderType)
     val scopeMeta = remember(pageType) { if (isGlobalSearch) null else resolveSearchScopeMeta(pageType) }
-    val subtitle = searchScopeSubtitle(pageType, title)
+    val activeTypeLabel =
+        if (selectedSearchType == SearchType.FEED) stringResource(searchFeedTitleRes(feedType))
+        else stringResource(searchTypeTitleRes(selectedSearchType))
+    val subtitle =
+        if (!isGlobalSearch) searchScopeSubtitle(pageType, title)
+        else if (selectedSearchType != SearchType.FEED || feedType != SearchFeedType.ALL) activeTypeLabel
+        else ""
     val topBarScrollBehavior = MiuixScrollBehavior()
     val scrollModifier = Modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection)
-    val filterMenu = DropdownEntry(
-        items = listOf(
-            DropdownItem(
-                text = stringResource(R.string.search_type),
-                children = SearchFeedType.entries.map { feed ->
+
+    fun selectSearchType(type: SearchType, targetFeedType: SearchFeedType? = null) {
+        val isSameSelection =
+            selectedSearchType == type && (targetFeedType == null || feedType == targetFeedType)
+        selectedSearchType = type
+        if (targetFeedType != null) feedType = targetFeedType
+        updateInitPage(tabList.indexOf(type))
+        if (isSameSelection) refreshState = true
+    }
+
+    val typeChildren = buildList {
+        if (isGlobalSearch) {
+            add(
+                DropdownItem(
+                    text = stringResource(searchFeedTitleRes(SearchFeedType.ALL)),
+                    selected = isFeedSearch && feedType == SearchFeedType.ALL,
+                    onClick = { selectSearchType(SearchType.FEED, SearchFeedType.ALL) },
+                ),
+            )
+            tabList
+                .filter { it != SearchType.FEED }
+                .forEach { type ->
+                    add(
+                        DropdownItem(
+                            text = stringResource(searchTypeTitleRes(type)),
+                            selected = selectedSearchType == type,
+                            onClick = { selectSearchType(type) },
+                        ),
+                    )
+                }
+            SearchFeedType.entries
+                .filter { it != SearchFeedType.ALL }
+                .forEach { feed ->
+                    add(
+                        DropdownItem(
+                            text = stringResource(searchFeedTitleRes(feed)),
+                            selected = isFeedSearch && feedType == feed,
+                            onClick = { selectSearchType(SearchType.FEED, feed) },
+                        ),
+                    )
+                }
+        } else {
+            SearchFeedType.entries.forEach { feed ->
+                add(
                     DropdownItem(
                         text = stringResource(searchFeedTitleRes(feed)),
                         selected = feedType == feed,
                         onClick = { feedType = feed },
-                    )
-                },
-            ),
-            DropdownItem(
-                text = stringResource(R.string.menu_sort),
-                children = SearchOrderType.entries.map { order ->
+                    ),
+                )
+            }
+        }
+    }
+
+    val filterMenu = DropdownEntry(
+        items = buildList {
+            add(
+                DropdownItem(
+                    text = stringResource(R.string.search_type),
+                    summary = activeTypeLabel,
+                    children = typeChildren,
+                ),
+            )
+            if (isFeedSearch) {
+                add(
                     DropdownItem(
-                        text = stringResource(searchOrderTitleRes(order)),
-                        selected = orderType == order,
-                        onClick = { orderType = order },
-                    )
-                },
-            ),
-        ),
+                        text = stringResource(R.string.menu_sort),
+                        summary = stringResource(searchOrderTitleRes(orderType)),
+                        children = SearchOrderType.entries.map { order ->
+                            DropdownItem(
+                                text = stringResource(searchOrderTitleRes(order)),
+                                selected = orderType == order,
+                                onClick = { orderType = order },
+                            )
+                        },
+                    ),
+                )
+            }
+        },
     )
 
     Scaffold(
@@ -180,73 +236,44 @@ fun SearchResultScreen(
                 headerTitle = stringResource(R.string.search_hint),
                 scrollBehavior = topBarScrollBehavior,
                 actions = {
-                    AnimatedContent(
-                        targetState = pagerState.currentPage == 0,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "searchResultAction",
-                    ) { isFeedTab ->
-                        if (isFeedTab) {
-                            MiuixCascadingMenu(
-                                entries = listOf(filterMenu),
-                                useSearchCircleButton = true,
-                            ) {
-                                Icon(
-                                    imageVector = MiuixIconVectors.filter,
-                                    contentDescription = stringResource(R.string.search_filter),
-                                    modifier = Modifier.size(20.dp),
-                                    tint = if (hasActiveFilter) {
-                                        MiuixTheme.colorScheme.primary
-                                    } else {
-                                        MiuixTheme.colorScheme.onSurface
-                                    },
-                                )
-                            }
-                        } else {
-                            MiuixSearchCircleButton(onClick = onBackClick) {
-                                Icon(
-                                    imageVector = MiuixIconVectors.close1,
-                                    contentDescription = stringResource(R.string.action_close),
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                )
-                            }
-                        }
-                    }
-                },
-                bottomContent = if (isGlobalSearch) {
-                    {
-                        MiuixPagerTabRow(
-                            tabs = tabList.map { stringResource(searchTypeTitleRes(it)) },
-                            pagerState = pagerState,
-                            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 6.dp),
-                            onReselect = { refreshState = true },
+                    MiuixCascadingMenu(
+                        entries = listOf(filterMenu),
+                        useSearchCircleButton = true,
+                    ) {
+                        Icon(
+                            imageVector = MiuixIconVectors.filter,
+                            contentDescription = stringResource(R.string.search_filter),
+                            modifier = Modifier.size(20.dp),
+                            tint = if (hasActiveFilter) {
+                                MiuixTheme.colorScheme.primary
+                            } else {
+                                MiuixTheme.colorScheme.onSurface
+                            },
                         )
                     }
-                } else null,
+                },
             )
         },
     ) { paddingValues ->
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
-            key(submittedKeyword) {
-                SearchContentScreen(
-                    searchType = tabList[index],
-                    keyword = submittedKeyword,
-                    pageType = pageType,
-                    pageParam = pageParam,
-                    refreshState = refreshState,
-                    resetRefreshState = { refreshState = false },
-                    feedType = feedType,
-                    orderType = orderType,
-                    paddingValues = paddingValues,
-                    onViewUser = onViewUser,
-                    onViewFeed = onViewFeed,
-                    onOpenLink = onOpenLink,
-                    onCopyText = onCopyText,
-                    updateInitPage = { updateInitPage(pagerState.currentPage) },
-                    onReport = onReport,
-                    listModifier = scrollModifier,
-                )
-            }
+        key(submittedKeyword, selectedSearchType) {
+            SearchContentScreen(
+                searchType = selectedSearchType,
+                keyword = submittedKeyword,
+                pageType = pageType,
+                pageParam = pageParam,
+                refreshState = refreshState,
+                resetRefreshState = { refreshState = false },
+                feedType = feedType,
+                orderType = orderType,
+                paddingValues = paddingValues,
+                onViewUser = onViewUser,
+                onViewFeed = onViewFeed,
+                onOpenLink = onOpenLink,
+                onCopyText = onCopyText,
+                updateInitPage = { updateInitPage(tabList.indexOf(selectedSearchType)) },
+                onReport = onReport,
+                listModifier = scrollModifier,
+            )
         }
     }
 }
