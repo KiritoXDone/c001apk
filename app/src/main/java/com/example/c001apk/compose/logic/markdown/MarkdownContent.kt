@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.logic.markdown
 
+import com.example.c001apk.compose.util.CoolapkLink
 import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -52,9 +53,24 @@ class MarkdownContent private constructor(
         private val plainHtmlRenderer =
             HtmlRenderer.builder().extensions(extensions).escapeHtml(true).build()
 
-        private val COOLMARKET_HOSTS =
-            setOf("coolapk.com", "www.coolapk.com", "m.coolapk.com", "com.coolapk.market")
-        private val COOLMARKET_ROUTES = setOf("feed", "event", "u", "apk", "game", "t", "product")
+        private val COOLMARKET_ROUTES =
+            CoolapkLink.feedRoutes +
+                setOf(
+                    "event",
+                    "u",
+                    "user",
+                    "apk",
+                    "game",
+                    "t",
+                    "topic",
+                    "product",
+                    "dyh",
+                    "collection",
+                    "link",
+                    "page",
+                    "search",
+                    "v6",
+                )
 
         private val FENCE_REGEX = Regex("^ {0,3}(`{3,}|~{3,})")
         private val BACKTICK_RUNS_REGEX = Regex("`+")
@@ -113,20 +129,25 @@ class MarkdownContent private constructor(
         }
 
         fun allowsUrl(value: String, image: Boolean = false): Boolean {
-            if (value.isBlank() || value.any { it.code <= 32 || it.code == 127 || it == '\\' })
+            if (value.isBlank() || value.any { it.code < 32 || it.code == 127 || it == '\\' })
                 return false
-            val uri = runCatching { URI(value) }.getOrNull() ?: return false
-            if (!uri.userInfo.isNullOrEmpty()) return false
-            if (uri.scheme == "coolmarket" && !image) {
-                val parts =
-                    if (uri.host in COOLMARKET_HOSTS)
-                        uri.path.trim('/').split('/')
-                    else listOf(uri.host.orEmpty()) + uri.path.trim('/').split('/')
-                return parts.size >= 2 &&
-                    parts[0] in COOLMARKET_ROUTES &&
-                    parts[1].isNotBlank()
+            val trimmed = value.trim()
+            if (trimmed.startsWith("//")) return false
+            if (!image && trimmed.startsWith("#")) return true
+            if (!image && (trimmed.startsWith("coolmarket://", ignoreCase = true) || trimmed.startsWith("coolapk://", ignoreCase = true))) {
+                val parsed = CoolapkLink.parse(trimmed) ?: return false
+                val route = parsed.segments.firstOrNull()?.lowercase() ?: return false
+                return route in COOLMARKET_ROUTES &&
+                    (parsed.segments.size >= 2 || parsed.query.isNotEmpty())
             }
-            if (uri.scheme == null) return !image && !value.startsWith("//")
+            if (!image && CoolapkLink.normalizeAppLink(trimmed) != null) return true
+            if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) {
+                return CoolapkLink.normalizeExternal(trimmed) != null
+            }
+            if (!image && trimmed.startsWith("/") && CoolapkLink.parse(trimmed) != null) return true
+            val uri = runCatching { URI(trimmed) }.getOrNull() ?: return false
+            if (!uri.userInfo.isNullOrEmpty()) return false
+            if (uri.scheme == null) return !image && !trimmed.startsWith("//")
             val scheme = uri.scheme.lowercase()
             return (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank()
         }
@@ -368,9 +389,10 @@ class MarkdownContent private constructor(
                                 match.value
                             else if (!allowsUrl(anchor.attr("href"))) anchor.text()
                             else {
+                                val href = anchor.attr("href").trim()
                                 val marker = "\uE000C001${nativeLinks.size}\uE001"
                                 nativeLinks[marker] = anchor.text()
-                                "[$marker](${anchor.attr("href").replace("(", "%28").replace(")", "%29")})"
+                                "[$marker](${href.replace(" ", "%20").replace("(", "%28").replace(")", "%29")})"
                             }
                         }
                 }

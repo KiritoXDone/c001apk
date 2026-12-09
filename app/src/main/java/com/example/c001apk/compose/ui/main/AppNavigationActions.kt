@@ -1,12 +1,12 @@
 package com.example.c001apk.compose.ui.main
 
-import com.example.c001apk.compose.R
 import android.content.Context
-import com.example.c001apk.compose.constant.Constants.PREFIX_CAROUSEL
-import com.example.c001apk.compose.constant.Constants.PREFIX_CAROUSEL1
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.CookieUtil.openInBrowser
+import com.example.c001apk.compose.util.CoolapkLink
+import com.example.c001apk.compose.util.CoolapkLinkTarget
 import com.example.c001apk.compose.util.makeToast
 import com.example.c001apk.compose.util.openInBrowser
 
@@ -17,94 +17,38 @@ fun AppNavigator.onOpenLink(
     onSearch: ((String) -> Unit)? = null,
     onViewFeed: ((String, Boolean, String?) -> Unit)? = null,
 ) {
-    onOpenLinkInternal(context, url, title, onSearch, onViewFeed, allowRedirectUnwrap = true)
-}
+    when (val target = CoolapkLink.resolve(url, title)) {
+        is CoolapkLinkTarget.Feed -> {
+            if (onViewFeed != null) onViewFeed(target.id, target.openReplies, target.replyId)
+            else navigateToFeed(target.id, target.openReplies, target.replyId)
+        }
 
-private fun AppNavigator.onOpenLinkInternal(
-    context: Context,
-    url: String,
-    title: String?,
-    onSearch: ((String) -> Unit)?,
-    onViewFeed: ((String, Boolean, String?) -> Unit)?,
-    allowRedirectUnwrap: Boolean,
-) {
-    val link = com.example.c001apk.compose.util.CoolapkLink.parse(url)
-    val parts = link?.segments.orEmpty()
-    val target = parts.getOrNull(1).orEmpty()
-    fun unsupported() {
-        context.makeToast(context.getString(R.string.link_unsupported))
-    }
-    fun openExternal(rawUrl: String): Boolean {
-        val normalized = com.example.c001apk.compose.util.CoolapkLink.normalizeExternal(rawUrl)
-        if (normalized != null) {
-            if (openInBrowser) context.openInBrowser(normalized) else navigateToWebView(normalized)
-            return true
-        }
-        val appLink = com.example.c001apk.compose.util.CoolapkLink.normalizeAppLink(rawUrl)
-        if (appLink != null) {
-            context.openInBrowser(appLink)
-            return true
-        }
-        return false
-    }
-    when {
-        link == null -> {
-            if (!openExternal(url)) unsupported()
-        }
-        parts.firstOrNull() == "link" -> {
-            val targetUrl = link.query["url"]?.trim()
-            if (allowRedirectUnwrap && !targetUrl.isNullOrEmpty()) {
-                onOpenLinkInternal(context, targetUrl, title, onSearch, onViewFeed, allowRedirectUnwrap = false)
-            } else if (!openExternal(url)) {
-                unsupported()
-            }
-        }
-        parts.firstOrNull() in setOf("feed", "picture", "question", "answer") -> {
-            val targetReplyId =
-                (link.query["rid"] ?: link.query["rrid"])
-                    ?.trim()
-                    ?.takeIf { it.matches(Regex("[0-9]+")) && it != "0" }
-            val openReplies = link.query.containsKey("rid") || targetReplyId != null
-            if (parts.size != 2 || !target.matches(Regex("[0-9]+"))) unsupported()
-            else if (onViewFeed != null) onViewFeed(target, openReplies, targetReplyId)
-            else navigateToFeed(target, openReplies, targetReplyId)
-        }
-        parts.firstOrNull() == "event" -> {
-            if (parts.size == 2 && target.matches(Regex("[0-9]+"))) navigateToEvent(target)
-            else unsupported()
-        }
-        parts.firstOrNull() == "u" ->
-            if (target.isNotBlank()) navigateToUser(target) else unsupported()
-        parts.firstOrNull() == "t" -> {
-            if (target.isBlank()) unsupported()
-            else if (link.query["type"] == "8") navigateToCoolPic(target)
-            else navigateToTopic(tag = target, id = null)
-        }
-        parts.firstOrNull() == "product" ->
-            if (target.isNotBlank()) navigateToTopic(tag = null, id = target) else unsupported()
-        parts.firstOrNull() in listOf("apk", "game") ->
-            if (target.isNotBlank()) navigateToApp(target) else unsupported()
-        link.path.startsWith(PREFIX_CAROUSEL) ->
-            link.query["url"]?.let { navigateToCarousel(it, title.orEmpty()) } ?: unsupported()
-        link.path.startsWith(PREFIX_CAROUSEL1) ->
-            navigateToCarousel(link.path.removePrefix("#"), title.orEmpty())
-        parts.firstOrNull() == "user" && target == "myFollowList" ->
+        is CoolapkLinkTarget.Event -> navigateToEvent(target.id)
+        is CoolapkLinkTarget.User -> navigateToUser(target.uid)
+        CoolapkLinkTarget.UserFollowList ->
             navigateToFFFList(CookieUtil.uid, FFFListType.USER_FOLLOW.name, null, null)
-        parts.firstOrNull() == "dyh" ->
-            if (target.isNotBlank()) navigateToDyh(target, title.orEmpty()) else unsupported()
-        parts.firstOrNull() == "collection" ->
-            if (target.isNotBlank()) navigateToCollection(target) else unsupported()
-        parts.firstOrNull() == "search" ||
-            (parts.firstOrNull() == "com.coolapk.market" && target == "search") -> {
-            val keyword = link.query["searchValue"].orEmpty()
-            if (keyword.isBlank()) navigateToSearch(null, null, null)
+
+        is CoolapkLinkTarget.CoolPic -> navigateToCoolPic(target.tag)
+        is CoolapkLinkTarget.Topic -> navigateToTopic(tag = target.tag, id = target.id)
+        is CoolapkLinkTarget.App -> navigateToApp(target.packageName)
+        is CoolapkLinkTarget.Carousel -> navigateToCarousel(target.url, target.title)
+        is CoolapkLinkTarget.Dyh -> navigateToDyh(target.id, target.title)
+        is CoolapkLinkTarget.Collection -> navigateToCollection(target.id)
+        is CoolapkLinkTarget.Search -> {
+            if (target.keyword.isBlank()) navigateToSearch(null, null, null)
             else {
-                onSearch?.invoke(keyword)
-                navigateToSearchResult(keyword, null, null, null)
+                onSearch?.invoke(target.keyword)
+                navigateToSearchResult(target.keyword, null, null, null)
             }
         }
-        openExternal(url) -> Unit
-        else -> unsupported()
+
+        is CoolapkLinkTarget.ExternalWeb -> {
+            if (openInBrowser) context.openInBrowser(target.url) else navigateToWebView(target.url)
+        }
+
+        is CoolapkLinkTarget.ExternalApp -> context.openInBrowser(target.url)
+        CoolapkLinkTarget.Unsupported ->
+            context.makeToast(context.getString(R.string.link_unsupported))
     }
 }
 

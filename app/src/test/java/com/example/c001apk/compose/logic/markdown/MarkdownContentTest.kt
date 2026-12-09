@@ -86,6 +86,17 @@ class MarkdownContentTest {
     }
 
     @Test
+    fun allowsCoolapkArticleAndSchemeLinksInsideMarkdown() {
+        assertTrue(MarkdownContent.allowsUrl("coolmarket://article/12345"))
+        assertTrue(MarkdownContent.allowsUrl("coolmarket://feed?id=12345"))
+        assertTrue(MarkdownContent.allowsUrl("coolmarket://dyh/123"))
+        assertTrue(MarkdownContent.allowsUrl("coolapk://feed/12345"))
+        assertTrue(MarkdownContent.allowsUrl("https://www.coolapk.com/feed/12345?shareTitle=测试[1]"))
+        assertTrue(MarkdownContent.allowsUrl("/t/小米 15"))
+        assertFalse(MarkdownContent.allowsUrl("coolmarket://unknownRoute/123"))
+    }
+
+    @Test
     fun oversizedInputFallsBackWithoutTruncation() {
         val raw = "# a\n".repeat(60000)
         val result = MarkdownContent.parse(raw)

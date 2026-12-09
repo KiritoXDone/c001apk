@@ -107,4 +107,109 @@ class CoolapkLinkTest {
         assertTrue(CoolapkLink.isCoolapkImageHost("https://image.coolapk.com/feed/1.jpg"))
         assertFalse(CoolapkLink.isCoolapkImageHost("https://example.com/?ref=image.coolapk.com"))
     }
+
+    @Test
+    fun resolvesCoolapkArticlesAndDetailVariantsToNativeFeed() {
+        val directFeeds =
+            listOf(
+                "/feed/12345",
+                "feed/12345",
+                "www.coolapk.com/feed/12345",
+                "//www.coolapk.com/feed/12345",
+                "https://www.coolapk.com/feed/12345.html",
+                "https://www.coolapk.com/feed/12345/detail",
+                "https://www.coolapk.com/feed/detail?id=12345",
+                "/v6/feed/detail?id=12345",
+                "coolmarket://feed?id=12345",
+                "coolmarket://www.coolapk.com/feed/detail?id=12345",
+                "coolapk://feed/12345",
+                "/article/12345",
+                "https://www.coolapk.com/article/12345",
+                "coolmarket://article/12345",
+                "/feedArticle/12345",
+                "/dyhArticle/12345",
+                "/dyh/99/article/12345",
+                "/vote/12345",
+                "/video/12345",
+                "/trade/12345",
+                "/ershou/12345",
+                "https://www.coolapk.com/#/feed/12345",
+                "#/article/12345",
+                "https://www.coolapk.com/feed/12345?shareKey=abc&shareTitle=测试[1]|50%",
+            )
+        for (url in directFeeds) {
+            assertEquals(url, CoolapkLinkTarget.Feed("12345", false, null), CoolapkLink.resolve(url))
+        }
+        assertEquals(
+            CoolapkLinkTarget.Feed("12345", true, "888"),
+            CoolapkLink.resolve("https://www.coolapk.com/feed/detail?id=12345&rid=888"),
+        )
+    }
+
+    @Test
+    fun resolvesRedirectsPagesOtherEntitiesAndWebFallbacks() {
+        assertEquals(
+            CoolapkLinkTarget.Feed("12345", false, null),
+            CoolapkLink.resolve("https://www.coolapk.com/link?url=https%3A%2F%2Fwww.coolapk.com%2Farticle%2F12345"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.Feed("12345", false, null),
+            CoolapkLink.resolve("/link?url=https%253A%252F%252Fwww.coolapk.com%252Ffeed%252F12345"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.Carousel("/feed/multiTagFeedList?tag=数码", "话题"),
+            CoolapkLink.resolve("/page?title=话题&url=%2Ffeed%2FmultiTagFeedList%3Ftag%3D%E6%95%B0%E7%A0%81", "话题"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.Carousel("/feed/multiTagFeedList?tag=数码", ""),
+            CoolapkLink.resolve("#/feed/multiTagFeedList?tag=数码"),
+        )
+        assertEquals(CoolapkLinkTarget.User("1001"), CoolapkLink.resolve("/user/space?uid=1001"))
+        assertEquals(CoolapkLinkTarget.User("1001"), CoolapkLink.resolve("/user/1001"))
+        assertEquals(CoolapkLinkTarget.UserFollowList, CoolapkLink.resolve("/user/myFollowList"))
+        assertEquals(
+            CoolapkLinkTarget.Topic(tag = "数码", id = null),
+            CoolapkLink.resolve("/topic/newTagDetail?tag=数码"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.Topic(tag = null, id = "2001"),
+            CoolapkLink.resolve("/product/detail?id=2001"),
+        )
+        assertEquals(CoolapkLinkTarget.Dyh("3001", "专栏"), CoolapkLink.resolve("/dyh/detail?id=3001", "专栏"))
+        assertEquals(CoolapkLinkTarget.Collection("4001"), CoolapkLink.resolve("/collection/detail?id=4001"))
+        assertEquals(CoolapkLinkTarget.Event("5001"), CoolapkLink.resolve("/event/detail?id=5001"))
+        assertEquals(
+            CoolapkLinkTarget.App("com.example.demo"),
+            CoolapkLink.resolve("/apk/detail?packageName=com.example.demo"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.ExternalWeb("https://www.coolapk.com/file/12345"),
+            CoolapkLink.resolve("/file/12345"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.ExternalWeb("https://www.coolapk.com/s/abc"),
+            CoolapkLink.resolve("https://www.coolapk.com/s/abc"),
+        )
+        assertEquals(CoolapkLinkTarget.Unsupported, CoolapkLink.resolve("javascript:alert(1)"))
+        assertEquals(CoolapkLinkTarget.Unsupported, CoolapkLink.resolve("file:///etc/hosts"))
+        assertEquals(CoolapkLinkTarget.Unsupported, CoolapkLink.resolve("https://user@evil.example/a"))
+    }
+
+    @Test
+    fun classifiesInlineHyperlinksDistinctFromMentionsAndTopics() {
+        assertTrue(CoolapkLink.isHighlightedHyperlink("https://www.coolapk.com/feed/12345", "查看链接"))
+        assertTrue(CoolapkLink.isHighlightedHyperlink("/article/12345", "另一篇文章"))
+        assertTrue(CoolapkLink.isHighlightedHyperlink("https://example.com", "https://example.com"))
+        assertTrue(CoolapkLink.isHighlightedHyperlink("#section-1", "跳到正文"))
+        assertTrue(CoolapkLink.isHighlightedHyperlink("https://www.coolapk.com/u/123", "作者主页"))
+
+        assertFalse(CoolapkLink.isHighlightedHyperlink("/u/123", "@张三"))
+        assertFalse(CoolapkLink.isHighlightedHyperlink("/u/123", "张三"))
+        assertFalse(CoolapkLink.isHighlightedHyperlink("https://www.coolapk.com/u/123", "@张三"))
+        assertFalse(CoolapkLink.isHighlightedHyperlink("/t/数码", "#数码#"))
+        assertFalse(CoolapkLink.isHighlightedHyperlink("https://www.coolapk.com/t/数码", "#数码#"))
+        assertFalse(CoolapkLink.isHighlightedHyperlink("/feed/12345", "查看更多"))
+        assertFalse(CoolapkLink.isHighlightedHyperlink("https://image.coolapk.com/feed/1.jpg", "查看图片(1)"))
+        assertFalse(CoolapkLink.isHighlightedHyperlink("/feed/replyList?id=123", "共 5 条回复"))
+    }
 }
