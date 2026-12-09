@@ -26,9 +26,9 @@ class BlackListRepo @Inject constructor(
     private var cachedUserSet: Set<String>? = null
 
     @Volatile
-    private var cachedTopicList: List<String>? = null
+    private var cachedHasTopics: Boolean? = null
 
-    // 首次查询时将黑名单加载到内存快照，消除列表分页期的 N+1 SQLite 查询与全表 LIKE 扫描。
+    // 首次查询时将用户黑名单加载到内存快照；所有写入与失效共用同一互斥锁，避免并发失步。
     private suspend fun userSet(): Set<String> {
         cachedUserSet?.let { return it }
         return userCacheMutex.withLock {
@@ -38,12 +38,12 @@ class BlackListRepo @Inject constructor(
         }
     }
 
-    private suspend fun topicList(): List<String> {
-        cachedTopicList?.let { return it }
+    private suspend fun hasBlockedTopics(): Boolean {
+        cachedHasTopics?.let { return it }
         return topicCacheMutex.withLock {
-            cachedTopicList?.let { return@withLock it }
-            withContext(Dispatchers.IO) { topicBlackListDao.loadAllData() }
-                .also { cachedTopicList = it }
+            cachedHasTopics?.let { return@withLock it }
+            withContext(Dispatchers.IO) { topicBlackListDao.loadAllData().isNotEmpty() }
+                .also { cachedHasTopics = it }
         }
     }
 
@@ -52,16 +52,22 @@ class BlackListRepo @Inject constructor(
     }
 
     suspend fun insertUid(uid: String) {
-        userBlackListDao.insert(StringEntity(uid))
         userCacheMutex.withLock {
-            cachedUserSet = cachedUserSet?.let { it + uid }
+            try {
+                userBlackListDao.insert(StringEntity(uid))
+            } finally {
+                cachedUserSet = null
+            }
         }
     }
 
     suspend fun insertUidList(list: List<StringEntity>) {
-        userBlackListDao.insertList(list)
         userCacheMutex.withLock {
-            cachedUserSet = null
+            try {
+                userBlackListDao.insertList(list)
+            } finally {
+                cachedUserSet = null
+            }
         }
     }
 
@@ -71,22 +77,34 @@ class BlackListRepo @Inject constructor(
     }
 
     suspend fun saveUid(uid: String) {
-        if (!checkUid(uid)) {
-            insertUid(uid)
+        userCacheMutex.withLock {
+            try {
+                if (!userBlackListDao.isExist(uid)) {
+                    userBlackListDao.insert(StringEntity(uid))
+                }
+            } finally {
+                cachedUserSet = null
+            }
         }
     }
 
     suspend fun deleteUid(uid: String) {
-        userBlackListDao.delete(uid)
         userCacheMutex.withLock {
-            cachedUserSet = cachedUserSet?.let { it - uid }
+            try {
+                userBlackListDao.delete(uid)
+            } finally {
+                cachedUserSet = null
+            }
         }
     }
 
     suspend fun deleteAllUser() {
-        userBlackListDao.deleteAll()
         userCacheMutex.withLock {
-            cachedUserSet = emptySet()
+            try {
+                userBlackListDao.deleteAll()
+            } finally {
+                cachedUserSet = null
+            }
         }
     }
 
@@ -95,45 +113,62 @@ class BlackListRepo @Inject constructor(
     }
 
     suspend fun insertTopic(topic: String) {
-        topicBlackListDao.insert(StringEntity(topic))
         topicCacheMutex.withLock {
-            cachedTopicList = cachedTopicList?.let { if (topic in it) it else it + topic }
+            try {
+                topicBlackListDao.insert(StringEntity(topic))
+            } finally {
+                cachedHasTopics = null
+            }
         }
     }
 
     suspend fun insertTopicList(list: List<StringEntity>) {
-        topicBlackListDao.insertList(list)
         topicCacheMutex.withLock {
-            cachedTopicList = null
+            try {
+                topicBlackListDao.insertList(list)
+            } finally {
+                cachedHasTopics = null
+            }
         }
     }
 
     suspend fun checkTopic(topic: String): Boolean {
-        val blocked = topicList()
-        if (blocked.isEmpty()) return false
-        for (item in blocked) {
-            if (item.isEmpty() || topic.contains(item, ignoreCase = true)) return true
+        // 无屏蔽话题时直接短路；非空时继续交由 SQLite LIKE 保持通配符与大小写语义一致。
+        if (!hasBlockedTopics()) return false
+        return withContext(Dispatchers.IO) {
+            topicBlackListDao.isContain(topic)
         }
-        return false
     }
 
     suspend fun saveTopic(topic: String) {
-        if (!topicBlackListDao.isExist(topic)) {
-            insertTopic(topic)
+        topicCacheMutex.withLock {
+            try {
+                if (!topicBlackListDao.isExist(topic)) {
+                    topicBlackListDao.insert(StringEntity(topic))
+                }
+            } finally {
+                cachedHasTopics = null
+            }
         }
     }
 
     suspend fun deleteTopic(topic: String) {
-        topicBlackListDao.delete(topic)
         topicCacheMutex.withLock {
-            cachedTopicList = cachedTopicList?.filterNot { it == topic }
+            try {
+                topicBlackListDao.delete(topic)
+            } finally {
+                cachedHasTopics = null
+            }
         }
     }
 
     suspend fun deleteAllTopic() {
-        topicBlackListDao.deleteAll()
         topicCacheMutex.withLock {
-            cachedTopicList = emptyList()
+            try {
+                topicBlackListDao.deleteAll()
+            } finally {
+                cachedHasTopics = null
+            }
         }
     }
 

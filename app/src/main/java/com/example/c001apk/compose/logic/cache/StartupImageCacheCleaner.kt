@@ -58,16 +58,17 @@ class StartupImageCacheCleaner @Inject constructor(
                 }
             }
         }
-        // 先原子重命名腾出目录再异步递归删除，避免启动首帧被文件遍历阻塞。
+        // 仅对成功原子重命名隔离的目录走后台异步删除；重命名失败时同步清理，避免与新下载竞争。
         val stamp = System.nanoTime()
         val deferredDeletes = ArrayList<File>()
+        var syncFailed = false
         directories.forEachIndexed { index, directory ->
             if (!directory.exists()) return@forEachIndexed
             val trash = File(directory.parentFile, ".c001-trash-$stamp-$index")
             if (directory.renameTo(trash)) {
                 deferredDeletes.add(trash)
-            } else {
-                deferredDeletes.add(directory)
+            } else if (!directory.deleteRecursively()) {
+                syncFailed = true
             }
         }
         // 同步回收上次异常中断遗留的临时清理目录。
@@ -85,5 +86,6 @@ class StartupImageCacheCleaner @Inject constructor(
                 }
             }
         }
+        if (syncFailed) throw IOException("部分图片缓存未能清理")
     }
 }

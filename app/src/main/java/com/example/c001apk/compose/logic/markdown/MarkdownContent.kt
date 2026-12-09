@@ -306,8 +306,11 @@ class MarkdownContent private constructor(
 
         private fun putCache(key: Key, value: MarkdownContent) {
             synchronized(cache) {
+                val existed = cache.remove(key) != null
                 cache[key] = value
-                cachedChars += key.text.length
+                if (!existed) {
+                    cachedChars += key.text.length
+                }
                 while (cache.size > MAX_CACHE_ENTRIES || cachedChars > MAX_CACHE_CHARS) {
                     val first = cache.keys.first()
                     cachedChars -= first.text.length

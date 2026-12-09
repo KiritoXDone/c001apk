@@ -37,6 +37,7 @@ class FilteredFeedPaginationTest {
             val api = stub<ApiService> { error("Unexpected network access: $it") }
             val dao = stub<StringEntityDao> { method -> when (method) {
                 "isExist", "isContain" -> false
+                "loadAllData" -> emptyList<String>()
                 else -> error("Unexpected database access: $method")
             } }
             val requests = Collections.synchronizedList(mutableListOf<Pair<Int, String?>>())

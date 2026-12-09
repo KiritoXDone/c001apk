@@ -57,15 +57,19 @@ data class ContentFilterPreferences(
         require(disabledTwilightRules.size <= 10000 && disabledTwilightRules.all { it.startsWith("twilight:") && it.length <= 109 })
     }
 
-    fun encode(): String {
-        validateStructure()
-        val encoded = codec.encodeToString(this)
-        if (encoded.length > MAX_PERSONAL_JSON_CHARS) {
+    private fun validatePersonalSize(totalChars: Int) {
+        if (totalChars > MAX_PERSONAL_JSON_CHARS) {
             val personal = copy(twilight = null, twilightStrict = false, disabledTwilightRules = emptySet())
             require(codec.encodeToString(personal).length <= MAX_PERSONAL_JSON_CHARS) {
                 "个人规则内容过多，请减少匹配词或例外"
             }
         }
+    }
+
+    fun encode(): String {
+        validateStructure()
+        val encoded = codec.encodeToString(this)
+        validatePersonalSize(encoded.length)
         require(encoded.length <= MAX_JSON_CHARS) { "规则内容过多，请减少匹配词或例外" }
         // 写入编码后顺带回填解码缓存，避免紧随其后的 UI 订阅在主线程重复解析校验。
         cachedDecode = encoded to this
@@ -88,7 +92,10 @@ data class ContentFilterPreferences(
             }
             val decoded = runCatching {
                 require(value.length <= MAX_JSON_CHARS)
-                codec.decodeFromString<ContentFilterPreferences>(value).also { it.validateStructure() }
+                codec.decodeFromString<ContentFilterPreferences>(value).also {
+                    it.validateStructure()
+                    it.validatePersonalSize(value.length)
+                }
             }.getOrElse { emptyPreferences }
             cachedDecode = value to decoded
             return decoded
