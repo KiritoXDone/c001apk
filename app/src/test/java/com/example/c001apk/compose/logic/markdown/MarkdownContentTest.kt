@@ -1,5 +1,8 @@
 package com.example.c001apk.compose.logic.markdown
 
+import com.example.c001apk.compose.ui.component.StandaloneMarkdownLink
+import com.example.c001apk.compose.ui.component.extractStandaloneMarkdownLink
+import org.commonmark.node.Paragraph
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -94,6 +97,68 @@ class MarkdownContentTest {
         assertTrue(MarkdownContent.allowsUrl("https://www.coolapk.com/feed/12345?shareTitle=测试[1]"))
         assertTrue(MarkdownContent.allowsUrl("/t/小米 15"))
         assertFalse(MarkdownContent.allowsUrl("coolmarket://unknownRoute/123"))
+    }
+
+    @Test
+    fun unwrapsCoolapkAnchorInsideMarkdownLinkAndDetectsStandaloneLinkCards() {
+        val coolapkWrapped =
+            """[GitHub - fdxqn/CFreezer](<a class="feed-link-url" href="https://github.com/fdxqn/CFreezer" target="_blank">查看链接</a>)"""
+        val parsed = MarkdownContent.parse(coolapkWrapped)
+        assertTrue(parsed.isMarkdown)
+        assertTrue(parsed.html.contains("""href="https://github.com/fdxqn/CFreezer""""))
+        assertTrue(parsed.html.contains(">GitHub - fdxqn/CFreezer</a>"))
+        val paragraph = parsed.document?.firstChild as Paragraph
+        assertEquals(
+            StandaloneMarkdownLink(
+                url = "https://github.com/fdxqn/CFreezer",
+                title = "GitHub - fdxqn/CFreezer",
+                subtitle = null,
+            ),
+            extractStandaloneMarkdownLink(paragraph),
+        )
+
+        val withTitle =
+            """[GitHub - fdxqn/CFreezer](<a class="feed-link-url" href="https://github.com/fdxqn/CFreezer">查看链接</a> "源码仓库")"""
+        val parsedWithTitle = MarkdownContent.parse(withTitle)
+        assertTrue(parsedWithTitle.isMarkdown)
+        assertEquals(
+            StandaloneMarkdownLink(
+                url = "https://github.com/fdxqn/CFreezer",
+                title = "GitHub - fdxqn/CFreezer",
+                subtitle = "源码仓库",
+            ),
+            extractStandaloneMarkdownLink(parsedWithTitle.document?.firstChild as Paragraph),
+        )
+
+        val coolapkImage =
+            """![封面](<a class="feed-link-url" href="https://image.coolapk.com/feed/1.jpg">查看图片</a>)"""
+        val parsedImage = MarkdownContent.parse(coolapkImage)
+        assertTrue(parsedImage.isMarkdown)
+        assertEquals(listOf("https://image.coolapk.com/feed/1.jpg"), parsedImage.imageUrls)
+
+        val inlineParagraph =
+            MarkdownContent.parse("项目地址：[CFreezer](https://github.com/fdxqn/CFreezer)")
+                .document?.firstChild as Paragraph
+        assertNull(extractStandaloneMarkdownLink(inlineParagraph))
+
+        val genericLabel =
+            MarkdownContent.parse("[查看链接](https://github.com/fdxqn/CFreezer)")
+                .document?.firstChild as Paragraph
+        assertNull(extractStandaloneMarkdownLink(genericLabel))
+
+        val anchorParagraph =
+            MarkdownContent.parse("[跳到章节](#章节)")
+                .document?.firstChild as Paragraph
+        assertNull(extractStandaloneMarkdownLink(anchorParagraph))
+
+        val listDoc = MarkdownContent.parse("- [CFreezer](https://github.com/fdxqn/CFreezer)").document!!
+        val listParagraph = listDoc.firstChild.firstChild.firstChild as Paragraph
+        assertNull(extractStandaloneMarkdownLink(listParagraph))
+
+        val unsafe =
+            """[恶意](<a class="feed-link-url" href="javascript:alert(1)">查看链接</a>)"""
+        val parsedUnsafe = MarkdownContent.parse(unsafe)
+        assertFalse(parsedUnsafe.html.contains("javascript:"))
     }
 
     @Test

@@ -74,6 +74,11 @@ class MarkdownContent private constructor(
 
         private val FENCE_REGEX = Regex("^ {0,3}(`{3,}|~{3,})")
         private val BACKTICK_RUNS_REGEX = Regex("`+")
+        private val MARKDOWN_ANCHOR_DEST_REGEX =
+            Regex(
+                "\\]\\(\\s*(<a\\b[^>]*>[\\s\\S]*?</a>)(?=\\s*(?:(?:\"[^\"\\n]*\"|'[^'\\n]*')\\s*)?\\))",
+                RegexOption.IGNORE_CASE,
+            )
         private val ANCHOR_TAG_REGEX = Regex("<a\\b[^>]*>[\\s\\S]*?</a>", RegexOption.IGNORE_CASE)
         private val BR_TAG_REGEX = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
         private val P_TAG_REGEX = Regex("</?p\\s*>", RegexOption.IGNORE_CASE)
@@ -379,6 +384,21 @@ class MarkdownContent private constructor(
                 if (text.isEmpty()) return text
                 var current = text
                 if (current.contains("<a", ignoreCase = true)) {
+                    // 酷安会把 Markdown 链接/图片括号内的 URL 改写成 <a>，先还原真实 href 避免破坏语法。
+                    if ("](" in current) {
+                        current =
+                            MARKDOWN_ANCHOR_DEST_REGEX.replace(current) { match ->
+                                val anchor = Jsoup.parseBodyFragment(match.groupValues[1]).selectFirst("a")
+                                val href = anchor?.attr("href")?.trim().orEmpty()
+                                val isFeedLink =
+                                    anchor?.classNames()?.any { it.startsWith("feed-link-") } == true
+                                if (isFeedLink && href.isNotEmpty() && allowsUrl(href)) {
+                                    "](${href.replace(" ", "%20").replace("(", "%28").replace(")", "%29")}"
+                                } else {
+                                    match.value
+                                }
+                            }
+                    }
                     current =
                         ANCHOR_TAG_REGEX.replace(current) { match ->
                             val anchor = Jsoup.parseBodyFragment(match.value).selectFirst("a")

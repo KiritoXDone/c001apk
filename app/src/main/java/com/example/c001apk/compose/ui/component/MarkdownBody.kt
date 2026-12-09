@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -22,8 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.c001apk.compose.logic.markdown.MarkdownContent
+import com.example.c001apk.compose.ui.component.cards.PostLinkCard
 import com.example.c001apk.compose.util.CoolapkLink
 import com.example.c001apk.compose.util.ImageShowUtil
+import com.example.c001apk.compose.util.copyText
 import kotlinx.coroutines.launch
 import org.commonmark.ext.gfm.strikethrough.Strikethrough
 import org.commonmark.ext.gfm.tables.*
@@ -87,9 +90,9 @@ fun MarkdownBody(
     val requesters =
         remember(content) { content.headings.values.associateWith { BringIntoViewRequester() } }
     val currentOnOpenLink by rememberUpdatedState(onOpenLink)
-    val open: (String) -> Unit =
+    val open: (String, String?) -> Unit =
         remember(content, requesters, scope) {
-            { url ->
+            { url, title ->
                 if (url.startsWith("#") && !url.startsWith("#/")) {
                     MarkdownContent.anchorKey(url)?.let { requesters[it] }
                         ?.let { scope.launch { it.bringIntoView() } }
@@ -106,7 +109,7 @@ fun MarkdownBody(
                                 }
                                     .getOrDefault(url)
                         }
-                    currentOnOpenLink?.invoke(resolved, null)
+                    currentOnOpenLink?.invoke(resolved, title)
                 }
             }
         }
@@ -137,7 +140,7 @@ private fun TextSelection(
 private fun InlineText(
     node: Node,
     size: Float,
-    open: (String) -> Unit,
+    open: (String, String?) -> Unit,
     modifier: Modifier = Modifier,
     bold: Boolean = false,
 ) {
@@ -151,7 +154,7 @@ private fun InlineText(
                     content: () -> Unit,
                 ) {
                     val styles = TextLinkStyles(SpanStyle(color = primary))
-                    withLink(LinkAnnotation.Clickable(destination, styles) { open(destination) }) {
+                    withLink(LinkAnnotation.Clickable(destination, styles) { open(destination, null) }) {
                         content()
                     }
                 }
@@ -234,7 +237,7 @@ private fun Block(
     content: MarkdownContent,
     requesters: Map<String, BringIntoViewRequester>,
     size: Float,
-    open: (String) -> Unit,
+    open: (String, String?) -> Unit,
 ) {
     val surface = MiuixTheme.colorScheme.surfaceContainer
     when (node) {
@@ -251,27 +254,41 @@ private fun Block(
                 bold = true,
             )
         is org.commonmark.node.Paragraph -> {
-            InlineText(node, size, open)
-            val images =
-                remember(node) {
-                    buildList<Image> {
-                        fun visit(n: Node) {
-                            if (n is Image && n.destination.isNotBlank()) add(n)
-                            MarkdownContent.children(n).forEach { visit(it) }
-                        }
-                        visit(node)
-                    }
-                }
             val context = LocalContext.current
-            images.forEach { img ->
-                AsyncImage(
-                    model = img.destination,
-                    contentDescription = MarkdownContent.plainText(img),
-                    modifier =
-                        Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 420.dp).clickable {
-                            ImageShowUtil.startBigImgViewSimple(context, listOf(img.destination))
-                        },
-                )
+            val standaloneLink = remember(node) { extractStandaloneMarkdownLink(node) }
+            if (standaloneLink != null) {
+                DisableSelection {
+                    PostLinkCard(
+                        url = standaloneLink.url,
+                        title = standaloneLink.title,
+                        subtitle = standaloneLink.subtitle,
+                        containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                        onLongClick = { context.copyText(standaloneLink.url) },
+                        onOpenLink = open,
+                    )
+                }
+            } else {
+                InlineText(node, size, open)
+                val images =
+                    remember(node) {
+                        buildList<Image> {
+                            fun visit(n: Node) {
+                                if (n is Image && n.destination.isNotBlank()) add(n)
+                                MarkdownContent.children(n).forEach { visit(it) }
+                            }
+                            visit(node)
+                        }
+                    }
+                images.forEach { img ->
+                    AsyncImage(
+                        model = img.destination,
+                        contentDescription = MarkdownContent.plainText(img),
+                        modifier =
+                            Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 420.dp).clickable {
+                                ImageShowUtil.startBigImgViewSimple(context, listOf(img.destination))
+                            },
+                    )
+                }
             }
         }
         is FencedCodeBlock,
@@ -369,4 +386,41 @@ private fun Block(
         else ->
             MarkdownContent.children(node).forEach { Block(it, content, requesters, size, open) }
     }
+}
+
+internal data class StandaloneMarkdownLink(
+    val url: String,
+    val title: String,
+    val subtitle: String?,
+)
+
+internal fun extractStandaloneMarkdownLink(
+    paragraph: org.commonmark.node.Paragraph,
+): StandaloneMarkdownLink? {
+    if (paragraph.parent !is Document) return null
+    val link = paragraph.firstChild as? Link ?: return null
+    if (link !== paragraph.lastChild) return null
+    val destination = link.destination.trim()
+    if (destination.isEmpty()) return null
+    if (destination.startsWith("#") && !destination.startsWith("#/")) return null
+    if (hasDescendantImage(link)) return null
+    val label = MarkdownContent.plainText(link).trim()
+    if (label.isEmpty() || label == "查看链接" || label == "查看更多") return null
+    if (label.startsWith("@") || (label.length >= 2 && label.startsWith("#") && label.endsWith("#"))) {
+        return null
+    }
+    return StandaloneMarkdownLink(
+        url = destination,
+        title = label,
+        subtitle = link.title?.trim()?.takeIf(String::isNotEmpty),
+    )
+}
+
+private fun hasDescendantImage(node: Node): Boolean {
+    var child = node.firstChild
+    while (child != null) {
+        if (child is Image || hasDescendantImage(child)) return true
+        child = child.next
+    }
+    return false
 }
