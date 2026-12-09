@@ -159,6 +159,8 @@ class ApiFailureInterceptor : Interceptor {
                 }
             }
             reader.endObject()
+            // 确保后续无多余尾随数据，与完整 JSON 解析的失败语义保持一致。
+            if (reader.peek() != JsonToken.END_DOCUMENT) return null
             return envelope
         }
     }

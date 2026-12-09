@@ -5,8 +5,9 @@ import com.example.c001apk.compose.logic.network.session.RequestSession
 import com.example.c001apk.compose.util.CoolapkRequestPolicy
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import okhttp3.*
-import okio.ByteString.Companion.encodeUtf8
 
 class CaptchaInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -21,7 +22,7 @@ class CaptchaInterceptor : Interceptor {
                 response.body?.contentType()?.subtype.equals("event-stream", ignoreCase = true)
         )
             return response
-        if (!containsCaptchaV2Marker(response)) return response
+        if (!isCaptchaV2Response(response)) return response
         val challenge = CaptchaChallenge.from(json(response)) ?: return response
         val session = request.tag(RequestSession::class.java) ?: return response
         if (!session.isCurrent()) return response
@@ -101,8 +102,28 @@ class CaptchaInterceptor : Interceptor {
         return verified
     }
 
-    private fun containsCaptchaV2Marker(response: Response): Boolean = runCatching {
-        response.peekBody(1024 * 1024).source().indexOf(CAPTCHA_V2_MARKER) >= 0L
+    // 按响应字符集流式检查顶层 messageStatus，兼容 Unicode 转义与非 UTF-8 编码并跳过 data 正文。
+    private fun isCaptchaV2Response(response: Response): Boolean = runCatching {
+        response.peekBody(1024 * 1024).charStream().use { stream ->
+            val reader = JsonReader(stream)
+            reader.isLenient = true
+            if (reader.peek() != JsonToken.BEGIN_OBJECT) return@runCatching false
+            var matched = false
+            reader.beginObject()
+            while (reader.hasNext()) {
+                if (reader.nextName() == "messageStatus") {
+                    if (reader.peek() == JsonToken.STRING) {
+                        matched = reader.nextString() == "err_request_captcha_v2"
+                    } else {
+                        reader.skipValue()
+                    }
+                } else {
+                    reader.skipValue()
+                }
+            }
+            reader.endObject()
+            matched && reader.peek() == JsonToken.END_DOCUMENT
+        }
     }
         .getOrDefault(false)
 
@@ -120,8 +141,4 @@ class CaptchaInterceptor : Interceptor {
             body.get("error")?.let {
                 it.isJsonNull || it.toString() in listOf("0", "false", "\"\"")
             } != false
-
-    private companion object {
-        val CAPTCHA_V2_MARKER = "err_request_captcha_v2".encodeUtf8()
-    }
 }
