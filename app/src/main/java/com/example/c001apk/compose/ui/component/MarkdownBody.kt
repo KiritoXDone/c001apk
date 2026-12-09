@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -22,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.c001apk.compose.logic.markdown.MarkdownContent
+import com.example.c001apk.compose.util.CoolapkLink
 import com.example.c001apk.compose.util.ImageShowUtil
 import kotlinx.coroutines.launch
 import org.commonmark.ext.gfm.strikethrough.Strikethrough
@@ -30,6 +34,7 @@ import org.commonmark.ext.task.list.items.TaskListItemMarker
 import org.commonmark.node.*
 import org.commonmark.node.Text as MdText
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -89,14 +94,22 @@ fun MarkdownBody(
     val open: (String) -> Unit =
         remember(content, requesters, scope) {
             { url ->
-                if (url.startsWith("#")) {
+                if (url.startsWith("#") && !url.startsWith("#/")) {
                     MarkdownContent.anchorKey(url)?.let { requesters[it] }
                         ?.let { scope.launch { it.bringIntoView() } }
                 } else if (MarkdownContent.allowsUrl(url)) {
                     val resolved =
-                        if (java.net.URI(url).scheme == null)
-                            java.net.URI("https://www.coolapk.com/").resolve(url).toString()
-                        else url
+                        when {
+                            url.startsWith("#/") -> url
+                            url.startsWith("/") -> "https://www.coolapk.com$url"
+                            else ->
+                                runCatching {
+                                    if (java.net.URI(url).scheme == null)
+                                        java.net.URI("https://www.coolapk.com/").resolve(url).toString()
+                                    else url
+                                }
+                                    .getOrDefault(url)
+                        }
                     currentOnOpenLink?.invoke(resolved, null)
                 }
             }
@@ -134,15 +147,106 @@ private fun InlineText(
 ) {
     val primary = MiuixTheme.colorScheme.primary
     val surface = MiuixTheme.colorScheme.surfaceContainer
+    val linkWeight = if (bold) FontWeight.Bold else FontWeight.Medium
+    val iconHeightSp = (size * 0.92f).sp
+    val iconWidthSp = (size * 1.1f).sp
+    val inlineContent =
+        remember(primary, iconWidthSp, iconHeightSp) {
+            mapOf(
+                "link" to
+                    InlineTextContent(
+                        Placeholder(
+                            width = iconWidthSp,
+                            height = iconHeightSp,
+                            placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
+                        ),
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().padding(end = 2.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Icon(
+                                imageVector = MiuixIconVectors.link,
+                                contentDescription = null,
+                                tint = primary,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    },
+            )
+        }
     val value =
-        remember(node, primary, surface, open) {
+        remember(node, primary, surface, linkWeight, open) {
             buildAnnotatedString {
-                fun appendNode(n: Node) {
-                    fun children() {
-                        MarkdownContent.children(n).forEach { appendNode(it) }
+                fun appendHyperlink(
+                    destination: String,
+                    highlight: Boolean,
+                    content: () -> Unit,
+                ) {
+                    val styles =
+                        if (highlight) {
+                            TextLinkStyles(
+                                style = SpanStyle(color = primary, fontWeight = linkWeight),
+                                pressedStyle =
+                                    SpanStyle(
+                                        color = primary.copy(alpha = 0.7f),
+                                        fontWeight = linkWeight,
+                                        background = primary.copy(alpha = 0.14f),
+                                    ),
+                            )
+                        } else {
+                            TextLinkStyles(
+                                style = SpanStyle(color = primary),
+                                pressedStyle = SpanStyle(color = primary.copy(alpha = 0.7f)),
+                            )
+                        }
+                    withLink(LinkAnnotation.Clickable(destination, styles) { open(destination) }) {
+                        if (highlight) {
+                            appendInlineContent("link", "\u200B")
+                            append("\u2060")
+                            withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
+                                content()
+                            }
+                        } else {
+                            content()
+                        }
+                    }
+                }
+
+                fun appendNode(n: Node, inLink: Boolean) {
+                    fun children(childInLink: Boolean = inLink) {
+                        MarkdownContent.children(n).forEach { appendNode(it, childInLink) }
                     }
                     when (n) {
-                        is MdText -> append(n.literal)
+                        is MdText -> {
+                            val literal = n.literal
+                            if (!inLink && literal.contains("://")) {
+                                val plainUrls = CoolapkLink.findPlainUrls(literal)
+                                if (plainUrls.isEmpty()) {
+                                    append(literal)
+                                } else {
+                                    var cursor = 0
+                                    plainUrls.forEach { (range, url) ->
+                                        if (range.first > cursor) {
+                                            append(literal.substring(cursor, range.first))
+                                        }
+                                        val label = literal.substring(range.first, range.last + 1)
+                                        appendHyperlink(
+                                            destination = url,
+                                            highlight = CoolapkLink.isHighlightedHyperlink(url, label),
+                                        ) {
+                                            append(label)
+                                        }
+                                        cursor = range.last + 1
+                                    }
+                                    if (cursor < literal.length) {
+                                        append(literal.substring(cursor))
+                                    }
+                                }
+                            } else {
+                                append(literal)
+                            }
+                        }
                         is SoftLineBreak,
                         is HardLineBreak -> append("\n")
                         is Code ->
@@ -161,30 +265,29 @@ private fun InlineText(
                                 children()
                             }
                         is Link ->
-                            if (n.destination.isNotBlank())
-                                withLink(
-                                    LinkAnnotation.Clickable(
+                            if (n.destination.isNotBlank()) {
+                                val highlight =
+                                    CoolapkLink.isHighlightedHyperlink(
                                         n.destination,
-                                        TextLinkStyles(style = SpanStyle(color = primary)),
-                                    ) {
-                                        open(n.destination)
-                                    },
-                                ) {
-                                    children()
+                                        MarkdownContent.plainText(n),
+                                    )
+                                appendHyperlink(n.destination, highlight) {
+                                    children(childInLink = true)
                                 }
-                            else children()
+                            } else children()
                         is Image ->
                             if (n.destination.isEmpty()) append(MarkdownContent.plainText(n))
                         is TaskListItemMarker -> append(if (n.isChecked) "☑ " else "☐ ")
                         else -> children()
                     }
                 }
-                appendNode(node)
+                appendNode(node, inLink = false)
             }
         }
     Text(
         value,
         modifier = modifier,
+        inlineContent = inlineContent,
         fontSize = size.sp,
         lineHeight = (size * 1.45f).sp,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,

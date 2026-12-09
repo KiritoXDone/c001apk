@@ -5,13 +5,11 @@ import com.example.c001apk.compose.logic.filter.FilterScope
 import com.example.c001apk.compose.logic.filter.filterInput
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,10 +26,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -451,87 +447,16 @@ fun FeedMessage(
     }
 
     if (!data.extraUrl.isNullOrEmpty()) {
-        ConstraintLayout(
-            modifier =
-                modifier
-                    .padding(top = 10.dp)
-                    .fillMaxWidth()
-                    .squircleClip(16.dp)
-                    .background(
-                        if (isFeedContent) cardBg() else MiuixTheme.colorScheme.surface,
-                    )
-                    .clickable {
-                        onOpenLink(data.extraUrl, data.extraTitle)
-                    }
-                    .padding(10.dp),
-        ) {
-            val (pic, title, url) = createRefs()
-
-            if (!data.extraPic.isNullOrEmpty()) {
-                CoilLoader(
-                    url = data.extraPic,
-                    modifier =
-                        Modifier.aspectRatio(1f).clip(RoundedCornerShape(8.dp)).constrainAs(pic) {
-                            top.linkTo(parent.top)
-                            bottom.linkTo(parent.bottom)
-                            start.linkTo(parent.start)
-                            height = Dimension.fillToConstraints
-                        },
-                )
-            } else {
-                Box(
-                    modifier =
-                        Modifier.aspectRatio(1f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .constrainAs(pic) {
-                                top.linkTo(parent.top)
-                                bottom.linkTo(parent.bottom)
-                                start.linkTo(parent.start)
-                                height = Dimension.fillToConstraints
-                            }
-                            .background(MiuixTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        imageVector = MiuixIconVectors.link,
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onPrimary),
-                    )
-                }
-            }
-
-            if (!data.extraTitle.isNullOrEmpty()) {
-                Text(
-                    text = data.extraTitle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MiuixTheme.textStyles.headline2.copy(fontSize = 13.sp),
-                    modifier =
-                        Modifier.padding(start = 10.dp).constrainAs(title) {
-                            start.linkTo(pic.end)
-                            top.linkTo(parent.top)
-                            end.linkTo(parent.end)
-                            width = Dimension.fillToConstraints
-                        },
-                )
-            }
-
-            Text(
-                text = data.extraUrl,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MiuixTheme.textStyles.headline2.copy(fontSize = 13.sp),
-                modifier =
-                    Modifier.padding(start = 10.dp).constrainAs(url) {
-                        start.linkTo(pic.end)
-                        top.linkTo(
-                            if (!data.extraTitle.isNullOrEmpty()) title.bottom else parent.top,
-                        )
-                        end.linkTo(parent.end)
-                        width = Dimension.fillToConstraints
-                    },
-            )
-        }
+        PostLinkCard(
+            url = data.extraUrl,
+            title = data.extraTitle,
+            iconUrl = data.extraPic,
+            containerColor =
+                if (isFeedContent) MiuixTheme.colorScheme.surfaceContainerHigh
+                else MiuixTheme.colorScheme.surface,
+            modifier = modifier.padding(top = 10.dp),
+            onOpenLink = onOpenLink,
+        )
     }
 
     /*if (!data.picArr.isNullOrEmpty()) {

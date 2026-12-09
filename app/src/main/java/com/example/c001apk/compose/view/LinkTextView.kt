@@ -28,6 +28,7 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
     private var dontConsumeNonUrlClicks = true
     var linkHit = false
     private var trackingLink = false
+    private var pressedLinkSpans: List<MyURLSpan> = emptyList()
 
     constructor(context: Context) : super(context)
     constructor(context: Context, attrs: AttributeSet?) : super(context, attrs)
@@ -46,11 +47,13 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
             }
             MotionEvent.ACTION_MOVE -> trackingLink
             MotionEvent.ACTION_UP -> {
+                clearPressedLink()
                 val handled = linkHit || trackingLink
                 trackingLink = false
                 handled
             }
             MotionEvent.ACTION_CANCEL -> {
+                clearPressedLink()
                 trackingLink = false
                 false
             }
@@ -81,6 +84,7 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
                     (x < layout.getLineLeft(line) || x > layout.getLineRight(line))
                 }
                 if (isOutOfLineBounds) {
+                    if (widget is LinkTextView) widget.clearPressedLink()
                     Selection.removeSelection(buffer)
                     return Touch.onTouchEvent(widget, buffer, event)
                 }
@@ -91,13 +95,12 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
                 )
                 if (link.isNotEmpty()) {
                     if (action == MotionEvent.ACTION_UP) {
+                        if (widget is LinkTextView) widget.clearPressedLink()
                         link[0].onClick(widget)
                     } else {
-                        /*Selection.setSelection(
-                            buffer,
-                            buffer.getSpanStart(link[0]),
-                            buffer.getSpanEnd(link[0])
-                        )*/
+                        if (widget is LinkTextView) {
+                            (link[0] as? MyURLSpan)?.let { widget.setPressedLink(buffer, it) }
+                        }
                     }
                     val linkText =
                         buffer.substring(buffer.getSpanStart(link[0]), buffer.getSpanEnd(link[0]))
@@ -106,6 +109,7 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
                     }
                     return true
                 } else {
+                    if (widget is LinkTextView) widget.clearPressedLink()
                     Selection.removeSelection(buffer)
                     return Touch.onTouchEvent(widget, buffer, event)
                 }
@@ -146,7 +150,31 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
     private var currentOnOpenLink: (String, String?) -> Unit = { _, _ -> }
     private var currentOnShowImages: (String) -> Unit = {}
 
+    fun setPressedLink(buffer: Spannable, target: MyURLSpan) {
+        clearPressedLink()
+        val matched =
+            if (target.linkGroupId != 0) {
+                buffer
+                    .getSpans(0, buffer.length, MyURLSpan::class.java)
+                    .filter { it.linkGroupId == target.linkGroupId }
+            } else {
+                listOf(target)
+            }
+        if (matched.isEmpty()) return
+        matched.forEach { it.isPressed = true }
+        pressedLinkSpans = matched
+        invalidate()
+    }
+
+    fun clearPressedLink() {
+        if (pressedLinkSpans.isEmpty()) return
+        pressedLinkSpans.forEach { it.isPressed = false }
+        pressedLinkSpans = emptyList()
+        invalidate()
+    }
+
     fun resetForReuse() {
+        clearPressedLink()
         linkHit = false
         trackingLink = false
         boundRawText = null

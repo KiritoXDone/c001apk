@@ -1,7 +1,5 @@
 package com.example.c001apk.compose.ui.component.cards
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,7 +13,6 @@ import com.example.c001apk.compose.ui.component.NineImageView
 import com.example.c001apk.compose.ui.component.RichPostText
 import com.example.c001apk.compose.util.longClick
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Created by bggRGjQaUbCoE on 2024/6/8 */
@@ -65,19 +62,14 @@ fun FeedArticleCard(
         }
 
         "shareUrl" -> {
-            Text(
-                text = item.title.orEmpty(),
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 12.dp)
-                        .squircleClip(16.dp)
-                        .background(MiuixTheme.colorScheme.surfaceContainer)
-                        .clickable {
-                            onOpenLink(item.url.orEmpty(), item.title)
-                        }
-                        .padding(10.dp),
-                style = MiuixTheme.textStyles.subtitle.copy(fontSize = 14.sp),
+            PostLinkCard(
+                url = item.url.orEmpty(),
+                title = item.title,
+                subtitle = item.subTitle,
+                iconUrl = item.logo,
+                containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 12.dp),
+                onOpenLink = onOpenLink,
             )
         }
     }
