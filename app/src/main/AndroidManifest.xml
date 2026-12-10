@@ -30,6 +30,11 @@
         android:theme="@style/Theme.C001apkCompose"
         android:usesCleartextTraffic="true"
         tools:targetApi="31">
+        <!-- 禁止 vivo OriginOS 强行反色，保留 Miuix 深色与玻璃配色。 -->
+        <meta-data
+            android:name="android.vivo_nightmode_support"
+            android:value="false" />
+
         <activity
             android:name="com.example.c001apk.imageviewer.ImageViewerActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
