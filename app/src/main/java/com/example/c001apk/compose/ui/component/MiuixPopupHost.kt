@@ -21,7 +21,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.main.BlockParentNavigationGestures
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -101,7 +104,7 @@ internal fun MiuixPopupOverlay(
                 currentOnDismissFinished?.invoke()
             }
         }
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().miuixOverlayInteraction(currentShow)) {
             content(visible) {
                 DisposableEffect(Unit) {
                     contentCount++
@@ -111,3 +114,17 @@ internal fun MiuixPopupOverlay(
         }
     }
 }
+
+// 弹层退出动画期间保留绘制，但屏蔽触摸和无障碍焦点，避免误触发旧目标操作。
+internal fun Modifier.miuixOverlayInteraction(isInteractive: Boolean): Modifier =
+    if (isInteractive) {
+        this
+    } else {
+        clearAndSetSemantics {}.pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                }
+            }
+        }
+    }

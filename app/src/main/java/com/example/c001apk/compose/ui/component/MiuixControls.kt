@@ -266,7 +266,7 @@ fun MiuixBottomSheet(
     val dismiss = { visible = false }
     GlassBottomSheet(
         show = visible,
-        modifier = modifier,
+        modifier = modifier.miuixOverlayInteraction(visible),
         onDismissRequest = dismiss,
         onDismissFinished = { currentOnDismiss() },
         backdrop = null,

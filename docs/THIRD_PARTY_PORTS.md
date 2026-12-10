@@ -42,7 +42,7 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 ## BoxProxy 界面适配
 
-分段标签轨道的尺寸、选中项居中与玻璃材质组合、顶栏渐进模糊和紧凑顶栏按钮的外层阴影参考并改编自 [BoxProxy 的固定提交 `bf0b1d5`](https://github.com/boxproxy/com.boxproxy.box/tree/bf0b1d502b52d5f6065cb1e37db94a081f810b4c)，对应上游 `MiuixSegmentedTabRow.kt`、`MiuixGlassTopBarBackground.kt`、`MiuixTopBar.kt` 和 `MiuixBlur.kt`。这些适配遵循 GPL-3.0；上游完整许可证随应用收录于 [BoxProxy-GPL-3.0.txt](../app/src/main/assets/licenses/BoxProxy-GPL-3.0.txt)。Miuix 的版本与许可见上一节。
+分段标签轨道的尺寸、选中项居中与玻璃材质组合、顶栏渐进模糊和紧凑顶栏按钮的外层阴影参考并改编自 [BoxProxy 的固定提交 `bf0b1d5`](https://github.com/boxproxy/com.boxproxy.box/tree/bf0b1d502b52d5f6065cb1e37db94a081f810b4c)，后续溢出滚动与点击交接、边界手势隔离及弹窗边缘渐隐分别参考并改编自固定提交 `e44e1f8`（`TabRowScroll.kt`、`MiuixSegmentedTabRow.kt`）与 `e7e0b7d`（`MiuixDialogScrollFade.kt`），弹层退出期交互与无障碍屏蔽参考 `6eca965`（`MiuixPopupHost.kt`）。这些适配遵循 GPL-3.0；上游完整许可证随应用收录于 [BoxProxy-GPL-3.0.txt](../app/src/main/assets/licenses/BoxProxy-GPL-3.0.txt)。Miuix 的版本与许可见上一节。
 
 Glass 单选设置的原生入口、根页面采样与菜单锚点和退出挂载参考并改编自 BoxProxy 固定提交 `52b93e68896d42c7a880e8bdbd30bae80fd12388`，对应上游 `MiuixGlassDropdowns.kt`、`MiuixGlassHost.kt`、`MiuixMenuBox.kt` 与 `MiuixPopupHost.kt`。宿主管理部分沿用 GPL-3.0，原生组件、材质及转场由本项目固定版本的 Miuix 提供；应用另行保留独立窗口菜单、WebView 背景录制边界和原有长按操作。
 

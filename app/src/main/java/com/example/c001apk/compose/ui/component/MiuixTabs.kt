@@ -2,48 +2,40 @@ package com.example.c001apk.compose.ui.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
@@ -51,7 +43,6 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRowDefaults
@@ -153,8 +144,8 @@ private fun Os4TabRow(
             )
         }.let { sizes -> sizes.maxOf { it.width } to sizes.maxOf { it.height } }
     }
-    // 轨道尺寸与居中改编自 BoxProxy bf0b1d5（GPL-3.0），来源见 THIRD_PARTY_PORTS.md。
-    // 与原生 padding 和间距逐项取整一致，避免标签少分配像素。
+    // 轨道尺寸、居中与滚动交接改编自 BoxProxy bf0b1d5、e44e1f8（GPL-3.0），来源见 THIRD_PARTY_PORTS.md。
+    // 与原生 padding 和间距逐项取整一致，避免非整数密度下标签少分配像素。
     val trackInset = with(density) { GlassSegmentedTabRowDefaults.TrackPadding.roundToPx() }
     val gap = with(density) { GlassSegmentedTabRowDefaults.TabGap.roundToPx() }
     val labelPadding = with(density) { GlassSegmentedTabRowDefaults.TabPaddingHorizontal.roundToPx() }
@@ -170,83 +161,64 @@ private fun Os4TabRow(
     BoxWithConstraints(modifier.fillMaxWidth().height(height)) {
         val viewport = if (constraints.hasBoundedWidth) constraints.maxWidth else naturalWidth
         val contentWidth = maxOf(viewport, naturalWidth)
-        val canScroll = contentWidth > viewport
         val slotWidth = (contentWidth - trackInset * 2 - gap * (tabs.size - 1)).toFloat() / tabs.size
-        val center = trackInset + selected * (slotWidth + gap) + slotWidth / 2
-        val targetScroll = (center - viewport / 2f).roundToInt().coerceIn(0, contentWidth - viewport)
-        val scroll = rememberScrollState(initial = targetScroll)
-        LaunchedEffect(selected, targetScroll, tabs, layoutDirection) {
-            if (scroll.value != targetScroll) scroll.animateScrollTo(targetScroll)
+        fun targetScroll(index: Int): Int =
+            (trackInset + index * (slotWidth + gap) + slotWidth / 2 - viewport / 2f)
+                .roundToInt().coerceIn(0, contentWidth - viewport)
+        val scroll = rememberTabRowScroll(selected, targetScroll(selected))
+        val select: (Int) -> Unit = { index ->
+            // 手动滑走后再次点击当前已选标签时将其滚回视野居中。
+            if (index == selected) scroll.reveal(targetScroll(index))
+            onSelect(index)
         }
-        Box(Modifier.fillMaxWidth().height(height).glassShadow(shape, GlassShadows.Float).clip(shape).then(surface)) {
-            Box(Modifier.horizontalScroll(scroll, enabled = canScroll, overscrollEffect = null)) {
-                val width = with(density) { contentWidth.toDp() }
-                if (canScroll) {
-                    ScrollableOs4Tabs(tabs, selected, onSelect, width, height, slotWidth, gap, indicator)
-                } else {
-                    GlassSegmentedTabRow(
-                        tabs = tabs,
-                        selectedIndex = selected,
-                        onSelect = onSelect,
-                        backdrop = rememberLayerBackdrop(),
-                        modifier = Modifier.width(width),
-                        height = height,
-                        surfaceAlpha = 0f,
-                        trackColor = Color.Transparent,
-                        stroke = null,
-                        shadow = null,
-                        indicatorColor = indicator,
-                        selectedContentColor = MiuixTheme.colorScheme.onSurface,
-                        contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-            }
-        }
-    }
-}
-
-// 溢出时由外层水平滚动处理拖动，标签仅处理点击。
-@Composable
-private fun ScrollableOs4Tabs(
-    tabs: List<String>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    width: Dp,
-    height: Dp,
-    slotWidthPx: Float,
-    gapPx: Int,
-    indicatorColor: Color,
-) {
-    val padding = GlassSegmentedTabRowDefaults.TrackPadding
-    val indicatorShape = GlassSegmentedTabRowDefaults.shape(height - padding * 2)
-    val indicatorSlot by animateFloatAsState(selected.toFloat(), label = "selectedTabSlot")
-    val slotWidth = with(LocalDensity.current) { slotWidthPx.toDp() }
-    Box(Modifier.width(width).height(height).padding(padding)) {
+        val currentOnTap by rememberUpdatedState(select)
+        val viewportWidth = with(density) { viewport.toDp() }
+        val contentWidthDp = with(density) { contentWidth.toDp() }
         Box(
-            Modifier.fillMaxHeight().width(slotWidth).offset {
-                IntOffset((indicatorSlot * (slotWidthPx + gapPx)).roundToInt(), 0)
-            }.background(indicatorColor, indicatorShape),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight().selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(GlassSegmentedTabRowDefaults.TabGap),
+            Modifier.width(viewportWidth)
+                .height(height)
+                .glassShadow(shape, GlassShadows.Float)
+                .clip(shape)
+                .then(surface)
+                .then(scroll.modifier),
         ) {
-            tabs.forEachIndexed { index, label ->
-                val isSelected = index == selected
+            GlassSegmentedTabRow(
+                tabs = tabs,
+                selectedIndex = selected,
+                onSelect = select,
+                backdrop = rememberLayerBackdrop(),
+                modifier = Modifier.width(contentWidthDp),
+                height = height,
+                surfaceAlpha = 0f,
+                trackColor = Color.Transparent,
+                material = null,
+                stroke = null,
+                shadow = null,
+                indicatorColor = indicator,
+                selectedContentColor = MiuixTheme.colorScheme.onSurface,
+                contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            if (contentWidth > viewport) {
+                // 轨道溢出时拦截触摸并在按下时记录命中项，横滑由外层滚动接管，确认点击再切页。
                 Box(
-                    modifier = Modifier.weight(1f).fillMaxHeight().clip(indicatorShape)
-                        .selectable(selected = isSelected, role = Role.Tab) { onSelect(index) }
-                        .padding(horizontal = GlassSegmentedTabRowDefaults.TabPaddingHorizontal),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = label,
-                        style = if (isSelected) MiuixTheme.textStyles.subtitle else MiuixTheme.textStyles.body2,
-                        color = if (isSelected) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                    Modifier.matchParentSize()
+                        .pointerInput(tabs, slotWidth, trackInset, gap, layoutDirection) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                down.consume()
+                                val x = if (layoutDirection == LayoutDirection.Rtl) {
+                                    size.width - down.position.x
+                                } else {
+                                    down.position.x
+                                }
+                                val index = ((x - trackInset + gap / 2f) / (slotWidth + gap))
+                                    .toInt().coerceIn(tabs.indices)
+                                val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                                up.consume()
+                                currentOnTap(index)
+                            }
+                        },
+                )
             }
         }
     }

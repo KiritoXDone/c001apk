@@ -50,7 +50,7 @@ fun MiuixAlertDialog(
     }
     WindowDialog(
         show = visible,
-        modifier = modifier,
+        modifier = modifier.miuixOverlayInteraction(visible),
         onDismissRequest = { if (dismissEnabled) close(onDismissRequest) },
         onDismissFinished = {
             val action = afterDismiss
@@ -66,9 +66,11 @@ fun MiuixAlertDialog(
                     Spacer(Modifier.height(12.dp))
                 }
                 if (text != null) {
+                    val scrollState = rememberScrollState()
                     Box(
                         Modifier.weight(1f, fill = false).fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
+                            .miuixDialogScrollFade(scrollState)
+                            .verticalScroll(scrollState),
                     ) {
                         text()
                     }
