@@ -1,6 +1,7 @@
 package com.example.c001apk.compose.ui.component.cards
 
 import com.example.c001apk.compose.ui.contentfilter.FilteredContentNotice
+import com.example.c001apk.compose.ui.contentfilter.rememberContentFilter
 import com.example.c001apk.compose.logic.filter.FilterScope
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -514,8 +515,17 @@ fun FeedReplyCard(
                 }
             }
 
+            val contentFilter = rememberContentFilter()
+            val visibleReplyRows = remember(data.replyRows, contentFilter) {
+                val rows = data.replyRows.orEmpty()
+                if (contentFilter.shouldHideFiltered) {
+                    rows.filterNot { contentFilter.shouldHide(it, FilterScope.COMMENT) }
+                } else {
+                    rows
+                }
+            }
             if (
-                !isTotalReply && (!data.replyRows.isNullOrEmpty() || (data.replyRowsMore ?: 0) > 0)
+                !isTotalReply && (visibleReplyRows.isNotEmpty() || (data.replyRowsMore ?: 0) > 0)
             ) {
                 ReplyRows(
                     modifier =
@@ -532,7 +542,7 @@ fun FeedReplyCard(
                                 end.linkTo(parent.end)
                                 width = Dimension.fillToConstraints
                             },
-                    data = data.replyRows,
+                    data = visibleReplyRows,
                     replyRowsMore = data.replyRowsMore ?: 0,
                     replyNum = data.replynum ?: EMPTY_STRING,
                     onShowTotalReply = { id ->

@@ -43,6 +43,7 @@ fun FilteredContentNotice(
 ): Boolean {
     if (!filter.isEnabled) return false
     val match = remember(filter, input) { filter.match(input) }
+    if (match != null && filter.shouldHideFiltered) return true
     val model: ContentFilterViewModel? = if (match == null) null else hiltViewModel()
     return ContentFilterGate(
         input, match, modifier,
@@ -60,9 +61,12 @@ internal fun ContentFilterGate(
     onDisable: (String) -> Unit,
     onAllow: (String) -> Unit,
     error: String? = null,
+    hideWhenMatched: Boolean = false,
 ): Boolean {
     var revealed by rememberSaveable(input.key ?: input.hashCode().toString()) { mutableStateOf(false) }
-    if (match == null || revealed) return false
+    if (match == null) return false
+    if (hideWhenMatched) return true
+    if (revealed) return false
     FilterNotice(
         reason = match.reason,
         modifier = modifier,

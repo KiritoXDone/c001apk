@@ -44,6 +44,7 @@ import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.FooterCard
 import com.example.c001apk.compose.ui.component.ItemCard
+import com.example.c001apk.compose.ui.contentfilter.rememberContentFilter
 import com.example.c001apk.compose.ui.component.MiuixHeader as TopAppBar
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
@@ -72,6 +73,7 @@ fun CollectionScreen(
         }
     val layoutDirection = LocalLayoutDirection.current
     val prefs = LocalUserPreferences.current
+    val contentFilter = rememberContentFilter()
     val owner = (viewModel.collectionState as? LoadingState.Success)?.response?.uid
     val canRemove = prefs.isLogin && !owner.isNullOrBlank() && owner == prefs.uid
     val context = LocalContext.current
@@ -226,6 +228,7 @@ fun CollectionScreen(
                         loadingState = viewModel.loadingState,
                         loadMore = viewModel::loadMore,
                         isEnd = viewModel.stopAutomaticLoading,
+                        contentFilter = contentFilter,
                         onViewUser = onViewUser,
                         onViewFeed = onViewFeed,
                         onOpenLink = onOpenLink,

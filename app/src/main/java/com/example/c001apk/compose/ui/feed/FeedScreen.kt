@@ -260,23 +260,34 @@ fun FeedScreen(
 
     val feedReady = filterData != null && viewModel.id == id && viewModel.targetReplyId == targetReplyId
     val loadedReplies = (viewModel.loadingState as? LoadingState.Success)?.response.orEmpty()
+    val visibleTopReply = filterData?.topReplyRows?.firstOrNull()
+        ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
+    val visibleReplyMe = filterData?.replyMeRows?.firstOrNull()
+        ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
+    val visibleReplies = remember(loadedReplies, contentFilter) {
+        if (contentFilter.shouldHideFiltered) {
+            loadedReplies.filterNot { contentFilter.shouldHide(it) }
+        } else {
+            loadedReplies
+        }
+    }
     val replyAnchor = remember(
         replyStartIndex,
         isViewReply,
         targetReplyId,
         viewModel.listType,
-        filterData?.topReplyRows,
-        filterData?.replyMeRows,
-        loadedReplies,
+        visibleTopReply,
+        visibleReplyMe,
+        visibleReplies,
     ) {
         resolveReplyScrollAnchor(
             itemSize = replyStartIndex,
             isViewReply = isViewReply,
             targetReplyId = targetReplyId,
             listType = viewModel.listType,
-            topReply = filterData?.topReplyRows?.firstOrNull(),
-            replyMe = filterData?.replyMeRows?.firstOrNull(),
-            replies = loadedReplies,
+            topReply = visibleTopReply,
+            replyMe = visibleReplyMe,
+            replies = visibleReplies,
         )
     }
     LaunchedEffect(id, targetReplyId, feedReady, showEntrySkeletons, initialPreview) {
@@ -639,67 +650,71 @@ fun FeedScreen(
 
                         if (viewModel.listType == "lastupdate_desc") {
                             if (!response.topReplyRows.isNullOrEmpty()) {
-                                response.topReplyRows?.getOrNull(0)?.let { reply ->
-                                    item(key = "topReplyRows") {
-                                        FeedReplyCard(
-                                            data = reply,
-                                            onViewUser = onViewUser,
-                                            onShowTotalReply = ::onShowTotalReply,
-                                            onOpenLink = onOpenLink,
-                                            onCopyText = onCopyText,
-                                            onReport = onReport,
-                                            onLike = viewModel::onLike,
-                                            onDelete = { id, deleteType, frid ->
-                                                viewModel.frid = frid
-                                                viewModel.onDelete(id, deleteType)
-                                            },
-                                            onBlockUser = { uid, frid ->
-                                                viewModel.frid = frid
-                                                viewModel.onBlockUser(uid)
-                                            },
-                                            onReply = { rid, uid, username, frid ->
-                                                viewModel.replyId = rid
-                                                viewModel.replyUid = uid
-                                                viewModel.replyName = username
-                                                viewModel.frid = frid
-                                                viewModel.replyType = "reply"
-                                                launchReply()
-                                            },
-                                        )
+                                response.topReplyRows?.getOrNull(0)
+                                    ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
+                                    ?.let { reply ->
+                                        item(key = "topReplyRows") {
+                                            FeedReplyCard(
+                                                data = reply,
+                                                onViewUser = onViewUser,
+                                                onShowTotalReply = ::onShowTotalReply,
+                                                onOpenLink = onOpenLink,
+                                                onCopyText = onCopyText,
+                                                onReport = onReport,
+                                                onLike = viewModel::onLike,
+                                                onDelete = { id, deleteType, frid ->
+                                                    viewModel.frid = frid
+                                                    viewModel.onDelete(id, deleteType)
+                                                },
+                                                onBlockUser = { uid, frid ->
+                                                    viewModel.frid = frid
+                                                    viewModel.onBlockUser(uid)
+                                                },
+                                                onReply = { rid, uid, username, frid ->
+                                                    viewModel.replyId = rid
+                                                    viewModel.replyUid = uid
+                                                    viewModel.replyName = username
+                                                    viewModel.frid = frid
+                                                    viewModel.replyType = "reply"
+                                                    launchReply()
+                                                },
+                                            )
+                                        }
                                     }
-                                }
                             }
 
                             if (!response.replyMeRows.isNullOrEmpty()) {
-                                response.replyMeRows?.getOrNull(0)?.let { reply ->
-                                    item(key = "replyMeRows") {
-                                        FeedReplyCard(
-                                            data = reply,
-                                            onViewUser = onViewUser,
-                                            onShowTotalReply = ::onShowTotalReply,
-                                            onOpenLink = onOpenLink,
-                                            onCopyText = onCopyText,
-                                            onReport = onReport,
-                                            onLike = viewModel::onLike,
-                                            onDelete = { id, deleteType, frid ->
-                                                viewModel.frid = frid
-                                                viewModel.onDelete(id, deleteType)
-                                            },
-                                            onBlockUser = { uid, frid ->
-                                                viewModel.frid = frid
-                                                viewModel.onBlockUser(uid)
-                                            },
-                                            onReply = { rid, uid, username, frid ->
-                                                viewModel.replyId = rid
-                                                viewModel.replyUid = uid
-                                                viewModel.replyName = username
-                                                viewModel.frid = frid
-                                                viewModel.replyType = "reply"
-                                                launchReply()
-                                            },
-                                        )
+                                response.replyMeRows?.getOrNull(0)
+                                    ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
+                                    ?.let { reply ->
+                                        item(key = "replyMeRows") {
+                                            FeedReplyCard(
+                                                data = reply,
+                                                onViewUser = onViewUser,
+                                                onShowTotalReply = ::onShowTotalReply,
+                                                onOpenLink = onOpenLink,
+                                                onCopyText = onCopyText,
+                                                onReport = onReport,
+                                                onLike = viewModel::onLike,
+                                                onDelete = { id, deleteType, frid ->
+                                                    viewModel.frid = frid
+                                                    viewModel.onDelete(id, deleteType)
+                                                },
+                                                onBlockUser = { uid, frid ->
+                                                    viewModel.frid = frid
+                                                    viewModel.onBlockUser(uid)
+                                                },
+                                                onReply = { rid, uid, username, frid ->
+                                                    viewModel.replyId = rid
+                                                    viewModel.replyUid = uid
+                                                    viewModel.replyName = username
+                                                    viewModel.frid = frid
+                                                    viewModel.replyType = "reply"
+                                                    launchReply()
+                                                },
+                                            )
+                                        }
                                     }
-                                }
                             }
                         }
 
@@ -710,6 +725,7 @@ fun FeedScreen(
                             isVoteCommentList = response.isVoteFeed,
                             showLoadingSkeletons = showEntrySkeletons,
                             loadingSkeletonCount = replySkeletonCount,
+                            contentFilter = contentFilter,
                             onViewUser = onViewUser,
                             onViewFeed = onViewFeed,
                             onOpenLink = onOpenLink,

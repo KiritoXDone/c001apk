@@ -64,6 +64,7 @@ internal fun settingsSectionSearchLabelRes(section: SettingsSection): List<Int> 
         R.string.settings_hide_publish_button,
         R.string.settings_local_follow,
         R.string.settings_content_filter,
+        R.string.filter_hide_content,
         R.string.settings_user_blocklist,
         R.string.settings_topic_blocklist,
     )

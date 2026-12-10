@@ -3,6 +3,8 @@
     <string name="filter_local">기기 내 필터링</string>
     <string name="filter_enable">콘텐츠 필터 사용</string>
     <string name="filter_enable_summary">이 기기에만 적용됩니다. 숨겨진 콘텐츠도 볼 수 있습니다.</string>
+    <string name="filter_hide_content">필터링된 콘텐츠 숨기기</string>
+    <string name="filter_hide_content_summary">목록에 안내 카드를 표시하지 않고 일치한 항목을 바로 숨깁니다</string>
     <string name="filter_personal">개인 규칙</string>
     <string name="filter_add">규칙 추가</string>
     <string name="filter_edit">규칙 수정</string>

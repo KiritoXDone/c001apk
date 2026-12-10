@@ -2,6 +2,8 @@
     <string name="filter_local">On-device filtering</string>
     <string name="filter_enable">Enable content filtering</string>
     <string name="filter_enable_summary">Only affects this device. Filtered content can still be viewed.</string>
+    <string name="filter_hide_content">Hide filtered content</string>
+    <string name="filter_hide_content_summary">Hide matched items in lists instead of showing placeholder notices</string>
     <string name="filter_personal">Personal rules</string>
     <string name="filter_add">Add rule</string>
     <string name="filter_edit">Edit rule</string>

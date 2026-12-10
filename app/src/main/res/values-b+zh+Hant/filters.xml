@@ -3,6 +3,8 @@
     <string name="filter_local">本機過濾</string>
     <string name="filter_enable">啟用內容過濾</string>
     <string name="filter_enable_summary">隻影響本機顯示，可隨時檢視被過濾內容</string>
+    <string name="filter_hide_content">隱藏屏蔽內容</string>
+    <string name="filter_hide_content_summary">在列表中直接隱藏命中內容，不顯示已過濾提示卡片</string>
     <string name="filter_personal">個人規則</string>
     <string name="filter_add">新增規則</string>
     <string name="filter_edit">編輯規則</string>

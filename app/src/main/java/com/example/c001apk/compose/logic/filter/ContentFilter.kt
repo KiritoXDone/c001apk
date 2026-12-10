@@ -41,6 +41,7 @@ data class ContentRule(
 @Serializable
 data class ContentFilterPreferences(
     val enabled: Boolean = false,
+    val hideFiltered: Boolean = false,
     val scopes: Set<FilterScope> = FilterScope.entries.toSet(),
     val rules: List<ContentRule> = emptyList(),
     val allowedAuthors: Set<String> = emptySet(),
@@ -126,6 +127,7 @@ class ContentFilterEngine(private val preferences: ContentFilterPreferences) {
 
     val isEnabled = preferences.enabled && preferences.scopes.isNotEmpty() &&
         (preferences.rules.any { it.enabled } || preferences.twilight?.rules?.isNotEmpty() == true)
+    val shouldHideFiltered = isEnabled && preferences.hideFiltered
     private val twilight by lazy { TwilightFilterEngine(preferences) }
     private val rules by lazy {
         preferences.rules.filter { it.enabled }.map { rule ->
@@ -168,7 +170,13 @@ class ContentFilterEngine(private val preferences: ContentFilterPreferences) {
     fun match(item: HomeFeedResponse.Data, scope: FilterScope? = null): ContentFilterMatch? =
         if (isEnabled) item.filterInput(scope)?.let(::match) else null
 
+    fun shouldHide(input: FilterInput): Boolean = shouldHideFiltered && match(input) != null
+
+    fun shouldHide(item: HomeFeedResponse.Data, scope: FilterScope? = null): Boolean =
+        shouldHideFiltered && match(item, scope) != null
+
     companion object {
+        val EMPTY = ContentFilterEngine(ContentFilterPreferences())
         @Volatile
         private var cachedJsonEngine: Pair<String, ContentFilterEngine>? = null
 

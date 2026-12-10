@@ -3,6 +3,8 @@
     <string name="filter_local">端末内フィルター</string>
     <string name="filter_enable">コンテンツフィルターを有効にする</string>
     <string name="filter_enable_summary">この端末だけに適用します。非表示の内容も閲覧できます。</string>
+    <string name="filter_hide_content">フィルター済みコンテンツを非表示</string>
+    <string name="filter_hide_content_summary">一覧でプレースホルダーを表示せず、一致した項目をそのまま非表示にします</string>
     <string name="filter_personal">個人ルール</string>
     <string name="filter_add">ルールを追加</string>
     <string name="filter_edit">ルールを編集</string>

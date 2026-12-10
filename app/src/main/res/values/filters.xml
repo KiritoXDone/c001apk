@@ -2,6 +2,8 @@
     <string name="filter_local">本机过滤</string>
     <string name="filter_enable">启用内容过滤</string>
     <string name="filter_enable_summary">只影响本机显示，可随时查看被过滤内容</string>
+    <string name="filter_hide_content">隐藏屏蔽内容</string>
+    <string name="filter_hide_content_summary">在列表中直接隐藏命中内容，不显示已过滤提示卡片</string>
     <string name="filter_personal">个人规则</string>
     <string name="filter_add">添加规则</string>
     <string name="filter_edit">编辑规则</string>

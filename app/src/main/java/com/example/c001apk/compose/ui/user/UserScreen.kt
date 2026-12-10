@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.component.pullToRefreshTexts
+import com.example.c001apk.compose.ui.contentfilter.rememberContentFilter
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.state.LoadingState
@@ -105,6 +106,7 @@ fun UserScreen(
 
     val context = LocalContext.current
     val prefs = LocalUserPreferences.current
+    val contentFilter = rememberContentFilter()
     val viewModel =
         hiltViewModel<UserViewModel, UserViewModel.ViewModelFactory>(key = uid) { factory ->
             factory.create(uid)
@@ -418,6 +420,7 @@ fun UserScreen(
                                     loadingState = viewModel.loadingState,
                                     loadMore = viewModel::loadMore,
                                     isEnd = viewModel.stopAutomaticLoading,
+                                    contentFilter = contentFilter,
                                     onViewUser = { uid ->
                                         if (uid != viewModel.uid) {
                                             onViewUser(uid)

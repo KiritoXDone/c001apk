@@ -62,14 +62,30 @@ class ContentFilterTest {
     }
 
     @Test fun serializationRetainsRulesAndRejectsInvalidConfiguration() {
-        val settings = prefs(rule).copy(allowedContent = setOf("FEED:2"))
+        val settings = prefs(rule).copy(hideFiltered = true, allowedContent = setOf("FEED:2"))
         assertEquals(settings, ContentFilterPreferences.decode(settings.encode()))
         assertFalse(ContentFilterPreferences.decode("{bad json}").enabled)
+        assertFalse(ContentFilterPreferences.decode("{bad json}").hideFiltered)
         assertTrue(runCatching { prefs(rule, rule).encode() }.isFailure)
         assertTrue(runCatching { prefs(rule.copy(terms = emptyList())).encode() }.isFailure)
         assertTrue(runCatching { prefs(rule.copy(terms = listOf("\u200b"))).encode() }.isFailure)
         val oversized = ContentFilterPreferences(rules = (1..200).map { rule.copy(id = "$it", terms = List(50) { "词".repeat(128) }) })
         assertTrue(runCatching { oversized.encode() }.isFailure)
         assertTrue(runCatching { prefs(rule.copy(kind = FilterKind.AUTHOR, terms = listOf("username"))).encode() }.isFailure)
+    }
+
+    @Test fun hideFilteredAppliesOnlyWhenFilteringEnabledAndMatched() {
+        val disabled = ContentFilterEngine(ContentFilterPreferences(enabled = false, hideFiltered = true, rules = listOf(rule)))
+        assertFalse(disabled.shouldHideFiltered)
+        assertFalse(disabled.shouldHide(input("sale")))
+
+        val noticeOnly = ContentFilterEngine(prefs(rule))
+        assertFalse(noticeOnly.shouldHideFiltered)
+        assertFalse(noticeOnly.shouldHide(input("sale")))
+
+        val hiding = ContentFilterEngine(prefs(rule).copy(hideFiltered = true))
+        assertTrue(hiding.shouldHideFiltered)
+        assertTrue(hiding.shouldHide(input("sale")))
+        assertFalse(hiding.shouldHide(input("normal")))
     }
 }

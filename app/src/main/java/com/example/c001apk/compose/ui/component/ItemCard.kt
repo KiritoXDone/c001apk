@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.c001apk.compose.logic.filter.ContentFilterEngine
 import com.example.c001apk.compose.logic.filter.FilterScope
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.purchasePriceSummary
@@ -95,6 +96,7 @@ fun LazyListScope.ItemCard(
     isVoteCommentList: Boolean = false,
     showLoadingSkeletons: Boolean = true,
     loadingSkeletonCount: Int = 4,
+    contentFilter: ContentFilterEngine = ContentFilterEngine.EMPTY,
 ) {
 
     when (loadingState) {
@@ -128,46 +130,60 @@ fun LazyListScope.ItemCard(
         }
 
         is LoadingState.Success -> {
-            listItemsIndexed(
-                items = loadingState.response,
-                key = { _, item -> item.entityId + item.dateline + item.fuid + item.likeUid },
-                contentType = { _, item -> feedItemContentType(item) },
-            ) { index, item ->
-                FeedListEntry(
-                    item = item,
-                    index = index,
-                    onViewUser = onViewUser,
-                    onViewFeed = onViewFeed,
-                    onOpenLink = onOpenLink,
-                    onCopyText = onCopyText,
-                    onShowTotalReply = onShowTotalReply,
-                    isVoteCommentList = isVoteCommentList,
-                    isHomeFeed = isHomeFeed,
-                    onReport = onReport,
-                    isTotalReply = isTotalReply,
-                    isReply2Reply = isReply2Reply,
-                    onViewFFFList = onViewFFFList,
-                    onLike = onLike,
-                    onDelete = onDelete,
-                    onRemoveFromCollection = onRemoveFromCollection,
-                    removingFromCollection = removingFromCollection,
-                    onBlockUser = onBlockUser,
-                    onFollowUser = onFollowUser,
-                    onHandleRecent = onHandleRecent,
-                    onHandleMessage = onHandleMessage,
-                    onViewChat = onViewChat,
-                    onDeleteNotice = onDeleteNotice,
-                    onReply = onReply,
-                    productConfigRows = productConfigRows,
-                    selectedProductConfigIds = selectedProductConfigIds,
-                    onViewProductConfig = onViewProductConfig,
-                    onToggleProductConfigComparison = onToggleProductConfigComparison,
-                    onShowProductConfigComparison = onShowProductConfigComparison,
-                    onShowGlobalProductComparison = onShowGlobalProductComparison,
-                    onToggleProductEntityComparison = onToggleProductEntityComparison,
-                )
-                if (index == loadingState.response.lastIndex && !isEnd) {
-                    LaunchedEffect(loadingState.response.size) { loadMore() }
+            val entries =
+                if (contentFilter.shouldHideFiltered) {
+                    loadingState.response.withIndex().filterNot { (_, item) -> contentFilter.shouldHide(item) }
+                } else {
+                    loadingState.response.withIndex().toList()
+                }
+            if (entries.isEmpty()) {
+                if (!isEnd) {
+                    item(key = "hiddenLoadMore") {
+                        LaunchedEffect(loadingState.response.size) { loadMore() }
+                    }
+                }
+            } else {
+                listItemsIndexed(
+                    items = entries,
+                    key = { _, entry -> entry.value.entityId + entry.value.dateline + entry.value.fuid + entry.value.likeUid },
+                    contentType = { _, entry -> feedItemContentType(entry.value) },
+                ) { visibleIndex, entry ->
+                    FeedListEntry(
+                        item = entry.value,
+                        index = entry.index,
+                        onViewUser = onViewUser,
+                        onViewFeed = onViewFeed,
+                        onOpenLink = onOpenLink,
+                        onCopyText = onCopyText,
+                        onShowTotalReply = onShowTotalReply,
+                        isVoteCommentList = isVoteCommentList,
+                        isHomeFeed = isHomeFeed,
+                        onReport = onReport,
+                        isTotalReply = isTotalReply,
+                        isReply2Reply = isReply2Reply,
+                        onViewFFFList = onViewFFFList,
+                        onLike = onLike,
+                        onDelete = onDelete,
+                        onRemoveFromCollection = onRemoveFromCollection,
+                        removingFromCollection = removingFromCollection,
+                        onBlockUser = onBlockUser,
+                        onFollowUser = onFollowUser,
+                        onHandleRecent = onHandleRecent,
+                        onHandleMessage = onHandleMessage,
+                        onViewChat = onViewChat,
+                        onDeleteNotice = onDeleteNotice,
+                        onReply = onReply,
+                        productConfigRows = productConfigRows,
+                        selectedProductConfigIds = selectedProductConfigIds,
+                        onViewProductConfig = onViewProductConfig,
+                        onToggleProductConfigComparison = onToggleProductConfigComparison,
+                        onShowProductConfigComparison = onShowProductConfigComparison,
+                        onShowGlobalProductComparison = onShowGlobalProductComparison,
+                        onToggleProductEntityComparison = onToggleProductEntityComparison,
+                    )
+                    if (visibleIndex == entries.lastIndex && !isEnd) {
+                        LaunchedEffect(loadingState.response.size) { loadMore() }
+                    }
                 }
             }
         }
@@ -499,6 +515,7 @@ fun LazyStaggeredGridScope.GridItemCard(
     onShowGlobalProductComparison: (() -> Unit)? = null,
     onToggleProductEntityComparison: ((HomeFeedResponse.Entities) -> Unit)? = null,
     cardStyle: FeedListCardStyle = FeedListCardStyle.DEFAULT,
+    contentFilter: ContentFilterEngine = ContentFilterEngine.EMPTY,
 ) {
 
     when (loadingState) {
@@ -536,49 +553,64 @@ fun LazyStaggeredGridScope.GridItemCard(
         }
 
         is LoadingState.Success -> {
-            gridItemsIndexed(
-                items = loadingState.response,
-                key = { index, item -> "${item.entityType}:${item.id ?: item.entityId}:$index" },
-                contentType = { _, item -> feedItemContentType(item) },
-                span = { _, item ->
-                    if (cardStyle == FeedListCardStyle.LIKED_PREVIEWS && item.entityType == "feed_reply") {
-                        StaggeredGridItemSpan.SingleLane
-                    } else if (isReceivedLikeList) StaggeredGridItemSpan.FullLine
-                    else if (item.entityType in SINGLE_LANE_ENTITY_TYPES)
-                        StaggeredGridItemSpan.SingleLane
-                    else StaggeredGridItemSpan.FullLine
-                },
-            ) { index, item ->
-                FeedListEntry(
-                    isReceivedLikeList = isReceivedLikeList,
-                    cardStyle = cardStyle,
-                    item = item,
-                    index = index,
-                    onViewUser = onViewUser,
-                    onViewFeed = onViewFeed,
-                    onOpenLink = onOpenLink,
-                    onCopyText = onCopyText,
-                    isHomeFeed = isHomeFeed,
-                    onReport = onReport,
-                    onViewFFFList = onViewFFFList,
-                    onLike = onLike,
-                    onDelete = onDelete,
-                    onBlockUser = onBlockUser,
-                    onFollowUser = onFollowUser,
-                    onHandleRecent = onHandleRecent,
-                    onHandleMessage = onHandleMessage,
-                    onViewChat = onViewChat,
-                    onDeleteNotice = onDeleteNotice,
-                    productConfigRows = productConfigRows,
-                    selectedProductConfigIds = selectedProductConfigIds,
-                    onViewProductConfig = onViewProductConfig,
-                    onToggleProductConfigComparison = onToggleProductConfigComparison,
-                    onShowProductConfigComparison = onShowProductConfigComparison,
-                    onShowGlobalProductComparison = onShowGlobalProductComparison,
-                    onToggleProductEntityComparison = onToggleProductEntityComparison,
-                )
-                if (index == loadingState.response.lastIndex && !isEnd) {
-                    LaunchedEffect(loadingState.response.size) { loadMore() }
+            val entries =
+                if (contentFilter.shouldHideFiltered) {
+                    loadingState.response.withIndex().filterNot { (_, item) -> contentFilter.shouldHide(item) }
+                } else {
+                    loadingState.response.withIndex().toList()
+                }
+            if (entries.isEmpty()) {
+                if (!isEnd) {
+                    item(key = "hiddenLoadMore", span = StaggeredGridItemSpan.FullLine) {
+                        LaunchedEffect(loadingState.response.size) { loadMore() }
+                    }
+                }
+            } else {
+                gridItemsIndexed(
+                    items = entries,
+                    key = { _, entry -> "${entry.value.entityType}:${entry.value.id ?: entry.value.entityId}:${entry.index}" },
+                    contentType = { _, entry -> feedItemContentType(entry.value) },
+                    span = { _, entry ->
+                        val item = entry.value
+                        if (cardStyle == FeedListCardStyle.LIKED_PREVIEWS && item.entityType == "feed_reply") {
+                            StaggeredGridItemSpan.SingleLane
+                        } else if (isReceivedLikeList) StaggeredGridItemSpan.FullLine
+                        else if (item.entityType in SINGLE_LANE_ENTITY_TYPES)
+                            StaggeredGridItemSpan.SingleLane
+                        else StaggeredGridItemSpan.FullLine
+                    },
+                ) { visibleIndex, entry ->
+                    FeedListEntry(
+                        isReceivedLikeList = isReceivedLikeList,
+                        cardStyle = cardStyle,
+                        item = entry.value,
+                        index = entry.index,
+                        onViewUser = onViewUser,
+                        onViewFeed = onViewFeed,
+                        onOpenLink = onOpenLink,
+                        onCopyText = onCopyText,
+                        isHomeFeed = isHomeFeed,
+                        onReport = onReport,
+                        onViewFFFList = onViewFFFList,
+                        onLike = onLike,
+                        onDelete = onDelete,
+                        onBlockUser = onBlockUser,
+                        onFollowUser = onFollowUser,
+                        onHandleRecent = onHandleRecent,
+                        onHandleMessage = onHandleMessage,
+                        onViewChat = onViewChat,
+                        onDeleteNotice = onDeleteNotice,
+                        productConfigRows = productConfigRows,
+                        selectedProductConfigIds = selectedProductConfigIds,
+                        onViewProductConfig = onViewProductConfig,
+                        onToggleProductConfigComparison = onToggleProductConfigComparison,
+                        onShowProductConfigComparison = onShowProductConfigComparison,
+                        onShowGlobalProductComparison = onShowGlobalProductComparison,
+                        onToggleProductEntityComparison = onToggleProductEntityComparison,
+                    )
+                    if (visibleIndex == entries.lastIndex && !isEnd) {
+                        LaunchedEffect(loadingState.response.size) { loadMore() }
+                    }
                 }
             }
         }

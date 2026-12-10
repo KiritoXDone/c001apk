@@ -30,6 +30,15 @@ fun ContentFilterScreen(onBack: () -> Unit, onEdit: (String?) -> Unit, onRemoteR
                     SwitchListItem(prefs.enabled, MiuixIconVectors.filter, stringResource(R.string.filter_enable), stringResource(R.string.filter_enable_summary), enabled = !model.saving) {
                         enabled -> model.update { it.copy(enabled = enabled) }
                     }
+                    SwitchListItem(
+                        prefs.hideFiltered,
+                        MiuixIconVectors.hide,
+                        stringResource(R.string.filter_hide_content),
+                        stringResource(R.string.filter_hide_content_summary),
+                        enabled = !model.saving,
+                    ) { hideFiltered ->
+                        model.update { it.copy(hideFiltered = hideFiltered) }
+                    }
                     FilterScope.entries.forEach { scope ->
                         SwitchListItem(scope in prefs.scopes, scope.icon, stringResource(scope.titleRes), enabled = !model.saving) { enabled ->
                             model.update { it.copy(scopes = if (enabled) it.scopes + scope else it.scopes - scope) }

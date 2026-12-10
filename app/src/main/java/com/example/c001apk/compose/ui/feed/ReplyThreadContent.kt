@@ -14,11 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.c001apk.compose.logic.filter.FilterScope
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.state.FooterState
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.FooterCard
 import com.example.c001apk.compose.ui.component.cards.*
+import com.example.c001apk.compose.ui.contentfilter.rememberContentFilter
 import top.yukonga.miuix.kmp.basic.*
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -39,9 +41,18 @@ fun ReplyThreadContent(
 ) {
     val listState = key(threadKey) { rememberLazyListState() }
     var targetReplyScrolled by rememberSaveable(threadKey, targetReplyId) { mutableStateOf(false) }
+    val contentFilter = rememberContentFilter()
     val all = (state as? LoadingState.Success)?.response.orEmpty()
-    val original = all.firstOrNull { rootId != null && it.id == rootId }
-    val replies = if (original == null) all else all.filterNot { it.id == rootId }
+    val rawOriginal = all.firstOrNull { rootId != null && it.id == rootId }
+    val original = rawOriginal?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
+    val rawReplies = if (rawOriginal == null) all else all.filterNot { it.id == rootId }
+    val replies = remember(rawReplies, contentFilter) {
+        if (contentFilter.shouldHideFiltered) {
+            rawReplies.filterNot { contentFilter.shouldHide(it, FilterScope.COMMENT) }
+        } else {
+            rawReplies
+        }
+    }
     LaunchedEffect(threadKey, targetReplyId, original?.id, replies) {
         if (!targetReplyId.isNullOrBlank() && !targetReplyScrolled) {
             val matchedIndex = replies.indexOfFirst { it.id == targetReplyId }

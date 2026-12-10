@@ -24,6 +24,7 @@ import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.state.FooterState
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.base.BaseViewModel
+import com.example.c001apk.compose.ui.contentfilter.rememberContentFilter
 import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -64,6 +65,7 @@ fun CommonScreen(
 
     val view = LocalView.current
     val layoutDirection = LocalLayoutDirection.current
+    val contentFilter = rememberContentFilter()
     val contentTopPadding =
         listTopSpacing +
             LocalTabContentPadding.current.calculateTopPadding() +
@@ -155,6 +157,7 @@ fun CommonScreen(
                     onShowProductConfigComparison = onShowProductConfigComparison,
                     onShowGlobalProductComparison = onShowGlobalProductComparison,
                     onToggleProductEntityComparison = onToggleProductEntityComparison,
+                    contentFilter = contentFilter,
                 )
 
                 val footer = viewModel.footerState
