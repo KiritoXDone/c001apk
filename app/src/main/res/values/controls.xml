@@ -234,7 +234,7 @@
     <string name="feed_collect">收藏</string>
     <string name="feed_uncollect">取消收藏</string>
     <string name="feed_uncollecting">取消收藏中…</string>
-    <string name="feed_save_local">保存到本地收藏</string>
+    <string name="feed_save_local">收藏到本地</string>
     <string name="feed_remove_local">取消本地收藏</string>
     <string name="feed_delete_title">删除动态</string>
     <string name="feed_delete_summary">确定删除这条动态吗？删除后无法恢复。</string>
