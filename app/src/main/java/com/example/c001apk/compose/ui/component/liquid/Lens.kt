@@ -22,7 +22,8 @@ fun BackdropEffectScope.lens(
         padding = refractionAmount
     }
 
-    val radii = roundedRectCornerRadii() ?: return
+    val scaleFactor = downscaleFactor.coerceAtLeast(1f)
+    val scaledRadii = roundedRectCornerRadii(scaleFactor) ?: return
     val dispersionEnabled = chromaticAberration > 0f
     val shaderString = if (dispersionEnabled) {
         ROUNDED_RECT_REFRACTION_WITH_DISPERSION_SHADER
@@ -31,13 +32,11 @@ fun BackdropEffectScope.lens(
     }
     val key = if (dispersionEnabled) "LiquidGlassLensDispersion" else "LiquidGlassLens"
 
-    val scaleFactor = downscaleFactor.coerceAtLeast(1f)
     val scaledSizeW = size.width / scaleFactor
     val scaledSizeH = size.height / scaleFactor
     val scaledPadding = padding / scaleFactor
     val scaledRefractionHeight = refractionHeight / scaleFactor
     val scaledRefractionAmount = refractionAmount / scaleFactor
-    val scaledRadii = FloatArray(radii.size) { radii[it] / scaleFactor }
 
     runtimeShaderEffect(
         key = key,
@@ -56,7 +55,7 @@ fun BackdropEffectScope.lens(
     }
 }
 
-private fun BackdropEffectScope.roundedRectCornerRadii(): FloatArray? {
+private fun BackdropEffectScope.roundedRectCornerRadii(scaleFactor: Float): FloatArray? {
     val cornerShape = shape as? CornerBasedShape ?: return null
     val sizePx = size
     val maxRadius = sizePx.minDimension / 2f
@@ -65,11 +64,12 @@ private fun BackdropEffectScope.roundedRectCornerRadii(): FloatArray? {
     val topRight = if (isLtr) cornerShape.topEnd.toPx(sizePx, this) else cornerShape.topStart.toPx(sizePx, this)
     val bottomRight = if (isLtr) cornerShape.bottomEnd.toPx(sizePx, this) else cornerShape.bottomStart.toPx(sizePx, this)
     val bottomLeft = if (isLtr) cornerShape.bottomStart.toPx(sizePx, this) else cornerShape.bottomEnd.toPx(sizePx, this)
+    val invScale = 1f / scaleFactor
     return floatArrayOf(
-        topLeft.fastCoerceAtMost(maxRadius),
-        topRight.fastCoerceAtMost(maxRadius),
-        bottomRight.fastCoerceAtMost(maxRadius),
-        bottomLeft.fastCoerceAtMost(maxRadius)
+        topLeft.fastCoerceAtMost(maxRadius) * invScale,
+        topRight.fastCoerceAtMost(maxRadius) * invScale,
+        bottomRight.fastCoerceAtMost(maxRadius) * invScale,
+        bottomLeft.fastCoerceAtMost(maxRadius) * invScale,
     )
 }
 

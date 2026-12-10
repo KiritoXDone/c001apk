@@ -94,11 +94,13 @@ private class InnerShadowNode(
         drawContent()
 
         val shadowValue = shadow() ?: return
+        if (shadowValue.alpha <= 0.001f) return
         val layer = shadowLayer ?: return
 
         val radius = shadowValue.radius.toPx()
         val offsetX = shadowValue.offset.x.toPx()
         val offsetY = shadowValue.offset.y.toPx()
+        if (radius <= 0f && offsetX == 0f && offsetY == 0f) return
 
         val outline = shape.createOutline(size, layoutDirection, this)
         clipPath.reset()

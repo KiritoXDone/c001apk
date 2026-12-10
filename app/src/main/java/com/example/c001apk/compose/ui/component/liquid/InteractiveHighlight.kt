@@ -36,38 +36,28 @@ class InteractiveHighlight(
     private var startPosition = Offset.Zero
     val offset: Offset get() = positionAnimation.value - startPosition
 
-    @Language("AGSL")
-    private val shader = RuntimeShader(
-        """
-        uniform float2 size;
-        layout(color) uniform half4 color;
-        uniform float radius;
-        uniform float2 position;
-
-        half4 main(float2 coord) {
-            float dist = distance(coord, position);
-            float intensity = smoothstep(radius, radius * 0.5, dist);
-            return color * intensity;
-        }
-        """
-    )
+    private val shader: RuntimeShader? =
+        if (isMiuixRuntimeShaderAvailable()) RuntimeShader(HIGHLIGHT_SHADER_SRC) else null
+    private val shaderBrush: ShaderBrush? = shader?.let(::ShaderBrush)
 
     val modifier: Modifier = Modifier.drawWithContent {
         val progress = pressProgressAnimation.value
         if (progress > 0f) {
             drawRect(Color.White.copy(0.06f * progress), blendMode = BlendMode.Plus)
-            shader.apply {
+            val currentShader = shader
+            val currentBrush = shaderBrush
+            if (currentShader != null && currentBrush != null) {
                 val shaderPosition = position(size, positionAnimation.value)
-                setFloatUniform("size", size.width, size.height)
-                setColorUniform("color", Color.White.copy(0.12f * progress).toArgb())
-                setFloatUniform("radius", size.minDimension * 1.2f)
-                setFloatUniform(
+                currentShader.setFloatUniform("size", size.width, size.height)
+                currentShader.setColorUniform("color", Color.White.copy(0.12f * progress).toArgb())
+                currentShader.setFloatUniform("radius", size.minDimension * 1.2f)
+                currentShader.setFloatUniform(
                     "position",
                     shaderPosition.x.fastCoerceIn(0f, size.width),
-                    shaderPosition.y.fastCoerceIn(0f, size.height)
+                    shaderPosition.y.fastCoerceIn(0f, size.height),
                 )
+                drawRect(currentBrush, blendMode = BlendMode.Plus)
             }
-            drawRect(ShaderBrush(shader), blendMode = BlendMode.Plus)
         }
         drawContent()
     }
@@ -96,5 +86,21 @@ class InteractiveHighlight(
         ) { change, _ ->
             animationScope.launch { positionAnimation.snapTo(change.position) }
         }
+    }
+
+    private companion object {
+        @Language("AGSL")
+        const val HIGHLIGHT_SHADER_SRC = """
+            uniform float2 size;
+            layout(color) uniform half4 color;
+            uniform float radius;
+            uniform float2 position;
+
+            half4 main(float2 coord) {
+                float dist = distance(coord, position);
+                float intensity = smoothstep(radius, radius * 0.5, dist);
+                return color * intensity;
+            }
+        """
     }
 }
