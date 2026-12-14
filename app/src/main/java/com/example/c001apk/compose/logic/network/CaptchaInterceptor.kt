@@ -122,6 +122,7 @@ class CaptchaInterceptor : Interceptor {
                 }
             }
             reader.endObject()
+            reader.isLenient = false
             matched && reader.peek() == JsonToken.END_DOCUMENT
         }
     }
