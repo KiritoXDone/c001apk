@@ -51,16 +51,6 @@ class BlackListRepo @Inject constructor(
         return userBlackListDao.loadAllListFlow()
     }
 
-    suspend fun insertUid(uid: String) {
-        userCacheMutex.withLock {
-            try {
-                userBlackListDao.insert(StringEntity(uid))
-            } finally {
-                cachedUserSet = null
-            }
-        }
-    }
-
     suspend fun insertUidList(list: List<StringEntity>) {
         userCacheMutex.withLock {
             try {
@@ -76,17 +66,16 @@ class BlackListRepo @Inject constructor(
         return uid in userSet()
     }
 
-    suspend fun saveUid(uid: String) {
+    suspend fun saveUid(uid: String): Boolean =
         userCacheMutex.withLock {
+            if (userBlackListDao.isExist(uid)) return@withLock false
             try {
-                if (!userBlackListDao.isExist(uid)) {
-                    userBlackListDao.insert(StringEntity(uid))
-                }
+                userBlackListDao.insert(StringEntity(uid))
+                true
             } finally {
                 cachedUserSet = null
             }
         }
-    }
 
     suspend fun deleteUid(uid: String) {
         userCacheMutex.withLock {
@@ -110,16 +99,6 @@ class BlackListRepo @Inject constructor(
 
     fun loadAllTopicListFlow(): Flow<List<StringEntity>> {
         return topicBlackListDao.loadAllListFlow()
-    }
-
-    suspend fun insertTopic(topic: String) {
-        topicCacheMutex.withLock {
-            try {
-                topicBlackListDao.insert(StringEntity(topic))
-            } finally {
-                cachedHasTopics = null
-            }
-        }
     }
 
     suspend fun insertTopicList(list: List<StringEntity>) {
@@ -151,6 +130,20 @@ class BlackListRepo @Inject constructor(
             }
         }
     }
+
+    // 同一互斥锁内沿用包含匹配与主键查重，避免与批量导入并发冲突。
+    suspend fun saveTopicIfUncovered(topic: String): Boolean =
+        topicCacheMutex.withLock {
+            if (topicBlackListDao.isContain(topic) || topicBlackListDao.isExist(topic)) {
+                return@withLock false
+            }
+            try {
+                topicBlackListDao.insert(StringEntity(topic))
+                true
+            } finally {
+                cachedHasTopics = null
+            }
+        }
 
     suspend fun deleteTopic(topic: String) {
         topicCacheMutex.withLock {
