@@ -227,6 +227,12 @@ constructor(
         }
     }
 
+    fun setAutoOpenDownloadedApk(value: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAutoOpenDownloadedApk(value)
+        }
+    }
+
     fun setCheckCount(value: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setCheckCount(value)

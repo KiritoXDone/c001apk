@@ -1,12 +1,9 @@
 package com.example.c001apk.compose.util
 
-import android.app.DownloadManager
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
-import android.net.Uri
 import android.os.Build.VERSION.SDK_INT
-import android.os.Environment
 import androidx.core.text.HtmlCompat
 import com.example.c001apk.compose.c001Application
 import java.io.BufferedReader
@@ -30,18 +27,6 @@ object Utils {
             e.printStackTrace()
             Pair("-1", -1)
         }
-    }
-
-    fun downloadApk(context: Context, url: String, name: String) {
-        val downloadManager =
-            context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        val request = DownloadManager
-            .Request(Uri.parse(url))
-            .setMimeType("application/vnd.android.package-archive")
-            .setTitle(name)
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
-        downloadManager.enqueue(request)
     }
 
     /**

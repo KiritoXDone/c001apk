@@ -27,6 +27,9 @@ class C001Application : Application(), ImageLoaderFactory {
         registerActivityLifecycleCallbacks(
             com.example.c001apk.compose.logic.network.CaptchaCoordinator,
         )
+        registerActivityLifecycleCallbacks(
+            com.example.c001apk.compose.logic.update.ApkDownloadInstaller,
+        )
         com.example.c001apk.compose.logic.network.session.ApiSessions.initialize(this)
         ImageViewer.initialize(PreviewImageFileLoader(this)) { AppLanguage.wrap(it) }
     }

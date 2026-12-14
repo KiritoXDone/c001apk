@@ -19,10 +19,12 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +41,7 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.rememberCollapsingHeaderScrollConnection
@@ -330,18 +333,17 @@ fun AppScreen(
         }
     }
 
-    when {
-        viewModel.downloadApk -> {
-            viewModel.reset()
-            context.downloadApk(
-                viewModel.downloadUrl,
-                "${viewModel.title}-${viewModel.versionName}-${viewModel.versionCode}.apk",
-            )
+    val autoOpenDownloadedApk by rememberUpdatedState(LocalUserPreferences.current.autoOpenDownloadedApk)
+    LaunchedEffect(viewModel) {
+        viewModel.downloadRequests.collect { download ->
+            context.downloadApk(download.url, download.fileName, autoOpenDownloadedApk)
         }
     }
 
-    viewModel.toastText?.let {
-        context.makeToast(it)
-        viewModel.resetToastText()
+    LaunchedEffect(viewModel.toastText) {
+        viewModel.toastText?.let {
+            context.makeToast(it)
+            viewModel.resetToastText()
+        }
     }
 }

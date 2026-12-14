@@ -158,9 +158,18 @@ fun Document.createRequestHash(): String = this.getElementsByTag("Body").attr("d
 
 fun createRandomNumber() = Math.random().toString().replace(".", "undefined")
 
-fun Context.downloadApk(downloadUrl: String, name: String) {
+fun Context.downloadApk(
+    downloadUrl: String,
+    name: String,
+    autoOpenOnComplete: Boolean = false,
+) {
     try {
-        Utils.downloadApk(this, downloadUrl, name)
+        com.example.c001apk.compose.logic.update.ApkDownloadInstaller.downloadApk(
+            context = this,
+            url = downloadUrl,
+            name = name,
+            autoOpenOnComplete = autoOpenOnComplete,
+        )
         copyText(downloadUrl)
     } catch (e: Exception) {
         e.printStackTrace()

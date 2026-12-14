@@ -127,6 +127,15 @@ constructor(
 
     suspend fun setCheckUpdate(value: Boolean) = userPreferencesDataSource.setCheckUpdate(value)
 
+    suspend fun setAutoOpenDownloadedApk(value: Boolean) =
+        userPreferencesDataSource.setAutoOpenDownloadedApk(value)
+
+    suspend fun ignoreAppUpdate(packageName: String, ignoredVersionCode: String = "") =
+        userPreferencesDataSource.ignoreAppUpdate(packageName, ignoredVersionCode)
+
+    suspend fun restoreAppUpdate(packageName: String) =
+        userPreferencesDataSource.restoreAppUpdate(packageName)
+
     suspend fun setCheckCount(value: Boolean) = userPreferencesDataSource.setCheckCount(value)
 
     suspend fun setVersionName(value: String) = userPreferencesDataSource.setVersionName(value)

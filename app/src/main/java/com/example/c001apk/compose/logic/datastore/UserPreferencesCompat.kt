@@ -14,6 +14,7 @@ import com.example.c001apk.compose.logic.accounts.SavedAccount
 import com.example.c001apk.compose.logic.follow.LocalFollowTarget
 import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.model.HapticStrength
+import com.example.c001apk.compose.logic.model.IgnoredAppUpdate
 import com.example.c001apk.compose.logic.model.MainNavigationOrder
 import com.example.c001apk.compose.logic.model.TopBarStyle
 
@@ -91,6 +92,8 @@ data class UserPreferencesCompat(
     val useOfficialAiAssistant: Boolean = true,
     val localFollowTargets: List<LocalFollowTarget> = emptyList(),
     val useLargeFeedDetailImages: Boolean = false,
+    val ignoredAppUpdates: List<IgnoredAppUpdate> = emptyList(),
+    val autoOpenDownloadedApk: Boolean = false,
 ) {
     val hasLocalFollows: Boolean get() = localFollows.isNotEmpty() || localFollowTargets.isNotEmpty()
 
@@ -172,6 +175,9 @@ data class UserPreferencesCompat(
         enableAiSummary = !original.disableAiSummary,
         useOfficialAiAssistant = !original.disableOfficialAiAssistant,
         useLargeFeedDetailImages = original.useLargeFeedDetailImages,
+        ignoredAppUpdates =
+            IgnoredAppUpdate.normalize(original.ignoredAppUpdatesList.map(IgnoredAppUpdate::fromProto)),
+        autoOpenDownloadedApk = original.autoOpenDownloadedApk,
         followSelection =
             if (original.followSelectionConfigured) original.followSelection.coerceIn(0, 5)
             else original.followTypeValue.takeIf { it in FollowType.ALL_VALUE..FollowType.APP_VALUE } ?: FollowType.ALL_VALUE,
@@ -274,6 +280,10 @@ data class UserPreferencesCompat(
             .setDisableAiSummary(!enableAiSummary)
             .setDisableOfficialAiAssistant(!useOfficialAiAssistant)
             .setUseLargeFeedDetailImages(useLargeFeedDetailImages)
+            .addAllIgnoredAppUpdates(
+                IgnoredAppUpdate.normalize(ignoredAppUpdates).map(IgnoredAppUpdate::toProto),
+            )
+            .setAutoOpenDownloadedApk(autoOpenDownloadedApk)
             .build()
 
     companion object {

@@ -56,6 +56,14 @@
     <string name="search_clear_history_confirm">검색 기록을 모두 삭제할까요?</string>
     <string name="update_title">업데이트</string>
     <string name="update_title_with_count">업데이트: %1$d</string>
+    <string name="update_ignore_once">이 업데이트 무시</string>
+    <string name="update_ignore_forever">업데이트 영구 무시</string>
+    <string name="update_restore">업데이트 복원</string>
+    <string name="update_ignored_section">무시된 업데이트 %1$d개</string>
+    <string name="update_ignored_once_tag">이 버전 무시됨</string>
+    <string name="update_ignored_forever_tag">영구 무시됨</string>
+    <string name="update_all_ignored_empty">사용 가능한 업데이트가 없습니다</string>
+    <string name="apk_open_failed">APK를 자동으로 열 수 없습니다. 다운로드 폴더에서 직접 설치해 주세요</string>
     <string name="menu_follow">팔로우</string>
     <string name="menu_unfollow">팔로우 취소</string>
     <string name="menu_report">신고</string>
@@ -115,6 +123,8 @@
     <string name="settings_clear_cache_on_exit">종료 시 이미지 캐시 삭제</string>
     <string name="settings_clear_cache_on_exit_summary">다음 실행 시 이미지 캐시를 삭제합니다</string>
     <string name="settings_check_app_updates">설치한 앱 업데이트 확인</string>
+    <string name="settings_auto_open_apk">다운로드 완료 후 APK 자동 열기</string>
+    <string name="settings_auto_open_apk_summary">앱 설치 파일 다운로드가 끝나면 자동으로 설치 화면을 엽니다</string>
     <string name="settings_szlm_id">Shuzlm ID</string>
     <string name="settings_szlm_id_empty">아직 없음, 눌러서 가져오기</string>
     <string name="settings_szlm_id_saved">저장됨, 눌러서 관리</string>

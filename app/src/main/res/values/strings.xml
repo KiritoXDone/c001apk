@@ -56,6 +56,14 @@
     <string name="search_clear_history_confirm">确定清除全部搜索历史？</string>
     <string name="update_title">更新</string>
     <string name="update_title_with_count">更新：%1$d</string>
+    <string name="update_ignore_once">忽略当前更新</string>
+    <string name="update_ignore_forever">永久忽略更新</string>
+    <string name="update_restore">恢复更新</string>
+    <string name="update_ignored_section">共 %1$d 个已忽略的更新</string>
+    <string name="update_ignored_once_tag">已忽略此版本</string>
+    <string name="update_ignored_forever_tag">已永久忽略</string>
+    <string name="update_all_ignored_empty">暂无可更新应用</string>
+    <string name="apk_open_failed">无法自动打开安装包，请在系统下载中手动安装</string>
     <string name="menu_follow">关注</string>
     <string name="menu_unfollow">取消关注</string>
     <string name="menu_report">举报</string>
@@ -115,6 +123,8 @@
     <string name="settings_clear_cache_on_exit">退出时清除图片缓存</string>
     <string name="settings_clear_cache_on_exit_summary">下次启动时自动清除图片缓存</string>
     <string name="settings_check_app_updates">检查已安装应用更新</string>
+    <string name="settings_auto_open_apk">下载完成后自动打开安装包</string>
+    <string name="settings_auto_open_apk_summary">应用安装包下载完成后自动调起系统安装器</string>
     <string name="settings_szlm_id">数字联盟 ID</string>
     <string name="settings_szlm_id_empty">尚未生成，点击获取</string>
     <string name="settings_szlm_id_saved">已保存，点击管理</string>

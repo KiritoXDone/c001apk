@@ -544,6 +544,14 @@ fun SettingsScreen(
                                         ) {
                                             viewModel.setCheckUpdate(it)
                                         }
+                                        SwitchListItem(
+                                            value = prefs.autoOpenDownloadedApk,
+                                            leadingImageVector = MiuixIconVectors.openWithOtherApp,
+                                            headlineText = stringResource(R.string.settings_auto_open_apk),
+                                            supportingText = stringResource(R.string.settings_auto_open_apk_summary),
+                                        ) {
+                                            viewModel.setAutoOpenDownloadedApk(it)
+                                        }
                                     }
                                 }
                             }

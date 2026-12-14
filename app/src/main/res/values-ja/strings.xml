@@ -56,6 +56,14 @@
     <string name="search_clear_history_confirm">検索履歴をすべて削除しますか？</string>
     <string name="update_title">更新</string>
     <string name="update_title_with_count">更新：%1$d</string>
+    <string name="update_ignore_once">この更新を無視</string>
+    <string name="update_ignore_forever">更新を常に無視</string>
+    <string name="update_restore">更新を復元</string>
+    <string name="update_ignored_section">無視した更新：%1$d 件</string>
+    <string name="update_ignored_once_tag">このバージョンを無視中</string>
+    <string name="update_ignored_forever_tag">常に無視中</string>
+    <string name="update_all_ignored_empty">利用可能な更新はありません</string>
+    <string name="apk_open_failed">APK を自動で開けませんでした。ダウンロードから手動でインストールしてください</string>
     <string name="menu_follow">フォロー</string>
     <string name="menu_unfollow">フォローを解除</string>
     <string name="menu_report">通報</string>
@@ -115,6 +123,8 @@
     <string name="settings_clear_cache_on_exit">終了時に画像キャッシュを削除</string>
     <string name="settings_clear_cache_on_exit_summary">次回起動時に画像キャッシュを削除します</string>
     <string name="settings_check_app_updates">インストール済みアプリの更新を確認</string>
+    <string name="settings_auto_open_apk">ダウンロード完了後に APK を自動で開く</string>
+    <string name="settings_auto_open_apk_summary">APK のダウンロード完了後にインストーラーを自動で開きます</string>
     <string name="settings_szlm_id">Shuzlm ID</string>
     <string name="settings_szlm_id_empty">未取得。タップして取得</string>
     <string name="settings_szlm_id_saved">保存済み。タップして管理</string>

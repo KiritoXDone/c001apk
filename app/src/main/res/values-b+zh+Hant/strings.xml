@@ -56,6 +56,14 @@
     <string name="search_clear_history_confirm">確定清除全部搜尋歷史？</string>
     <string name="update_title">更新</string>
     <string name="update_title_with_count">更新：%1$d</string>
+    <string name="update_ignore_once">忽略目前更新</string>
+    <string name="update_ignore_forever">永久忽略更新</string>
+    <string name="update_restore">恢復更新</string>
+    <string name="update_ignored_section">共 %1$d 個已忽略的更新</string>
+    <string name="update_ignored_once_tag">已忽略此版本</string>
+    <string name="update_ignored_forever_tag">已永久忽略</string>
+    <string name="update_all_ignored_empty">暫無可更新應用</string>
+    <string name="apk_open_failed">無法自動開啟安裝套件，請在系統下載中手動安裝</string>
     <string name="menu_follow">關注</string>
     <string name="menu_unfollow">取消關注</string>
     <string name="menu_report">舉報</string>
@@ -115,6 +123,8 @@
     <string name="settings_clear_cache_on_exit">退出時清除圖片快取</string>
     <string name="settings_clear_cache_on_exit_summary">下次啟動時自動清除圖片快取</string>
     <string name="settings_check_app_updates">檢查已安裝應用更新</string>
+    <string name="settings_auto_open_apk">下載完成後自動開啟安裝套件</string>
+    <string name="settings_auto_open_apk_summary">應用安裝套件下載完成後自動喚起系統安裝程式</string>
     <string name="settings_szlm_id">數字聯盟 ID</string>
     <string name="settings_szlm_id_empty">尚未生成，點選獲取</string>
     <string name="settings_szlm_id_saved">已儲存，點選管理</string>

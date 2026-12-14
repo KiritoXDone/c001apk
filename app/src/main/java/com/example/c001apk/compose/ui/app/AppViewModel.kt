@@ -12,13 +12,17 @@ import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.repository.BlackListRepo
 import com.example.c001apk.compose.logic.repository.NetworkRepo
+import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
 import com.example.c001apk.compose.logic.state.LoadingState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Created by bggRGjQaUbCoE on 2024/6/10
@@ -28,6 +32,7 @@ class AppViewModel @AssistedInject constructor(
     @Assisted var packageName: String,
     private val networkRepo: NetworkRepo,
     private val blackListRepo: BlackListRepo,
+    private val userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -80,32 +85,47 @@ class AppViewModel @AssistedInject constructor(
         fetchAppInfo()
     }
 
-    var downloadApk by mutableStateOf(false)
-        private set
-    lateinit var downloadUrl: String
+    data class PendingApkDownload(
+        val url: String,
+        val fileName: String,
+    )
+
+    private val _downloadRequests = MutableSharedFlow<PendingApkDownload>(extraBufferCapacity = 8)
+    val downloadRequests = _downloadRequests.asSharedFlow()
+    private val downloadUrlCache = ConcurrentHashMap<String, String>()
+
     fun onGetDownloadLink() {
-        if (::downloadUrl.isInitialized) {
-            downloadApk = true
-        } else {
-            viewModelScope.launch(Dispatchers.IO) {
-                networkRepo.getAppDownloadLink(packageName, id, versionCode)
-                    .collect { result ->
-                        val link = result.getOrNull()
-                        if (link != null) {
-                            downloadUrl = link
-                            downloadApk = true
-                        } else {
-                            toastText =
-                                ApiFailures.safeMessage(result.exceptionOrNull())
-                            result.exceptionOrNull()?.printStackTrace()
-                        }
-                    }
-            }
-        }
+        if (!::id.isInitialized || !::versionName.isInitialized || !::versionCode.isInitialized) return
+        requestDownload(packageName, id, title, versionName, versionCode)
     }
 
-    fun reset() {
-        downloadApk = false
+    fun requestDownload(
+        targetPackageName: String,
+        targetId: String,
+        targetTitle: String,
+        targetVersionName: String,
+        targetVersionCode: String,
+    ) {
+        val fileName = "$targetTitle-$targetVersionName-$targetVersionCode.apk"
+        val cacheKey = "$targetPackageName:$targetId:$targetVersionCode"
+        val cachedLink = downloadUrlCache[cacheKey]
+        if (cachedLink != null) {
+            _downloadRequests.tryEmit(PendingApkDownload(cachedLink, fileName))
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            networkRepo.getAppDownloadLink(targetPackageName, targetId, targetVersionCode)
+                .collect { result ->
+                    val link = result.getOrNull()
+                    if (link != null) {
+                        downloadUrlCache[cacheKey] = link
+                        _downloadRequests.emit(PendingApkDownload(link, fileName))
+                    } else {
+                        toastText = ApiFailures.safeMessage(result.exceptionOrNull())
+                        result.exceptionOrNull()?.printStackTrace()
+                    }
+                }
+        }
     }
 
     var updateState by mutableStateOf<LoadingState<List<HomeFeedResponse.Data>>>(LoadingState.Loading)
@@ -118,6 +138,33 @@ class AppViewModel @AssistedInject constructor(
                 .collect { state ->
                     updateState = state
                 }
+        }
+    }
+
+    fun ignoreAppUpdateOnce(packageName: String, remoteVersionKey: String) {
+        if (packageName.isBlank() || remoteVersionKey.isBlank()) return
+        viewModelScope.launch {
+            userPreferencesRepository.ignoreAppUpdate(packageName, remoteVersionKey)
+        }
+    }
+
+    fun ignoreAppUpdatePermanently(packageName: String) {
+        if (packageName.isBlank()) return
+        viewModelScope.launch {
+            userPreferencesRepository.ignoreAppUpdate(packageName, EMPTY_STRING)
+        }
+    }
+
+    fun restoreIgnoredAppUpdate(packageName: String) {
+        if (packageName.isBlank()) return
+        viewModelScope.launch {
+            userPreferencesRepository.restoreAppUpdate(packageName)
+        }
+    }
+
+    fun setAutoOpenDownloadedApk(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAutoOpenDownloadedApk(enabled)
         }
     }
 

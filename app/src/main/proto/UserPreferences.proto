@@ -86,6 +86,8 @@ message UserPreferences {
   reserved 76;
   reserved "compactFeedLayout";
   bool useLargeFeedDetailImages = 77;
+  repeated IgnoredAppUpdateRecord ignoredAppUpdates = 78;
+  bool autoOpenDownloadedApk = 79;
 }
 
 enum ThemeType{
@@ -146,4 +148,9 @@ message LocalFollowTargetRecord {
   string id = 1;
   string title = 2;
   bool product = 3;
+}
+
+message IgnoredAppUpdateRecord {
+  string packageName = 1;
+  string ignoredVersionCode = 2;
 }

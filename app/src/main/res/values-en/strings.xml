@@ -40,6 +40,8 @@
     <string name="settings_clear_cache_on_exit">Clear image cache on exit</string>
     <string name="settings_clear_cache_on_exit_summary">The image cache is cleared on the next launch</string>
     <string name="settings_check_app_updates">Check installed app updates</string>
+    <string name="settings_auto_open_apk">Auto-open downloaded APK</string>
+    <string name="settings_auto_open_apk_summary">Open the system installer automatically after an APK finishes downloading</string>
     <string name="settings_szlm_id">Digital union ID</string>
     <string name="settings_szlm_id_empty">Not generated yet, tap to get one</string>
     <string name="settings_szlm_id_saved">Saved, tap to manage</string>
@@ -193,6 +195,14 @@
     <string name="search_clear_history_confirm">Clear all search history?</string>
     <string name="update_title">Update</string>
     <string name="update_title_with_count">Updates: %1$d</string>
+    <string name="update_ignore_once">Ignore this update</string>
+    <string name="update_ignore_forever">Ignore updates permanently</string>
+    <string name="update_restore">Restore updates</string>
+    <string name="update_ignored_section">%1$d ignored updates</string>
+    <string name="update_ignored_once_tag">Version ignored</string>
+    <string name="update_ignored_forever_tag">Permanently ignored</string>
+    <string name="update_all_ignored_empty">No available updates</string>
+    <string name="apk_open_failed">Could not open the APK automatically. Install it from Downloads.</string>
     <string name="menu_follow">Follow</string>
     <string name="menu_unfollow">Unfollow</string>
     <string name="menu_report">Report</string>

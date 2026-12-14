@@ -77,6 +77,7 @@ internal fun settingsSectionSearchLabelRes(section: SettingsSection): List<Int> 
         R.string.settings_clean_cache,
         R.string.settings_clear_cache_on_exit,
         R.string.settings_check_app_updates,
+        R.string.settings_auto_open_apk,
     )
     SettingsSection.Device -> listOf(
         R.string.settings_szlm_id,

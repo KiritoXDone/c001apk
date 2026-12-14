@@ -6,6 +6,7 @@ import com.example.c001apk.compose.ThemeMode
 import com.example.c001apk.compose.ThemeType
 import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.model.HapticStrength
+import com.example.c001apk.compose.logic.model.IgnoredAppUpdate
 import com.example.c001apk.compose.logic.model.MainNavigationOrder
 import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.smid.protocolVersion
@@ -185,6 +186,36 @@ constructor(
     suspend fun setCheckUpdate(value: Boolean) =
         withContext(Dispatchers.IO) {
             userPreferences.updateData { it.copy(checkUpdate = value) }
+        }
+
+    suspend fun setAutoOpenDownloadedApk(value: Boolean) =
+        withContext(Dispatchers.IO) {
+            userPreferences.updateData { it.copy(autoOpenDownloadedApk = value) }
+        }
+
+    suspend fun ignoreAppUpdate(packageName: String, ignoredVersionCode: String = "") =
+        withContext(Dispatchers.IO) {
+            val normalizedPackage = packageName.trim()
+            if (normalizedPackage.isEmpty()) return@withContext
+            val normalizedVersion = ignoredVersionCode.trim()
+            userPreferences.updateData { current ->
+                val updated = current.ignoredAppUpdates.filterNot { it.packageName == normalizedPackage } +
+                    IgnoredAppUpdate(normalizedPackage, normalizedVersion)
+                current.copy(ignoredAppUpdates = IgnoredAppUpdate.normalize(updated))
+            }
+        }
+
+    suspend fun restoreAppUpdate(packageName: String) =
+        withContext(Dispatchers.IO) {
+            val normalizedPackage = packageName.trim()
+            if (normalizedPackage.isEmpty()) return@withContext
+            userPreferences.updateData { current ->
+                current.copy(
+                    ignoredAppUpdates = current.ignoredAppUpdates.filterNot {
+                        it.packageName == normalizedPackage
+                    },
+                )
+            }
         }
 
     suspend fun setCheckCount(value: Boolean) =
