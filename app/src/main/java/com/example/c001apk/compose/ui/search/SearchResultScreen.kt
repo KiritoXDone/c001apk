@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -23,7 +22,6 @@ import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Created by bggRGjQaUbCoE on 2024/6/9 */
@@ -131,8 +129,6 @@ fun SearchResultScreen(
         if (!isGlobalSearch) searchScopeSubtitle(pageType, title)
         else if (selectedSearchType != SearchType.FEED || feedType != SearchFeedType.ALL) activeTypeLabel
         else ""
-    val topBarScrollBehavior = MiuixScrollBehavior()
-    val scrollModifier = Modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection)
 
     fun selectSearchType(type: SearchType, targetFeedType: SearchFeedType? = null) {
         val isSameSelection =
@@ -233,8 +229,6 @@ fun SearchResultScreen(
                 onBackClick = onBackClick,
                 subtitle = subtitle,
                 scopeIcon = scopeMeta?.icon,
-                headerTitle = stringResource(R.string.search_hint),
-                scrollBehavior = topBarScrollBehavior,
                 actions = {
                     MiuixCascadingMenu(
                         entries = listOf(filterMenu),
@@ -272,7 +266,6 @@ fun SearchResultScreen(
                 onCopyText = onCopyText,
                 updateInitPage = { updateInitPage(tabList.indexOf(selectedSearchType)) },
                 onReport = onReport,
-                listModifier = scrollModifier,
             )
         }
     }
