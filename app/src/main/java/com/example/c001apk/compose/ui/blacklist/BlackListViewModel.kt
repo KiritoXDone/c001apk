@@ -14,6 +14,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -85,13 +86,13 @@ class BlackListViewModel @AssistedInject constructor(
         toastText = null
     }
 
-    fun insertList(list: List<StringEntity>) {
-        viewModelScope.launch(Dispatchers.IO) {
+    suspend fun insertList(list: List<StringEntity>) {
+        viewModelScope.async(Dispatchers.IO) {
             when (type) {
                 BlackListType.USER -> blackListRepo.insertUidList(list)
                 BlackListType.TOPIC -> blackListRepo.insertTopicList(list)
             }
-        }
+        }.await()
     }
 
 }

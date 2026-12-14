@@ -2,6 +2,7 @@ package com.example.c001apk.compose.logic.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import com.example.c001apk.compose.logic.model.StringEntity
@@ -15,7 +16,7 @@ interface StringEntityDao {
     @Insert
     suspend fun insert(data: StringEntity)
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertList(list: List<StringEntity>)
 
     @Query("SELECT * FROM StringEntity ORDER BY id DESC")

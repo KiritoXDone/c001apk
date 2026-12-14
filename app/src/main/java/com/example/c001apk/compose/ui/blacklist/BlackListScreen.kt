@@ -23,6 +23,7 @@ import java.io.IOException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -91,8 +92,8 @@ fun BlackListScreen(
             if (uri == null) return@restore
             val existingSnapshot = blackList
             scope.launch {
-                val result = withContext(Dispatchers.IO) {
-                    runCatching {
+                try {
+                    val newEntities = withContext(Dispatchers.IO) {
                         val content =
                             context.contentResolver.openInputStream(uri)?.reader().use { it?.readText() }
                                 ?: throw IOException("Backup file was damaged")
@@ -107,11 +108,11 @@ fun BlackListScreen(
                             .map { StringEntity(it) }
                             .toList()
                     }
-                }
-                result.onSuccess { newEntities ->
                     if (newEntities.isNotEmpty()) viewModel.insertList(newEntities)
                     context.makeToast(resources.getString(R.string.blocklist_imported))
-                }.onFailure { e ->
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
                     context.makeToast(resources.getString(R.string.blocklist_import_failed))
                     e.printStackTrace()
                 }
