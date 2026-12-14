@@ -212,7 +212,13 @@ constructor(
             if (originalUrl.isGifUrl) originalUrl else url.http2https
         }
         val useDarkFilter = CookieUtil.isDarkMode && CookieUtil.imageFilter
-        val style = listOf(userAgent, useDarkFilter, isSingle)
+        val style = listOf(
+            userAgent,
+            useDarkFilter,
+            isSingle,
+            colorPrimaryContainer,
+            colorOnPrimaryContainer,
+        )
         if (normalized == this.urlList && style == lastLoadStyle) return
         this.singleImageSize = singleImageSize ?: (1 to 1)
         this.urlList = normalized
