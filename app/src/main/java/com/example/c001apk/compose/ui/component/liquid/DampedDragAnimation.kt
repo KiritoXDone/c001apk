@@ -11,7 +11,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import com.example.c001apk.compose.ui.component.liquid.inspectDragGestures
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -46,8 +45,6 @@ class DampedDragAnimation(
     private val mutatorMutex = MutatorMutex()
     private val velocityTracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
     private var requestedValue = initialValue
-    private var updateValueJob: Job? = null
-    private var velocityJob: Job? = null
 
     val value: Float get() = valueAnimation.value
     val targetValue: Float get() = requestedValue
@@ -119,8 +116,8 @@ class DampedDragAnimation(
     fun updateValue(value: Float) {
         val targetValue = value.coerceIn(valueRange)
         requestedValue = targetValue
-        updateValueJob?.cancel()
-        updateValueJob = animationScope.launch {
+        // 由 Animatable 内部 MutatorMutex 接管取消，确保新动画先继承上一帧时间与速度。
+        animationScope.launch {
             valueAnimation.animateTo(targetValue, valueAnimationSpec) {
                 updateVelocity()
             }
@@ -140,8 +137,7 @@ class DampedDragAnimation(
                     )
                 }
                 if (velocity != 0f) {
-                    velocityJob?.cancel()
-                    velocityJob = launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
+                    launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
                 }
                 release()
             }
@@ -152,7 +148,6 @@ class DampedDragAnimation(
         velocityTracker.addPosition(System.currentTimeMillis(), Offset(value, 0f))
         val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(1e-4f)
         val targetVelocity = velocityTracker.calculateVelocity().x / span
-        velocityJob?.cancel()
-        velocityJob = animationScope.launch { velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec) }
+        animationScope.launch { velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec) }
     }
 }
