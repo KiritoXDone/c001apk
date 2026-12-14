@@ -351,6 +351,24 @@ object Utils {
      * @return 格式化后文本
      */
     fun String.richToString(htmlCompat: Int = HtmlCompat.FROM_HTML_MODE_COMPACT): String =
-        if ('<' !in this && '&' !in this) this
+        if (isPlainHtmlUnchangedText(this)) this
         else HtmlCompat.fromHtml(this, htmlCompat).toString()
+
+    // 仅对不含 HTML 标记、实体以及会被折叠/裁剪的空白字符的纯文本走快速路径。
+    private fun isPlainHtmlUnchangedText(text: String): Boolean {
+        if (text.isEmpty()) return true
+        if (text.first() <= ' ' || text.last() <= ' ') return false
+        var wasSpace = false
+        for (index in text.indices) {
+            val ch = text[index]
+            if (ch == '<' || ch == '&' || ch < ' ') return false
+            if (ch == ' ') {
+                if (wasSpace) return false
+                wasSpace = true
+            } else {
+                wasSpace = false
+            }
+        }
+        return true
+    }
 }
