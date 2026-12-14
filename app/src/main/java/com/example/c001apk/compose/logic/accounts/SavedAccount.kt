@@ -62,8 +62,10 @@ data class SavedAccount(
 }
 
 internal object AccountState {
+    fun needsMigration(prefs: UserPreferencesCompat): Boolean = prefs.accountsVersion < 1
+
     fun migrate(prefs: UserPreferencesCompat): UserPreferencesCompat {
-        if (prefs.accountsVersion >= 1) return prefs
+        if (!needsMigration(prefs)) return prefs
         val current = SavedAccount.fromPreferences(prefs)
         val valid =
             prefs.isLogin &&

@@ -25,7 +25,7 @@ class AccountStore @Inject constructor(private val preferences: DataStore<UserPr
 
     suspend fun initialize(): UserPreferencesCompat {
         val current = preferences.data.first()
-        if (AccountState.migrate(current) == current) {
+        if (!AccountState.needsMigration(current)) {
             CookieUtil.publishAccount(current)
             return current
         }
