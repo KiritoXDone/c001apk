@@ -28,6 +28,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Desktop
 import top.yukonga.miuix.kmp.icon.symbol.DisplayBrightness
 import top.yukonga.miuix.kmp.icon.symbol.Document
+import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.Email
 import top.yukonga.miuix.kmp.icon.symbol.EyeProtection
@@ -38,6 +39,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Forward
 import top.yukonga.miuix.kmp.icon.symbol.Gift
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.HapticIntensity
+import top.yukonga.miuix.kmp.icon.symbol.Hd
 import top.yukonga.miuix.kmp.icon.symbol.Help
 import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.HighlighterPen
@@ -55,6 +57,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Lock
 import top.yukonga.miuix.kmp.icon.symbol.MapAlbum
 import top.yukonga.miuix.kmp.icon.symbol.Menu
 import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.MotionPhoto
 import top.yukonga.miuix.kmp.icon.symbol.MyDevice
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.NotesFill
@@ -123,6 +126,7 @@ internal object MiuixIconVectors {
     val desktop by vector { MiuixIcons.Symbol.Desktop }
     val displayBrightness by vector { MiuixIcons.Symbol.DisplayBrightness }
     val document by vector { MiuixIcons.Symbol.Document }
+    val download by vector { MiuixIcons.Symbol.Download }
     val edit by vector { MiuixIcons.Symbol.Edit }
     val email by vector { MiuixIcons.Symbol.Email }
     val eyeProtection by vector { MiuixIcons.Symbol.EyeProtection }
@@ -133,6 +137,7 @@ internal object MiuixIconVectors {
     val gift by vector { MiuixIcons.Symbol.Gift }
     val gridView by vector { MiuixIcons.Symbol.GridView }
     val hapticIntensity by vector { MiuixIcons.Symbol.HapticIntensity }
+    val hd by vector { MiuixIcons.Symbol.Hd }
     val help by vector { MiuixIcons.Symbol.Help }
     val hide by vector { MiuixIcons.Symbol.Hide }
     val highlighterPen by vector { MiuixIcons.Symbol.HighlighterPen }
@@ -150,6 +155,7 @@ internal object MiuixIconVectors {
     val mapAlbum by vector { MiuixIcons.Symbol.MapAlbum }
     val menu by vector { MiuixIcons.Symbol.Menu }
     val more by vector { MiuixIcons.Symbol.More }
+    val motionPhoto by vector { MiuixIcons.Symbol.MotionPhoto }
     val myDevice by vector { MiuixIcons.Symbol.MyDevice }
     val notes by vector { MiuixIcons.Symbol.Notes }
     val notesFill by vector { MiuixIcons.Symbol.NotesFill }

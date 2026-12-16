@@ -52,6 +52,7 @@ class ImageViewerActivity : AppCompatActivity() {
     private var resumed = false
     private var opened = false
     private var closing = false
+    private var isLongPressHandled = false
     private var transition: ValueAnimator? = null
     private var waitingForOpeningImage = false
     private val openViewerRunnable = Runnable { openViewer() }
@@ -97,7 +98,13 @@ class ImageViewerActivity : AppCompatActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
 
-        root = FrameLayout(this).apply { clipChildren = false }
+        root = object : FrameLayout(this@ImageViewerActivity) {
+            // 长按弹出菜单后，结束底层图片的本次触摸，避免抬手前的移动触发翻页或下拉关闭。
+            override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) isLongPressHandled = false
+                return isLongPressHandled || super.onInterceptTouchEvent(event)
+            }
+        }.apply { clipChildren = false }
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val measuredHeightPx = maxOf(
                 insets.getInsets(statusBars).top,
@@ -420,9 +427,11 @@ class ImageViewerActivity : AppCompatActivity() {
                     }
                 },
                 onTap = { if (position == selectedPage && opened) closeViewer() },
-                onLongTap = { loadOriginal ->
+                onLongTap = { anchor, loadOriginal ->
                     if (position == selectedPage && opened && !closing) {
-                        request.onLongClick(this@ImageViewerActivity, position, loadOriginal)
+                        isLongPressHandled = true
+                        root.requestDisallowInterceptTouchEvent(false)
+                        request.onLongClick(root, position, anchor, loadOriginal)
                     }
                 },
                 canDismiss = {

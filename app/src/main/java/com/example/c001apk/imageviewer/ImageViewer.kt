@@ -4,9 +4,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.graphics.Point
+import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.annotation.StringRes
-import androidx.fragment.app.FragmentActivity
 import java.lang.ref.WeakReference
 import java.util.UUID
 
@@ -66,7 +67,7 @@ object ImageViewer {
         val enableHdr: Boolean = false,
         val thumbnailAt: (Int) -> ImageView? = { null },
         val onPageSelected: (Int) -> Unit = {},
-        val onLongClick: (FragmentActivity, Int, (() -> Unit)?) -> Unit = { _, _, _ -> },
+        val onLongClick: (ViewGroup, Int, Point, (() -> Unit)?) -> Unit = { _, _, _, _ -> },
         val onOpened: () -> Unit = {},
         val onClosed: () -> Unit = {},
     )

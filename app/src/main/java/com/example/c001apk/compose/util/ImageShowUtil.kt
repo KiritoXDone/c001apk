@@ -7,12 +7,12 @@ import android.net.Uri
 import android.os.Environment
 import android.util.Log
 import android.widget.ImageView
-import androidx.annotation.StringRes
 import androidx.core.content.FileProvider
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.constant.Constants.SUFFIX_THUMBNAIL
-import com.example.c001apk.compose.ui.component.MiuixViewDialogBuilder
+import com.example.c001apk.compose.ui.component.ImageAction
+import com.example.c001apk.compose.ui.component.showImageViewerMenu
 import com.example.c001apk.compose.view.NineGridImageView
 import com.example.c001apk.imageviewer.ImageViewer
 import com.example.c001apk.imageviewer.NativeImageLoadFactory
@@ -164,87 +164,57 @@ object ImageShowUtil {
                 enableHdr = mediaHints.any { it != RichMediaHint.NONE },
                 thumbnailAt = thumbnailAt,
                 onPageSelected = playback::selectPage,
-                onLongClick = { viewer, position, loadOriginal ->
-                    showSaveImgDialog(
-                        viewer,
-                        mediaUrls[position],
-                        originalUrls,
-                        userAgent,
-                        mediaFactories[position],
-                        loadOriginal,
-                    )
+                onLongClick = { host, position, anchor, loadOriginal ->
+                    val mediaFactory = mediaFactories[position]
+                    val actions = buildList {
+                        if (loadOriginal != null) add(ImageAction.LOAD_ORIGINAL)
+                        add(ImageAction.SAVE_IMAGE)
+                        if (mediaFactory?.supportsLivePhotoExport == true) add(ImageAction.SAVE_LIVE_PHOTO)
+                        if (mediaUrls.size > 1) add(ImageAction.SAVE_ALL)
+                        add(ImageAction.SHARE)
+                        add(ImageAction.COPY_URL)
+                    }
+                    showImageViewerMenu(host, anchor, actions) { action ->
+                        handleImageAction(
+                            host.context,
+                            mediaUrls,
+                            position,
+                            userAgent,
+                            mediaFactory,
+                            action,
+                            loadOriginal,
+                        )
+                    }
                 },
             ),
         )
     }
 
-    private fun showSaveImgDialog(
+    private fun handleImageAction(
         context: Context,
-        url: String,
-        urlList: List<String>?,
+        urls: List<String>,
+        position: Int,
         userAgent: String?,
         mediaFactory: MediaImageFactory?,
+        action: ImageAction,
         loadOriginal: (() -> Unit)?,
     ) {
-        val actions = saveDialogActions(mediaFactory, canLoadOriginal = loadOriginal != null)
-        MiuixViewDialogBuilder(context).apply {
-            setItems(actions.map { context.getString(it.titleRes) }.toTypedArray()) { _, position: Int ->
-                handleSaveDialogAction(
-                    context,
-                    url,
-                    urlList,
-                    userAgent,
-                    mediaFactory,
-                    actions[position],
-                    loadOriginal,
-                )
-            }
-            show()
-        }
-    }
-
-    private fun handleSaveDialogAction(
-        context: Context,
-        url: String,
-        urlList: List<String>?,
-        userAgent: String?,
-        mediaFactory: MediaImageFactory?,
-        action: SaveImageAction,
-        loadOriginal: (() -> Unit)?,
-    ) {
-        if (
-            action in
-                listOf(
-                    SaveImageAction.SAVE_IMAGE,
-                    SaveImageAction.SAVE_ALL,
-                    SaveImageAction.SAVE_LIVE_PHOTO,
-                ) && !GalleryPermission.granted(context)
-        ) {
-            GalleryPermission.request(context) {
-                handleSaveDialogAction(context, url, urlList, userAgent, mediaFactory, action, loadOriginal)
-            }
-            return
-        }
+        val url = urls[position]
         when (action) {
-            SaveImageAction.SAVE_IMAGE ->
+            ImageAction.SAVE_IMAGE, ImageAction.SAVE_ALL -> GalleryPermission.request(context) {
+                val images = if (action == ImageAction.SAVE_ALL) urls else listOf(url)
                 CoroutineScope(Dispatchers.IO).launch {
-                    checkImageExist(context, url, true, userAgent)
-                }
-
-            SaveImageAction.SAVE_LIVE_PHOTO -> saveLivePhoto(context, url, mediaFactory)
-
-            SaveImageAction.SAVE_ALL ->
-                CoroutineScope(Dispatchers.IO).launch {
-                    if (urlList.isNullOrEmpty()) {
-                        checkImageExist(context, url, true, userAgent)
-                    } else {
-                        urlList.forEachIndexed { index, url ->
-                            checkImageExist(context, url, index == urlList.lastIndex, userAgent)
-                        }
+                    images.forEachIndexed { index, image ->
+                        checkImageExist(context, image, index == images.lastIndex, userAgent)
                     }
                 }
+            }
 
-            SaveImageAction.SHARE ->
+            ImageAction.SAVE_LIVE_PHOTO -> GalleryPermission.request(context) {
+                saveLivePhoto(context, url, mediaFactory)
+            }
+
+            ImageAction.SHARE ->
                 CoroutineScope(Dispatchers.IO).launch {
                     val index = url.lastIndexOf('/')
                     val filename = url.substring(index + 1)
@@ -266,25 +236,10 @@ object ImageShowUtil {
                     }
                 }
 
-            SaveImageAction.COPY_URL -> context.copyText(url)
-            SaveImageAction.LOAD_ORIGINAL -> loadOriginal?.invoke()
+            ImageAction.COPY_URL -> context.copyText(url)
+            ImageAction.LOAD_ORIGINAL -> loadOriginal?.invoke()
         }
     }
-
-    private fun saveDialogActions(
-        mediaFactory: MediaImageFactory?,
-        canLoadOriginal: Boolean,
-    ): List<SaveImageAction> =
-        buildList {
-            if (canLoadOriginal) add(SaveImageAction.LOAD_ORIGINAL)
-            add(SaveImageAction.SAVE_IMAGE)
-            if (mediaFactory?.supportsLivePhotoExport == true) {
-                add(SaveImageAction.SAVE_LIVE_PHOTO)
-            }
-            add(SaveImageAction.SAVE_ALL)
-            add(SaveImageAction.SHARE)
-            add(SaveImageAction.COPY_URL)
-        }
 
     private fun saveLivePhoto(
         context: Context,
@@ -377,24 +332,4 @@ object ImageShowUtil {
             1 -> true
             else -> false
         }
-
-    private enum class SaveImageAction {
-        LOAD_ORIGINAL,
-        SAVE_IMAGE,
-        SAVE_LIVE_PHOTO,
-        SAVE_ALL,
-        SHARE,
-        COPY_URL;
-
-        @get:StringRes
-        val titleRes: Int
-            get() = when (this) {
-                LOAD_ORIGINAL -> R.string.image_viewer_original
-                SAVE_IMAGE -> R.string.image_save
-                SAVE_LIVE_PHOTO -> R.string.image_save_live
-                SAVE_ALL -> R.string.image_save_all
-                SHARE -> R.string.image_share
-                COPY_URL -> R.string.image_copy_url
-            }
-    }
 }

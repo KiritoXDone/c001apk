@@ -26,6 +26,7 @@ fun C001apkComposeTheme(
     paletteStyle: Int = 0,
     fontScale: Float = 1f,
     contentScale: Float = 1f,
+    shouldStyleSystemBars: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val nativeDefault = !materialYou && themeType == ThemeType.Default
@@ -61,7 +62,7 @@ fun C001apkComposeTheme(
             )
         else base
     val view = LocalView.current
-    if (!view.isInEditMode)
+    if (shouldStyleSystemBars && !view.isInEditMode)
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             @Suppress("DEPRECATION")

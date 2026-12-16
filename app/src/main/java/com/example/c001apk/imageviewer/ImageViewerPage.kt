@@ -2,7 +2,7 @@ package com.example.c001apk.imageviewer
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.graphics.Color
+import android.graphics.Point
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -14,6 +14,7 @@ import androidx.core.view.isVisible
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.roundToInt
 
 internal class ImageViewerPage(
     context: Context,
@@ -24,7 +25,7 @@ internal class ImageViewerPage(
     @StringRes private val retryLabel: Int,
     private val onImageChanged: () -> Unit,
     private val onTap: () -> Unit,
-    private val onLongTap: ((() -> Unit)?) -> Unit,
+    private val onLongTap: (Point, (() -> Unit)?) -> Unit,
     canDismiss: () -> Boolean,
     onDrag: (Float, Float) -> Unit,
     onRelease: (Boolean) -> Unit,
@@ -58,7 +59,7 @@ internal class ImageViewerPage(
         gestureLayout.setOnClickListener { onTap() }
         addView(gestureLayout, fill)
         content.onTapCallback { _, _, _ -> onTap() }
-        content.onLongTapCallback { _, _, _ -> showImageMenu() }
+        content.onLongTapCallback { _, x, y -> showImageMenu(Point(x.roundToInt(), y.roundToInt())) }
         progress.isVisible = false
         addView(progress, LayoutParams(dp(50), dp(50), Gravity.CENTER))
         retry.setText(retryLabel)
@@ -100,13 +101,13 @@ internal class ImageViewerPage(
         content.dispose()
     }
 
-    private fun showImageMenu() {
+    private fun showImageMenu(anchor: Point) {
         val loadOriginalAction: (() -> Unit)? = if (!autoLoadOriginal && state.showTargetAction) {
             { if (!disposed) loadOriginal(cacheOnly = false) }
         } else {
             null
         }
-        onLongTap(loadOriginalAction)
+        onLongTap(anchor, loadOriginalAction)
     }
 
     private fun loadPreview(cacheOnly: Boolean) {

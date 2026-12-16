@@ -21,13 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.theme.C001apkViewTheme
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleClip
 
 // ComponentDialog 提供 View 生命周期，布局和转场交给原生 WindowDialog。
 class MiuixViewDialogBuilder(private val context: Context) {
@@ -38,7 +35,6 @@ class MiuixViewDialogBuilder(private val context: Context) {
     private var positive: Pair<CharSequence, DialogInterface.OnClickListener?>? = null
     private var negative: Pair<CharSequence, DialogInterface.OnClickListener?>? = null
     private var neutral: Pair<CharSequence, DialogInterface.OnClickListener?>? = null
-    private var items: Pair<Array<out CharSequence>, DialogInterface.OnClickListener>? = null
 
     fun setTitle(value: CharSequence?) = apply { title = value }
 
@@ -64,10 +60,6 @@ class MiuixViewDialogBuilder(private val context: Context) {
 
     fun setNeutralButton(text: CharSequence, listener: DialogInterface.OnClickListener?) = apply {
         neutral = text to listener
-    }
-
-    fun setItems(values: Array<out CharSequence>, listener: DialogInterface.OnClickListener) = apply {
-        items = values to listener
     }
 
     fun create(): ComponentDialog {
@@ -125,21 +117,9 @@ class MiuixViewDialogBuilder(private val context: Context) {
                                 }
                             },
                             text = {
-                                val close = checkNotNull(LocalDialogClose.current)
                                 Column(Modifier.fillMaxWidth()) {
                                     message?.let { Text(it.toString()) }
                                     view?.let { embedded -> AndroidView(factory = { embedded }) }
-                                    items?.let { (labels, listener) ->
-                                        Card {
-                                            labels.forEachIndexed { index, label ->
-                                                BasicComponent(
-                                                    title = label.toString(),
-                                                    modifier = Modifier.squircleClip(16.dp),
-                                                    onClick = { close { dialog.dismiss(); listener.onClick(dialog, index) } },
-                                                )
-                                            }
-                                        }
-                                    }
                                 }
                             },
                             dismissButton = action?.let {

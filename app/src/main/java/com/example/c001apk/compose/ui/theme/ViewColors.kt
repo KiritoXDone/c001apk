@@ -39,7 +39,7 @@ fun miuixViewColors(context: Context): Colors {
 
 /** Shared theme and feedback preferences for Compose content embedded in Android Views. */
 @Composable
-fun C001apkViewTheme(content: @Composable () -> Unit) {
+fun C001apkViewTheme(shouldStyleSystemBars: Boolean = true, content: @Composable () -> Unit) {
     val preferences =
         UserPreferencesCompat.default()
             .copy(
@@ -58,6 +58,7 @@ fun C001apkViewTheme(content: @Composable () -> Unit) {
             paletteStyle = CookieUtil.paletteStyle,
             fontScale = CookieUtil.fontScale,
             contentScale = CookieUtil.contentScale,
+            shouldStyleSystemBars = shouldStyleSystemBars,
             content = content,
         )
     }
