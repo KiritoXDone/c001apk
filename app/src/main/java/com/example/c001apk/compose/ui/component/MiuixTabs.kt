@@ -9,14 +9,17 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,18 +31,27 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.BadgeDefaults
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
@@ -61,6 +73,7 @@ internal fun MiuixPagerTabRow(
     pagerState: PagerState,
     modifier: Modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
     withContour: Boolean = false,
+    unreadCounts: List<Int> = emptyList(),
     onReselect: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
@@ -76,6 +89,7 @@ internal fun MiuixPagerTabRow(
         },
         modifier = modifier,
         withContour = withContour,
+        unreadCounts = unreadCounts,
     )
 }
 
@@ -87,6 +101,7 @@ fun MiuixTabRow(
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
     withContour: Boolean = false,
+    unreadCounts: List<Int> = emptyList(),
 ) {
     if (tabs.isEmpty()) return
     val selected = selectedTabIndex.coerceIn(tabs.indices)
@@ -97,9 +112,13 @@ fun MiuixTabRow(
         exit = shrinkVertically(shrinkTowards = Alignment.Top),
     ) {
         when (topBarStyle) {
-            TopBarStyle.Classic -> ClassicTabRow(tabs, selected, onTabSelected, modifier, withContour = false)
-            TopBarStyle.ClassicContour -> ClassicTabRow(tabs, selected, onTabSelected, modifier, withContour = true)
-            TopBarStyle.OS4 -> Os4TabRow(tabs, selected, onTabSelected, modifier, withContour)
+            TopBarStyle.Classic, TopBarStyle.ClassicContour ->
+                ClassicTabRow(
+                    tabs, selected, onTabSelected, modifier,
+                    withContour = topBarStyle == TopBarStyle.ClassicContour,
+                    unreadCounts = unreadCounts,
+                )
+            TopBarStyle.OS4 -> Os4TabRow(tabs, selected, onTabSelected, modifier, withContour, unreadCounts)
         }
     }
 }
@@ -111,15 +130,56 @@ private fun ClassicTabRow(
     onSelect: (Int) -> Unit,
     modifier: Modifier,
     withContour: Boolean,
+    unreadCounts: List<Int>,
 ) {
     val colors = TabRowDefaults.tabRowColors(
         backgroundColor = if (LocalBarBackdrop.current != null) Color.Transparent
             else MiuixTheme.colorScheme.surface,
     )
-    if (withContour) {
-        TabRowWithContour(tabs, selected, onSelect, modifier, colors, indication = LocalIndication.current)
-    } else {
-        TabRow(tabs, selected, onSelect, modifier, colors, indication = LocalIndication.current)
+    val listState = rememberLazyListState()
+    Box(modifier) {
+        if (withContour) {
+            TabRowWithContour(
+                tabs, selected, onSelect,
+                colors = colors,
+                listState = listState,
+                indication = LocalIndication.current,
+            )
+        } else {
+            TabRow(
+                tabs, selected, onSelect,
+                colors = colors,
+                listState = listState,
+                indication = LocalIndication.current,
+            )
+        }
+        TabUnreadBadges(tabs, unreadCounts, inset = if (withContour) 5.dp else 0.dp) { index ->
+            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.let { it.offset + it.size }
+        }
+    }
+}
+
+// Miuix 标签只接收纯文本，角标跟随原生滚动布局，不参与点击和宽度计算。
+@Composable
+private fun BoxScope.TabUnreadBadges(
+    tabs: List<String>,
+    counts: List<Int>,
+    inset: Dp,
+    tabEnd: (Int) -> Int?,
+) {
+    if (counts.none { it > 0 }) return
+    Box(Modifier.matchParentSize().padding(inset).clipToBounds()) {
+        counts.forEachIndexed { index, count ->
+            if (count > 0) {
+                val description = stringResource(R.string.unread_description, tabs[index], count.toString())
+                Badge(
+                    Modifier.offset {
+                        val end = tabEnd(index) ?: 0
+                        IntOffset(end - (BadgeDefaults.Size + 7.dp).roundToPx(), 3.dp.roundToPx())
+                    }.semantics { contentDescription = description },
+                )
+            }
+        }
     }
 }
 
@@ -130,6 +190,7 @@ private fun Os4TabRow(
     onSelect: (Int) -> Unit,
     modifier: Modifier,
     withContour: Boolean,
+    unreadCounts: List<Int>,
 ) {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -198,6 +259,9 @@ private fun Os4TabRow(
                 selectedContentColor = MiuixTheme.colorScheme.onSurface,
                 contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
+            TabUnreadBadges(tabs, unreadCounts, inset = GlassSegmentedTabRowDefaults.TrackPadding) { index ->
+                ((index + 1) * (slotWidth + gap) - gap).roundToInt()
+            }
             if (contentWidth > viewport) {
                 // 轨道溢出时拦截触摸并在按下时记录命中项，横滑由外层滚动接管，确认点击再切页。
                 Box(

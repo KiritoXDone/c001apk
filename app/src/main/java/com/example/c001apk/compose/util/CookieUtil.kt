@@ -1,5 +1,8 @@
 package com.example.c001apk.compose.util
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import com.example.c001apk.compose.ThemeType
 import com.example.c001apk.compose.constant.Constants.API_VERSION
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
@@ -18,12 +21,12 @@ object CookieUtil {
     var isGetSmsLoginParam = false
     var isGetSmsToken = false
 
-    var atme: Int? = null
-    var atcommentme: Int? = null
-    var feedlike: Int? = null
-    var contacts_follow: Int? = null
-    var message: Int? = null
-    var notification: Int = 0
+    var atme by mutableIntStateOf(0)
+    var atcommentme by mutableIntStateOf(0)
+    var feedlike by mutableIntStateOf(0)
+    var contacts_follow by mutableIntStateOf(0)
+    var message by mutableIntStateOf(0)
+    var notification by mutableIntStateOf(0)
 
     data class AccountSession(
         val revision: Long,
@@ -66,11 +69,11 @@ object CookieUtil {
         if (changed) {
             SESSID = ""
             com.example.c001apk.compose.logic.network.session.ApiSessions.clear()
-            atme = null
-            atcommentme = null
-            feedlike = null
-            contacts_follow = null
-            message = null
+            atme = 0
+            atcommentme = 0
+            feedlike = 0
+            contacts_follow = 0
+            message = 0
             notification = 0
             isPreGetLoginParam = false
             isGetLoginParam = false

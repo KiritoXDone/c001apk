@@ -9,6 +9,7 @@ import com.example.c001apk.compose.logic.repository.NetworkRepo
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.base.BaseViewModel
 import com.example.c001apk.compose.ui.ffflist.FFFContentViewModel.ActionType
+import com.example.c001apk.compose.util.CookieUtil
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -115,6 +116,17 @@ constructor(
                     toastText = ApiFailures.safeMessage(result.exceptionOrNull())
                 }
             }
+        }
+    }
+
+    fun clearBadge(category: NoticeType) {
+        when (category) {
+            NoticeType.NOTIFICATION -> CookieUtil.notification = 0
+            NoticeType.LIKE -> CookieUtil.feedlike = 0
+            NoticeType.FOLLOW -> CookieUtil.contacts_follow = 0
+            NoticeType.AT -> CookieUtil.atme = 0
+            NoticeType.COMMENT -> CookieUtil.atcommentme = 0
+            NoticeType.MESSAGE, NoticeType.NOTICES -> Unit
         }
     }
 

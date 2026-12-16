@@ -85,9 +85,8 @@ internal fun MessageScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (prefs.isLogin) viewModel.refreshSilently()
     }
-    LaunchedEffect(viewModel.badgeCounts, viewModel.unreadCount) {
-        viewModel.unreadCount?.let(onBadgeChanged)
-    }
+    val unreadCount = viewModel.unreadCount
+    LaunchedEffect(unreadCount) { onBadgeChanged(unreadCount) }
 
     MiuixScaffold(
         modifier = Modifier.fillMaxSize(),
@@ -142,7 +141,7 @@ internal fun MessageScreen(
                             if (accountId == null) {
                                 onLogin()
                             } else {
-                                onBadgeChanged(viewModel.clearBadge(type))
+                                viewModel.onOpenEntry(type)
                                 onViewNotice(type.name)
                             }
                         },

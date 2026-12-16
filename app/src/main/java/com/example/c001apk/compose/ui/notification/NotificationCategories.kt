@@ -15,6 +15,7 @@ import com.example.c001apk.compose.ui.component.TopBarScrollPage
 internal fun NotificationCategories(
     pagerState: PagerState,
 ) {
+    val counts = noticeBadgeCounts
     MiuixPagerTabRow(
         tabs = notificationCategories.map { category ->
             stringResource(
@@ -26,6 +27,7 @@ internal fun NotificationCategories(
             )
         },
         pagerState = pagerState,
+        unreadCounts = notificationCategories.map { counts.getValue(it) },
     )
 }
 

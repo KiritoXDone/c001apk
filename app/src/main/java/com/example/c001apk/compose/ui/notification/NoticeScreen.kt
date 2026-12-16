@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -21,6 +22,7 @@ import com.example.c001apk.compose.R
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.CommonScreen
 import com.example.c001apk.compose.ui.component.MiuixHeader as TopAppBar
@@ -76,12 +78,24 @@ fun NoticeScreen(
     ) { paddingValues ->
         val content: @Composable (NoticeType) -> Unit = { category ->
             val pageViewModel = noticeViewModel(category)
+            if (pagerState != null) {
+                // 预加载和滑动途中经过的分类仍保留未读，停稳并成功加载后才清除当前分类。
+                LaunchedEffect(pageViewModel, pagerState) {
+                    snapshotFlow {
+                        val state = pageViewModel.loadingState
+                        notificationCategories[pagerState.settledPage] == category && !pageViewModel.isRefreshing &&
+                            (state is LoadingState.Success || state is LoadingState.Empty)
+                    }.collect { isRead ->
+                        if (isRead) pageViewModel.clearBadge(category)
+                    }
+                }
+            }
             // 仅在返回前台时刷新当前所在分类，避免根层读取 currentPage 导致切页整页重组。
             androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 val activeCategory = pagerState?.let { notificationCategories[it.currentPage] } ?: destination
                 if (
                     activeCategory == category &&
-                        pageViewModel.loadingState !is com.example.c001apk.compose.logic.state.LoadingState.Loading
+                        pageViewModel.loadingState !is LoadingState.Loading
                 ) {
                     pageViewModel.refresh()
                 }

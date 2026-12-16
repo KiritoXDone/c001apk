@@ -1,6 +1,9 @@
 package com.example.c001apk.compose.ui.notification
 
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import com.example.c001apk.compose.R
+import com.example.c001apk.compose.util.CookieUtil
 
 enum class NoticeType(val title: String, val url: String) {
     AT("@我的动态", "/v6/notification/atMeList"),
@@ -30,3 +33,14 @@ internal val notificationCategories = listOf(
     NoticeType.AT,
     NoticeType.COMMENT,
 )
+
+internal val noticeBadgeCounts by derivedStateOf {
+    mapOf(
+        NoticeType.NOTIFICATION to CookieUtil.notification,
+        NoticeType.LIKE to CookieUtil.feedlike,
+        NoticeType.FOLLOW to CookieUtil.contacts_follow,
+        NoticeType.AT to CookieUtil.atme,
+        NoticeType.COMMENT to CookieUtil.atcommentme,
+        NoticeType.MESSAGE to CookieUtil.message,
+    )
+}

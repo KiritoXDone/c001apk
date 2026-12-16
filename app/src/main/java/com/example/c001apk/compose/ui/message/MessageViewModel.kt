@@ -10,12 +10,7 @@ import com.example.c001apk.compose.logic.repository.NetworkRepo
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.base.BaseViewModel
 import com.example.c001apk.compose.ui.notification.NoticeType
-import com.example.c001apk.compose.util.CookieUtil.atcommentme
-import com.example.c001apk.compose.util.CookieUtil.atme
-import com.example.c001apk.compose.util.CookieUtil.contacts_follow
-import com.example.c001apk.compose.util.CookieUtil.feedlike
-import com.example.c001apk.compose.util.CookieUtil.isLogin
-import com.example.c001apk.compose.util.CookieUtil.message
+import com.example.c001apk.compose.ui.notification.noticeBadgeCounts
 import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.encodeCookieValue
 import dagger.assisted.Assisted
@@ -41,21 +36,11 @@ constructor(
     var fffList by mutableStateOf<List<String>>(emptyList())
         private set
 
-    var badgeCounts by
-        mutableStateOf(
-            mapOf(
-                NoticeType.AT to atme,
-                NoticeType.COMMENT to atcommentme,
-                NoticeType.LIKE to feedlike,
-                NoticeType.FOLLOW to contacts_follow,
-                NoticeType.MESSAGE to message,
-                NoticeType.NOTIFICATION to CookieUtil.notification,
-            ),
-        )
-        private set
+    val badgeCounts get() = noticeBadgeCounts
 
-    var unreadCount by mutableStateOf<Int?>(null)
-        private set
+    val unreadCount: Int
+        get() = badgeCounts.values.sumOf { it.coerceAtLeast(0).toLong() }
+            .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
     init {
         loadingState = LoadingState.Success(emptyList())
@@ -103,16 +88,6 @@ constructor(
                 CookieUtil.contacts_follow = it.contactsFollow
                 CookieUtil.message = it.message
                 CookieUtil.notification = it.notification
-                badgeCounts =
-                    mapOf(
-                        NoticeType.AT to it.atme,
-                        NoticeType.COMMENT to it.atcommentme,
-                        NoticeType.LIKE to it.feedlike,
-                        NoticeType.FOLLOW to it.contactsFollow,
-                        NoticeType.MESSAGE to it.message,
-                        NoticeType.NOTIFICATION to it.notification,
-                    )
-                unreadCount = unreadBadgeCount()
             }
         }
     }
@@ -124,7 +99,7 @@ constructor(
     fun refreshSilently() = refresh(showIndicator = false)
 
     private fun refresh(showIndicator: Boolean) {
-        if (!isLogin) return
+        if (!CookieUtil.isLogin) return
         // A manual pull can show progress for an already running background refresh.
         if (showIndicator) isRefreshing = true
         if (refreshJob?.isActive == true) return
@@ -141,25 +116,7 @@ constructor(
         }
     }
 
-    fun clearBadge(type: NoticeType): Int {
-        // 打开分组不代表组内三类通知都已读，返回后以刷新结果为准。
-        when (type) {
-            NoticeType.AT -> CookieUtil.atme = 0
-            NoticeType.COMMENT -> CookieUtil.atcommentme = 0
-            NoticeType.LIKE -> CookieUtil.feedlike = 0
-            NoticeType.FOLLOW -> CookieUtil.contacts_follow = 0
-            NoticeType.MESSAGE -> CookieUtil.message = 0
-            NoticeType.NOTIFICATION -> CookieUtil.notification = 0
-            NoticeType.NOTICES -> return unreadBadgeCount()
-        }
-        badgeCounts = badgeCounts + (type to null)
-        val count = unreadBadgeCount()
-        unreadCount = count
-        return count
+    fun onOpenEntry(type: NoticeType) {
+        if (type == NoticeType.MESSAGE) CookieUtil.message = 0
     }
-
-    private fun unreadBadgeCount(): Int =
-        badgeCounts.values.sumOf { (it ?: 0).coerceAtLeast(0).toLong() }
-            .coerceAtMost(Int.MAX_VALUE.toLong())
-            .toInt()
 }
