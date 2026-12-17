@@ -51,6 +51,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.HapticStrength
 import com.example.c001apk.compose.logic.settings.AppLanguage
@@ -108,12 +109,14 @@ fun SettingsScreen(
     onAccountsClick: () -> Unit,
     onLocalFollowsClick: () -> Unit,
     onParamsClick: () -> Unit,
+    onMcpClick: () -> Unit,
     onDeviceImport: () -> Unit,
     onAboutClick: () -> Unit,
     onViewBlackList: (String) -> Unit,
 ) {
 
     val prefs = LocalUserPreferences.current
+    val mcpState by viewModel.mcpState.collectAsStateWithLifecycle()
     val layoutDirection = LocalLayoutDirection.current
     val context = LocalContext.current
     val wide = currentWindowSize().width >= 840.dp
@@ -572,6 +575,15 @@ fun SettingsScreen(
                                             headlineText = stringResource(R.string.settings_device_params),
                                         ) {
                                             onParamsClick()
+                                        }
+                                        BasicListItem(
+                                            leadingImageVector = MiuixIconVectors.link,
+                                            headlineText = stringResource(R.string.settings_mcp_server),
+                                            supportingText =
+                                                if (mcpState.running) stringResource(R.string.settings_mcp_server_running, mcpState.port)
+                                                else stringResource(R.string.settings_mcp_server_summary),
+                                        ) {
+                                            onMcpClick()
                                         }
                                     }
                                 }

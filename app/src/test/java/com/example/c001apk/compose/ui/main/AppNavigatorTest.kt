@@ -23,7 +23,7 @@ class AppNavigatorTest {
         val destinations = listOf(
             AppDestination.Main, AppDestination.DetailPlaceholder, AppDestination.Settings(special),
             AppDestination.LocalFollows, AppDestination.Accounts, AppDestination.TabEditor, AppDestination.NavigationOrder,
-            AppDestination.DeviceImport, AppDestination.Params, AppDestination.About, AppDestination.License,
+            AppDestination.DeviceImport, AppDestination.Params, AppDestination.McpServer, AppDestination.About, AppDestination.License,
             AppDestination.ContentFilters, AppDestination.ContentRule(null), AppDestination.ContentRule(special),
             AppDestination.TwilightRules,
             AppDestination.Feed("123", true, "987654"), AppDestination.User("456"),

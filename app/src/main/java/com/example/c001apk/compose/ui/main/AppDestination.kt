@@ -18,6 +18,7 @@ sealed interface AppDestination {
     @Serializable data object NavigationOrder : AppDestination
     @Serializable data object DeviceImport : AppDestination
     @Serializable data object Params : AppDestination
+    @Serializable data object McpServer : AppDestination
     @Serializable data object About : AppDestination
     @Serializable data object License : AppDestination
     @Serializable data class Feed(

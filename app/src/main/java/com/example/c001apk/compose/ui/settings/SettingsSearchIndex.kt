@@ -82,6 +82,7 @@ internal fun settingsSectionSearchLabelRes(section: SettingsSection): List<Int> 
     SettingsSection.Device -> listOf(
         R.string.settings_szlm_id,
         R.string.settings_device_params,
+        R.string.settings_mcp_server,
     )
 }
 

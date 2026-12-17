@@ -33,6 +33,7 @@ import com.example.c001apk.compose.ui.search.SearchResultScreen
 import com.example.c001apk.compose.ui.search.SearchScreen
 import com.example.c001apk.compose.ui.settings.AboutScreen
 import com.example.c001apk.compose.ui.settings.LicenseScreen
+import com.example.c001apk.compose.ui.settings.McpScreen
 import com.example.c001apk.compose.ui.settings.ParamsScreen
 import com.example.c001apk.compose.ui.settings.SettingsScreen
 import com.example.c001apk.compose.ui.topic.TopicScreen
@@ -114,6 +115,7 @@ internal fun AppDestinationContent(
                 onHomeTabsClick = { navigator.navigate(AppDestination.TabEditor) },
                 onNavigationOrderClick = { navigator.navigate(AppDestination.NavigationOrder) },
                 onParamsClick = { navigator.navigate(AppDestination.Params) },
+                onMcpClick = { navigator.navigate(AppDestination.McpServer) },
                 onDeviceImport = { navigator.navigate(AppDestination.DeviceImport) },
                 onAboutClick = { navigator.navigate(AppDestination.About) },
                 onViewBlackList = navigator::navigateToBlackList,
@@ -166,6 +168,12 @@ internal fun AppDestinationContent(
 
         AppDestination.Params -> {
             ParamsScreen(
+                onBackClick = navigator::popBackStack,
+            )
+        }
+
+        AppDestination.McpServer -> {
+            McpScreen(
                 onBackClick = navigator::popBackStack,
             )
         }
