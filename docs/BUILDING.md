@@ -103,7 +103,7 @@ ZIP 的 16 千字节对齐不等于原生库的内存页兼容性。仍需在目
 
 ## GitHub Actions
 
-[Build Release 工作流](../.github/workflows/build-release.yml) 接收所有分支推送和正式版本标签推送。Beta 和正式版复用同一套构建、校验与签名步骤，需要配置以下仓库 Secrets：
+[Build Release 工作流](../.github/workflows/build-release.yml) 接收 `main` 分支推送和正式版本标签推送。Beta 和正式版复用同一套构建、校验与签名步骤，需要配置以下仓库 Secrets：
 
 | Secret | 内容 |
 | --- | --- |
@@ -123,15 +123,15 @@ ZIP 的 16 千字节对齐不等于原生库的内存页兼容性。仍需在目
 
 ## 发布 Beta
 
-向任意分支（含 `main`）推送新提交时，工作流为该次推送的最后一个提交发布一份 GitHub pre-release。末尾提交是 `chore(release): prepare v<version>` 版本提交时跳过 Beta。仅创建或删除分支且没有新提交时也跳过。
+向 `main` 分支推送新提交时，工作流为该次推送的最后一个提交发布一份 GitHub pre-release。末尾提交是 `chore(release): prepare v<version>` 版本提交时跳过 Beta。仅创建或删除分支且没有新提交时也跳过。非 `main` 分支推送不会触发 Beta 构建。
 
-Beta 标签形如 `v1.8.1-beta1`。每个基础版本从 `beta1` 开始，所有分支共用序号，下一版取该版本已有 Beta 标签或 Release 的最大序号加 1。源码版本已有公开正式版时，Beta 预览下一补丁版本。例如发布 `1.8.0` 后，后续两个新提交依次发布为 `1.8.1-beta1`、`1.8.1-beta2`。APK 的 `versionCode` 始终取构建提交的完整 Git 历史计数。
+Beta 标签形如 `v1.8.1-beta1`。每个基础版本从 `beta1` 开始，下一版取该版本已有 Beta 标签或 Release 的最大序号加 1。源码版本已有公开正式版时，Beta 预览下一补丁版本。例如发布 `1.8.0` 后，后续两个新提交依次发布为 `1.8.1-beta1`、`1.8.1-beta2`。APK 的 `versionCode` 始终取构建提交的完整 Git 历史计数。
 
 Latest 始终指向正式版。推送触发的发布说明列出本次推送的提交摘要和比较链接，手动发布显示所选提交。同一提交已有 Beta 时复用其标签。
 
 ## 构建产物与重跑
 
-在 Actions 中手动运行 `Build Release` 时，选择 `main` 会构建正式版 APK 并上传到 Artifacts。选择其他分支会发布 Beta，勾选 `build_only` 可仅生成构建产物。
+在 Actions 中手动运行 `Build Release` 时，仅 `main` 分支会执行构建：选择 `release` 渠道仅生成正式版 APK 并上传到 Artifacts；选择 `beta` 渠道会发布 Beta，勾选 `build_only` 可仅生成构建产物。选择非 `main` 分支会跳过。
 
 预检查读取元数据和日志，固定本次提交 SHA，保存 `release-plan-<渠道>-<run_id>`。两个渠道均使用 Android ARM64、JDK 21、项目 SDK 与正式签名，执行现有单元测试、Lint、Release 构建和 APK 校验。构建和打包均校验计划中的版本名与版本号。发布前核对文件清单、大小和 SHA-256，并核对标签指向本次构建的提交。Beta 可创建自己的标签，正式版沿用推送的版本标签。附件全部上传到草稿并校验后公开。
 
