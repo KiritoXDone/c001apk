@@ -22,15 +22,24 @@ import java.util.UUID
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 // 酷安不兼容 HEIC/HEIF/AVIF 附件，上传前转为 sRGB JPEG，其他格式保持原样。
 internal object UploadImageConverter {
 
     const val MAX_CONVERTED_SIDE = 4096
+    private const val MAX_CONVERTED_PIXELS = 12_582_912L
     private const val JPEG_QUALITY = 92
     private const val HEADER_PROBE_BYTES = 512
     private const val STALE_TEMP_AGE_MS = 24L * 60 * 60 * 1000
     private const val UPLOAD_CONVERT_DIR = "upload_convert"
+
+    // 限制同时执行的大图转码数量，避免批量发送高分辨率图片时触发 OOM。
+    private val conversionGate = Semaphore(1)
 
     private val HEIF_BRANDS = setOf(
         "heic", "heix", "hevc", "hevx", "heim", "heis", "hevm", "hevs",
@@ -43,7 +52,7 @@ internal object UploadImageConverter {
         val md5: ByteArray,
     )
 
-    // 仅检查 ISO-BMFF ftyp 盒的品牌字段，不信任文件扩展名。
+    // 仅检查 ISO-BMFF ftyp 盒的品牌字段，兼容 32 位与 64 位扩展盒长度，不信任扩展名。
     fun isHeifHeader(bytes: ByteArray, length: Int = bytes.size): Boolean {
         val available = minOf(length, bytes.size)
         if (available < 16) return false
@@ -54,19 +63,34 @@ internal object UploadImageConverter {
         ) {
             return false
         }
-        val boxSize =
-            ((bytes[0].toLong() and 0xFF) shl 24) or
-                ((bytes[1].toLong() and 0xFF) shl 16) or
-                ((bytes[2].toLong() and 0xFF) shl 8) or
-                (bytes[3].toLong() and 0xFF)
-        val end = when {
-            boxSize == 0L -> available
-            boxSize >= 16L -> minOf(boxSize, available.toLong()).toInt()
+        val boxSize = readUInt32(bytes, 0)
+        val majorBrandOffset: Int
+        val minorVersionOffset: Int
+        val end: Int
+        when {
+            boxSize == 1L -> {
+                if (available < 24) return false
+                val largeSize = readInt64(bytes, 8)
+                if (largeSize < 24L) return false
+                majorBrandOffset = 16
+                minorVersionOffset = 20
+                end = minOf(largeSize, available.toLong()).toInt()
+            }
+            boxSize == 0L -> {
+                majorBrandOffset = 8
+                minorVersionOffset = 12
+                end = available
+            }
+            boxSize >= 16L -> {
+                majorBrandOffset = 8
+                minorVersionOffset = 12
+                end = minOf(boxSize, available.toLong()).toInt()
+            }
             else -> return false
         }
-        var offset = 8
+        var offset = majorBrandOffset
         while (offset + 4 <= end) {
-            if (offset != 12) {
+            if (offset != minorVersionOffset) {
                 val brand = String(bytes, offset, 4, Charsets.US_ASCII)
                 if (brand in HEIF_BRANDS) return true
             }
@@ -79,7 +103,8 @@ internal object UploadImageConverter {
         file.inputStream().use(::isHeifStream)
 
     fun isHeifUri(contentResolver: ContentResolver, uri: Uri): Boolean =
-        contentResolver.openInputStream(uri)?.use(::isHeifStream) ?: false
+        contentResolver.openInputStream(uri)?.use(::isHeifStream)
+            ?: throw IOException("Cannot open image")
 
     fun isHeifMime(mime: String?): Boolean =
         mime.equals("image/heic", ignoreCase = true) ||
@@ -92,33 +117,40 @@ internal object UploadImageConverter {
         return File(dir, "${UUID.randomUUID()}.jpg")
     }
 
-    fun convertFileToJpeg(source: File, destination: File): ConvertedJpeg {
-        val decoded = decodeOrientedBitmap(source)
-            ?: throw IOException("Unable to decode HEIF/AVIF image")
-        val flattened = flattenAlphaForJpeg(decoded)
-        try {
-            val md = MessageDigest.getInstance("MD5")
-            destination.outputStream().use { rawOut ->
-                DigestOutputStream(rawOut, md).use { digestOut ->
-                    if (!flattened.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, digestOut)) {
-                        throw IOException("Unable to encode JPEG")
+    suspend fun convertFileToJpeg(source: File, destination: File): ConvertedJpeg =
+        conversionGate.withPermit {
+            currentCoroutineContext().ensureActive()
+            val decoded = decodeOrientedBitmap(source)
+                ?: throw IOException("Unable to decode HEIF/AVIF image")
+            var prepared: Bitmap? = null
+            try {
+                currentCoroutineContext().ensureActive()
+                prepared = prepareSrgbOpaqueBitmap(decoded)
+                val target = prepared
+                currentCoroutineContext().ensureActive()
+                val md = MessageDigest.getInstance("MD5")
+                destination.outputStream().use { rawOut ->
+                    DigestOutputStream(rawOut, md).use { digestOut ->
+                        if (!target.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, digestOut)) {
+                            throw IOException("Unable to encode JPEG")
+                        }
+                        digestOut.flush()
                     }
-                    digestOut.flush()
                 }
+                currentCoroutineContext().ensureActive()
+                ConvertedJpeg(
+                    width = target.width,
+                    height = target.height,
+                    md5 = md.digest(),
+                )
+            } finally {
+                if (prepared != null && prepared !== decoded) prepared.recycle()
+                decoded.recycle()
             }
-            return ConvertedJpeg(
-                width = flattened.width,
-                height = flattened.height,
-                md5 = md.digest(),
-            )
-        } finally {
-            if (flattened !== decoded) flattened.recycle()
-            decoded.recycle()
         }
-    }
 
-    // 受限流式拷贝，避免大文件一次性进入内存；超限时返回 false 并清理目标。
-    fun copyUriBounded(
+    // 受限流式拷贝，超限时返回 false，临时目标由调用方负责清理。
+    suspend fun copyUriBounded(
         contentResolver: ContentResolver,
         sourceUri: Uri,
         destination: File,
@@ -130,6 +162,7 @@ internal object UploadImageConverter {
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 var total = 0L
                 while (true) {
+                    currentCoroutineContext().ensureActive()
                     val read = stream.read(buffer)
                     if (read < 0) break
                     total += read
@@ -150,7 +183,23 @@ internal object UploadImageConverter {
             if (read <= 0) break
             total += read
         }
-        return total >= 16 && isHeifHeader(header, total)
+        return isHeifHeader(header, total)
+    }
+
+    private fun readUInt32(bytes: ByteArray, offset: Int): Long =
+        ((bytes[offset].toLong() and 0xFF) shl 24) or
+            ((bytes[offset + 1].toLong() and 0xFF) shl 16) or
+            ((bytes[offset + 2].toLong() and 0xFF) shl 8) or
+            (bytes[offset + 3].toLong() and 0xFF)
+
+    private fun readInt64(bytes: ByteArray, offset: Int): Long =
+        (readUInt32(bytes, offset) shl 32) or readUInt32(bytes, offset + 4)
+
+    private fun targetScale(width: Int, height: Int): Double {
+        if (width <= 0 || height <= 0) return 1.0
+        val longestScale = MAX_CONVERTED_SIDE.toDouble() / max(width, height)
+        val pixelScale = sqrt(MAX_CONVERTED_PIXELS.toDouble() / (width.toLong() * height))
+        return minOf(1.0, longestScale, pixelScale)
     }
 
     private fun decodeOrientedBitmap(source: File): Bitmap? =
@@ -169,9 +218,8 @@ internal object UploadImageConverter {
         val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(source)) { decoder, info, _ ->
             val width = info.size.width
             val height = info.size.height
-            val longest = max(width, height)
-            if (longest > MAX_CONVERTED_SIDE) {
-                val scale = MAX_CONVERTED_SIDE.toDouble() / longest
+            val scale = targetScale(width, height)
+            if (scale < 1.0) {
                 decoder.setTargetSize(
                     max(1, (width * scale).roundToInt()),
                     max(1, (height * scale).roundToInt()),
@@ -179,9 +227,6 @@ internal object UploadImageConverter {
             }
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                decoder.isMutableRequired = true
-            }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && bitmap.hasGainmap()) {
             bitmap.gainmap = null
@@ -197,7 +242,9 @@ internal object UploadImageConverter {
         if (width <= 0 || height <= 0) return null
 
         var sample = 1
-        while (ceil(max(width, height).toDouble() / sample) > MAX_CONVERTED_SIDE) {
+        while (ceil(max(width, height).toDouble() / sample) > MAX_CONVERTED_SIDE ||
+            ceil(width.toDouble() / sample) * ceil(height.toDouble() / sample) > MAX_CONVERTED_PIXELS
+        ) {
             sample *= 2
         }
         val decoded = BitmapFactory.decodeFile(
@@ -205,8 +252,14 @@ internal object UploadImageConverter {
             BitmapFactory.Options().apply {
                 inSampleSize = sample
                 inPreferredConfig = Bitmap.Config.ARGB_8888
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
+                }
             },
         ) ?: return null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && decoded.hasGainmap()) {
+            decoded.gainmap = null
+        }
 
         val orientation = readOrientation(source)
         val transform = orientationMatrix(orientation, decoded.width, decoded.height)
@@ -221,10 +274,9 @@ internal object UploadImageConverter {
                 throw e
             }
         }
-        val longest = max(oriented.width, oriented.height)
-        if (longest <= MAX_CONVERTED_SIDE) return oriented
+        val scale = targetScale(oriented.width, oriented.height)
+        if (scale >= 1.0) return oriented
 
-        val scale = MAX_CONVERTED_SIDE.toDouble() / longest
         val targetWidth = max(1, (oriented.width * scale).roundToInt())
         val targetHeight = max(1, (oriented.height * scale).roundToInt())
         return try {
@@ -236,8 +288,11 @@ internal object UploadImageConverter {
         }
     }
 
-    private fun flattenAlphaForJpeg(source: Bitmap): Bitmap {
-        if (!source.hasAlpha()) return source
+    private fun prepareSrgbOpaqueBitmap(source: Bitmap): Bitmap {
+        val needsColorConversion =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                source.colorSpace?.isSrgb == false
+        if (!source.hasAlpha() && !needsColorConversion) return source
         val opaque = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
         Canvas(opaque).apply {
             drawColor(Color.WHITE)

@@ -155,6 +155,7 @@ class ReplyActivity :
     private lateinit var pickDocument: ActivityResultLauncher<Array<String>>
     private val attachments = mutableListOf<ReplyDraftImage>()
     private var importingImages = false
+    private var preparingPublish = false
     private var dialog: ComponentDialog? = null
     private lateinit var atTopicResultLauncher: ActivityResultLauncher<Intent>
     private var isFromAt = false
@@ -886,7 +887,7 @@ class ReplyActivity :
     private fun updateEditorState() {
         val text = binding.editText.text.toString()
         binding.characterCount.text = "${text.length} / 500"
-        val canPublish = text.isNotBlank() && !importingImages
+        val canPublish = text.isNotBlank() && !importingImages && !preparingPublish
         binding.publish.canPublish = canPublish
         binding.publish.isEnabled = canPublish
         binding.publish.isClickable = canPublish
@@ -1073,7 +1074,7 @@ class ReplyActivity :
     }
 
     private fun publishDraft() {
-        if (importingImages) return
+        if (importingImages || preparingPublish) return
         if (voteCommentTarget?.isCurrentAccount() == false) {
             makeToast(getString(R.string.editor_account_changed))
             return
@@ -1096,9 +1097,44 @@ class ReplyActivity :
         }
         showDialog()
         if (attachments.isNotEmpty()) {
-            viewModel.onPostOSSUploadPrepare(
-                attachments.map(ReplyDraftImage::toUploadModel),
-            )
+            preparingPublish = true
+            updateEditorState()
+            val snapshot = attachments.toList()
+            lifecycleScope.launch {
+                val prepared = mutableListOf<ReplyDraftImage>()
+                val newlyCreated = mutableListOf<ReplyDraftImage>()
+                var committed = false
+                try {
+                    for (image in snapshot) {
+                        val updated = draftStore.ensureUploadCompatible(image)
+                        if (updated !== image) newlyCreated.add(updated)
+                        prepared.add(updated)
+                    }
+                    if (newlyCreated.isNotEmpty()) {
+                        val replaced = snapshot.filter { it !in prepared }
+                        binding.imageLayout.removeAllViews()
+                        attachments.clear()
+                        prepared.forEach(::addAttachment)
+                        if (draftKey != null) saveDraft()
+                        else draftStore.deleteImages(replaced)
+                    }
+                    committed = true
+                    viewModel.onPostOSSUploadPrepare(
+                        prepared.map(ReplyDraftImage::toUploadModel),
+                    )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    closeDialog()
+                    makeToast(getString(R.string.editor_image_info_failed))
+                } finally {
+                    if (!committed && newlyCreated.isNotEmpty()) {
+                        draftStore.deleteImages(newlyCreated)
+                    }
+                    preparingPublish = false
+                    updateEditorState()
+                }
+            }
         } else {
             viewModel.postCurrentDraft()
         }

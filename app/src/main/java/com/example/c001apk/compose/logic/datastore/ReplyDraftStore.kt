@@ -15,6 +15,8 @@ import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -86,7 +88,19 @@ internal class ReplyDraftStore(context: Context) {
                 imageDirectory.mkdirs()
                 val resolver = app.contentResolver
                 val input = resolver.openInputStream(source) ?: throw IOException("Cannot open image")
-                input.use { stream -> file.outputStream().use { stream.copyTo(it) } }
+                input.use { stream ->
+                    file.outputStream().use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val read = stream.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                        }
+                        output.flush()
+                    }
+                }
+                currentCoroutineContext().ensureActive()
                 if (UploadImageConverter.isHeifFile(file)) {
                     convertDraftFileToJpeg(file)
                 } else {
@@ -115,7 +129,32 @@ internal class ReplyDraftStore(context: Context) {
         }
     }
 
-    private fun convertDraftFileToJpeg(file: File): ReplyDraftImage {
+    // 兼容旧版本已保存的 HEIF/AVIF 草稿：转换写入新文件，失败时不损坏原草稿。
+    suspend fun ensureUploadCompatible(image: ReplyDraftImage): ReplyDraftImage =
+        withContext(Dispatchers.IO) {
+            val source = File(imageDirectory, image.fileName)
+            if (!source.isFile) return@withContext image
+            if (!UploadImageConverter.isHeifMime(image.mimeType) && !UploadImageConverter.isHeifFile(source)) {
+                return@withContext image
+            }
+            val target = File(imageDirectory, UUID.randomUUID().toString())
+            var succeeded = false
+            try {
+                val converted = UploadImageConverter.convertFileToJpeg(source, target)
+                succeeded = true
+                ReplyDraftImage(
+                    fileName = target.name,
+                    width = converted.width,
+                    height = converted.height,
+                    mimeType = "image/jpeg",
+                    checksum = Base64.encodeToString(converted.md5, Base64.NO_WRAP),
+                )
+            } finally {
+                if (!succeeded) withContext(NonCancellable + Dispatchers.IO) { target.delete() }
+            }
+        }
+
+    private suspend fun convertDraftFileToJpeg(file: File): ReplyDraftImage {
         val convertedTemp = File(imageDirectory, "${file.name}.jpg.tmp")
         try {
             val converted = UploadImageConverter.convertFileToJpeg(file, convertedTemp)

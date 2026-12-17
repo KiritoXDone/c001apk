@@ -126,16 +126,36 @@ constructor(@ApplicationContext private val context: Context, private val networ
         val md5Hex: String,
     )
 
-    private fun prepareUpload(uri: Uri, onTempFile: (File) -> Unit): PreparedChatImage {
+    private suspend fun prepareUpload(uri: Uri, onTempFile: (File) -> Unit): PreparedChatImage {
         val resolver = context.contentResolver
-        if (UploadImageConverter.isHeifUri(resolver, uri)) {
+        val isHeifHeader = try {
+            UploadImageConverter.isHeifUri(resolver, uri)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: IOException) {
+            throw ApiFailure(ApiFailureKind.BUSINESS, "Image cannot be read", userMessageRes = R.string.image_unreadable)
+        } catch (_: SecurityException) {
+            throw ApiFailure(ApiFailureKind.BUSINESS, "Image cannot be read", userMessageRes = R.string.image_unreadable)
+        }
+        currentCoroutineContext().ensureActive()
+        if (isHeifHeader) {
             return convertHeifUpload(uri, onTempFile)
         }
-        resolver.openInputStream(uri)?.use {
-            if (it.readAtMost(MAX_UPLOAD_BYTES + 1).size > MAX_UPLOAD_BYTES) {
-                throw ApiFailure(ApiFailureKind.BUSINESS, "Image exceeds 20 MiB", userMessageRes = R.string.image_too_large)
-            }
-        } ?: throw ApiFailure(ApiFailureKind.BUSINESS, "Image cannot be read", userMessageRes = R.string.image_unreadable)
+        val sizeExceeded = try {
+            resolver.openInputStream(uri)?.use {
+                it.readAtMost(MAX_UPLOAD_BYTES + 1).size > MAX_UPLOAD_BYTES
+            } ?: throw IOException("Image cannot be read")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: IOException) {
+            throw ApiFailure(ApiFailureKind.BUSINESS, "Image cannot be read", userMessageRes = R.string.image_unreadable)
+        } catch (_: SecurityException) {
+            throw ApiFailure(ApiFailureKind.BUSINESS, "Image cannot be read", userMessageRes = R.string.image_unreadable)
+        }
+        if (sizeExceeded) {
+            throw ApiFailure(ApiFailureKind.BUSINESS, "Image exceeds 20 MiB", userMessageRes = R.string.image_too_large)
+        }
+        currentCoroutineContext().ensureActive()
         val (dimensions, digest) = OSSUtil.getImageDimensionsAndMD5(resolver, uri)
         val (width, height, mime) = dimensions
             ?: throw ApiFailure(ApiFailureKind.BUSINESS, "Image cannot be decoded", userMessageRes = R.string.image_undecodable)
@@ -154,7 +174,7 @@ constructor(@ApplicationContext private val context: Context, private val networ
         )
     }
 
-    private fun convertHeifUpload(uri: Uri, onTempFile: (File) -> Unit): PreparedChatImage {
+    private suspend fun convertHeifUpload(uri: Uri, onTempFile: (File) -> Unit): PreparedChatImage {
         val outputFile = UploadImageConverter.createTempJpegFile(context)
         onTempFile(outputFile)
         val sourceTemp = File(outputFile.parentFile, "${outputFile.nameWithoutExtension}.src")
@@ -166,7 +186,11 @@ constructor(@ApplicationContext private val context: Context, private val networ
                     sourceTemp,
                     MAX_UPLOAD_BYTES.toLong(),
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: IOException) {
+                throw ApiFailure(ApiFailureKind.BUSINESS, "Image cannot be read", userMessageRes = R.string.image_unreadable)
+            } catch (_: SecurityException) {
                 throw ApiFailure(ApiFailureKind.BUSINESS, "Image cannot be read", userMessageRes = R.string.image_unreadable)
             }
             if (!withinLimit) {
@@ -174,6 +198,8 @@ constructor(@ApplicationContext private val context: Context, private val networ
             }
             val converted = try {
                 UploadImageConverter.convertFileToJpeg(sourceTemp, outputFile)
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: IOException) {
                 throw ApiFailure(ApiFailureKind.BUSINESS, "Image cannot be decoded", userMessageRes = R.string.image_undecodable)
             }
