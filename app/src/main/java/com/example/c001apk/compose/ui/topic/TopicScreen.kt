@@ -333,6 +333,7 @@ fun TopicScreen(
                                     listModifier = listModifier,
                                     entityType = viewModel.entityType,
                                     id = viewModel.id,
+                                    tabKey = tabKeys[index],
                                     url = tabList[index].url.orEmpty(),
                                     title = tabList[index].title.orEmpty(),
                                     productTitle = viewModel.title,

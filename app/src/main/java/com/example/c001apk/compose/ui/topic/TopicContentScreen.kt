@@ -30,6 +30,7 @@ fun TopicContentScreen(
     id: String?,
     url: String,
     title: String,
+    tabKey: String = "$url:$title",
     productTitle: String,
     productLogo: String?,
     productConfigRows: List<HomeFeedResponse.ProductConfig>,
@@ -54,25 +55,27 @@ fun TopicContentScreen(
             sortOptions.firstOrNull()?.value ?: ProductSortType.REPLY
         }
     }
-    var savedSortType by rememberSaveable(entityType, id, url) {
+    var savedSortType by rememberSaveable(entityType, id, tabKey) {
         mutableStateOf(defaultSort)
     }
     val sortType = if (sortOptions.any { it.value == savedSortType }) savedSortType else defaultSort
+    val requestUrl = remember(url, sortType, sortable) {
+        if (sortable) sortedTopicUrl(url, sortType) else url
+    }
 
     val viewModel =
         hiltViewModel<TopicContentViewModel, TopicContentViewModel.ViewModelFactory>(
-            key = "$entityType:${id.orEmpty()}:$url:$title",
+            key = "$entityType:${id.orEmpty()}:$tabKey",
         ) { factory ->
-            val initialUrl = if (sortable) sortedTopicUrl(url, sortType) else url
-            factory.create(initialUrl, title, sortType)
+            factory.create(requestUrl, title, sortType)
         }
 
     val comparisonSelections by viewModel.productComparisonSelections.collectAsStateWithLifecycle()
     val selectedComparisonIds = comparisonSelections.mapNotNullTo(linkedSetOf()) { it.config.id }
 
     if (sortable) {
-        LaunchedEffect(sortType, url) {
-            viewModel.changeSort(sortType, sortedTopicUrl(url, sortType), title)
+        LaunchedEffect(sortType, requestUrl) {
+            viewModel.changeSort(sortType, requestUrl, title)
         }
     }
 

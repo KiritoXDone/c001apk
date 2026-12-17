@@ -328,12 +328,12 @@ fun FeedMessage(
         val prefs = LocalUserPreferences.current
         val foldLongFeeds = !isFeedContent && prefs.foldLongFeeds
         if (foldLongFeeds) {
-            val isMarkdown = remember(data.message) {
-                MarkdownContent.parse(data.message, explicit = false, coolapk = true).isMarkdown
+            val parsedMarkdown = remember(data.message) {
+                MarkdownContent.parse(data.message, explicit = false, coolapk = true)
             }
             val density = LocalDensity.current
             // 富文本由 TextView 按系统字体度量渲染，Markdown 由 Compose 文本渲染，分别换算实际行高。
-            val lineHeight = if (isMarkdown) {
+            val lineHeight = if (parsedMarkdown.isMarkdown) {
                 with(density) { (16f * 1.5f).sp.toDp() }
             } else {
                 val textPx = TypedValue.applyDimension(
@@ -353,12 +353,15 @@ fun FeedMessage(
                 fadeColor = cardBg(),
                 modifier = modifier.padding(top = 10.dp),
                 onFadeClick = onCardClick,
-            ) {
+                onFadeLongClick = { onCopyText(data.message) },
+            ) { allowRemoteMedia ->
                 RichPostText(
                     preview = false,
                     text = data.message,
                     textSize = 16f,
                     lineSpacingMultiplier = 1.3f,
+                    loadImages = allowRemoteMedia,
+                    parsedContent = parsedMarkdown,
                     modifier = Modifier.fillMaxWidth(),
                     onOpenLink = onOpenLink,
                 )

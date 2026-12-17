@@ -90,10 +90,7 @@ internal fun MiuixPagerTabRow(
     onReselect: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
-    PagerTabSwipeAnnouncer(
-        pagerState = pagerState,
-        tabs = tabs,
-    )
+    val tabAnnouncer = rememberPagerTabAnnouncerState(pagerState, tabs)
     MiuixTabRow(
         tabs = tabs,
         selectedTabIndex = pagerState.targetPage,
@@ -101,6 +98,7 @@ internal fun MiuixPagerTabRow(
             if (!pagerState.isScrollInProgress && index == pagerState.currentPage) {
                 onReselect()
             } else {
+                tabAnnouncer.markTabTap(index)
                 scope.launch { pagerState.springAnimateToPage(index) }
             }
         },
@@ -110,12 +108,21 @@ internal fun MiuixPagerTabRow(
     )
 }
 
-// 仅在页面活跃、开启读屏且用户通过手势滑动切页时播报目标标签，点击标签留给读屏自行播报。
+internal class PagerTabAnnouncerState {
+    internal var suppressedTapTarget by mutableStateOf<Int?>(null)
+
+    fun markTabTap(index: Int) {
+        suppressedTapTarget = index
+    }
+}
+
+// 仅在页面活跃、开启读屏且非直接点击标签切页（包括手势滑动和读屏翻页操作）时播报目标标签。
 @Composable
-internal fun PagerTabSwipeAnnouncer(
+internal fun rememberPagerTabAnnouncerState(
     pagerState: PagerState,
     tabs: List<String>,
-) {
+): PagerTabAnnouncerState {
+    val state = remember(pagerState) { PagerTabAnnouncerState() }
     val context = LocalContext.current
     val resources = LocalResources.current
     val view = LocalView.current
@@ -123,14 +130,13 @@ internal fun PagerTabSwipeAnnouncer(
     val currentResources by rememberUpdatedState(resources)
     val currentTabs by rememberUpdatedState(tabs)
     val currentLifecycleOwner by rememberUpdatedState(lifecycleOwner)
-    var draggedSinceSettle by remember(pagerState, tabs.size) { mutableStateOf(false) }
     var lastSettledPage by remember(pagerState, tabs.size) {
         mutableIntStateOf(pagerState.settledPage)
     }
-    LaunchedEffect(pagerState, tabs.size) {
+    LaunchedEffect(pagerState) {
         pagerState.interactionSource.interactions.collect { interaction ->
             if (interaction is DragInteraction.Start) {
-                draggedSinceSettle = true
+                state.suppressedTapTarget = null
             }
         }
     }
@@ -139,9 +145,9 @@ internal fun PagerTabSwipeAnnouncer(
             .collect { (page, scrolling) ->
                 if (page != lastSettledPage) {
                     lastSettledPage = page
-                    val fromSwipe = draggedSinceSettle
-                    draggedSinceSettle = false
-                    if (!fromSwipe) return@collect
+                    val suppressed = state.suppressedTapTarget == page
+                    if (!scrolling) state.suppressedTapTarget = null
+                    if (suppressed) return@collect
                     val labels = currentTabs
                     if (page !in labels.indices) return@collect
                     if (!currentLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
@@ -161,10 +167,11 @@ internal fun PagerTabSwipeAnnouncer(
                     @Suppress("DEPRECATION")
                     view.announceForAccessibility(announcement)
                 } else if (!scrolling) {
-                    draggedSinceSettle = false
+                    state.suppressedTapTarget = null
                 }
             }
     }
+    return state
 }
 
 /** Shared collapse behavior for native tab styles hosted in the page header. */

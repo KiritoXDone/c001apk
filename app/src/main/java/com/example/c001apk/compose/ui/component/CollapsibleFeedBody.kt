@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,7 +42,8 @@ internal fun CollapsibleFeedBody(
     fadeColor: Color,
     modifier: Modifier = Modifier,
     onFadeClick: (() -> Unit)? = null,
-    content: @Composable () -> Unit,
+    onFadeLongClick: (() -> Unit)? = null,
+    content: @Composable (allowRemoteMedia: Boolean) -> Unit,
 ) {
     val density = LocalDensity.current
     val maxHeightPx = with(density) { maxHeight.roundToPx() }.coerceAtLeast(1)
@@ -49,7 +51,9 @@ internal fun CollapsibleFeedBody(
     var expanded by remember(feedKey) {
         mutableStateOf(CollapsibleFeedMemory.isExpanded(feedKey))
     }
+    var confirmedShort by remember(feedKey, foldAbovePx) { mutableStateOf(false) }
     val naturalHeightRef = remember(feedKey) { IntArray(1) }
+    val allowRemoteMedia = expanded || confirmedShort
     val onToggle = rememberHapticClick {
         val next = !expanded
         expanded = next
@@ -77,7 +81,7 @@ internal fun CollapsibleFeedBody(
                         }
                     },
             ) {
-                content()
+                content(allowRemoteMedia)
             }
         }.map { it.measure(bodyConstraints) }
 
@@ -97,7 +101,7 @@ internal fun CollapsibleFeedBody(
         }
         val fadePlaceables = if (isCollapsed && fadeHeightPx > 0 && layoutWidth > 0) {
             subcompose("fade") {
-                // 拦截渐变遮罩下的点按，避免误触近乎不可见的链接，同时保留外层卡片点击与列表滚动。
+                // 拦截渐变遮罩下的链接点按，同时转发卡片原有的点击与长按操作。
                 Box(
                     modifier = Modifier
                         .background(
@@ -106,8 +110,11 @@ internal fun CollapsibleFeedBody(
                                 1f to fadeColor,
                             ),
                         )
-                        .pointerInput(onFadeClick) {
-                            detectTapGestures(onTap = { onFadeClick?.invoke() })
+                        .pointerInput(onFadeClick, onFadeLongClick) {
+                            detectTapGestures(
+                                onTap = { onFadeClick?.invoke() },
+                                onLongPress = onFadeLongClick?.let { handler -> { handler() } },
+                            )
                         },
                 )
             }.map { it.measure(Constraints.fixed(layoutWidth, fadeHeightPx)) }
@@ -144,6 +151,14 @@ internal fun CollapsibleFeedBody(
             val fadeTop = (bodyHeight - fadeHeightPx).coerceAtLeast(0)
             fadePlaceables.forEach { it.placeRelative(0, fadeTop, zIndex = 1f) }
             togglePlaceables.forEach { it.placeRelative(0, bodyHeight) }
+        }
+    }
+
+    // 确认正文未触发折叠时放行远程图片加载，避免长正文在折叠态提前发起隐藏图片请求。
+    SideEffect {
+        val measured = naturalHeightRef[0]
+        if (measured > 0 && measured <= foldAbovePx && !confirmedShort) {
+            confirmedShort = true
         }
     }
 }
