@@ -20,6 +20,7 @@ import java.net.NetworkInterface
 import java.security.SecureRandom
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,8 +34,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -48,12 +47,19 @@ data class McpCallRecord(
     val succeeded: Boolean,
 )
 
+enum class McpCopyResult {
+    COPIED,
+    STALE_LAN_ADDRESS,
+    FAILED,
+}
+
 data class McpUiState(
     val running: Boolean = false,
     val busy: Boolean = false,
     val port: Int = McpServer.DEFAULT_PORT,
     val allowLan: Boolean = false,
     val lanAddresses: List<String> = emptyList(),
+    val disablePersistPending: Boolean = false,
     @param:StringRes val errorRes: Int? = null,
     val history: List<McpCallRecord> = emptyList(),
 ) {
@@ -68,11 +74,13 @@ class McpServiceManager @Inject constructor(
     @param:ApplicationContext private val appContext: Context,
     private val reader: CoolapkMcpReader,
 ) {
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val lifecycleMutex = Mutex()
+    // 单线程 FIFO 调度器串行处理全部启停与生命周期回调，避免移除任务与重启前台乱序。
+    private val lifecycleDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val serviceScope = CoroutineScope(SupervisorJob() + lifecycleDispatcher)
     private val secureRandom = SecureRandom()
     private val sessionGenerator = AtomicLong(0L)
     private val recordIdGenerator = AtomicLong(0L)
+    private val mainForeground = AtomicBoolean(false)
 
     private val _uiState = MutableStateFlow(McpUiState())
     val uiState: StateFlow<McpUiState> = _uiState.asStateFlow()
@@ -82,6 +90,7 @@ class McpServiceManager @Inject constructor(
     private var cachedToken: String? = null
     private var cachedPort: Int = McpServer.DEFAULT_PORT
     private var cachedAllowLan: Boolean = false
+    private var disablePersistPending: Boolean = false
     private var server: McpServer? = null
     private var pendingRestore: Boolean = true
 
@@ -90,112 +99,137 @@ class McpServiceManager @Inject constructor(
 
     init {
         serviceScope.launch {
-            lifecycleMutex.withLock {
-                ensureLoadedLocked()
-            }
+            ensureLoaded()
         }
     }
 
     internal fun isActiveSession(sessionId: Long): Boolean =
         sessionId != 0L && activeSessionId == sessionId
 
-    fun restoreIfNeeded() {
+    fun onAppForegrounded() {
+        mainForeground.set(true)
         serviceScope.launch {
-            lifecycleMutex.withLock {
-                ensureLoadedLocked()
-                if (!pendingRestore) return@withLock
-                pendingRestore = false
-                val shouldEnable = requirePrefsLocked().getBoolean(KEY_ENABLED, false)
-                if (shouldEnable && server == null) {
-                    startLocked(persistEnabled = false)
-                }
-            }
+            ensureLoaded()
+            restoreIfPending()
         }
+    }
+
+    fun onAppBackgrounded() {
+        mainForeground.set(false)
     }
 
     suspend fun setEnabled(enabled: Boolean) {
         serviceScope.async {
-            lifecycleMutex.withLock {
-                ensureLoadedLocked()
-                pendingRestore = false
-                if (enabled) {
-                    if (server != null) return@withLock
-                    startLocked(persistEnabled = true)
-                } else {
-                    if (server == null) {
-                        val saved = commitPreferencesLocked(mapOf(KEY_ENABLED to false))
-                        _uiState.update {
-                            it.copy(
-                                running = false,
-                                busy = false,
-                                errorRes = if (saved) null else R.string.mcp_error_setup_failed,
-                            )
-                        }
-                        return@withLock
+            ensureLoaded()
+            pendingRestore = false
+            if (enabled) {
+                if (server != null) return@async
+                startInternal(persistEnabled = true)
+            } else {
+                if (server == null) {
+                    val saved = commitPreferences(mapOf(KEY_ENABLED to false))
+                    disablePersistPending = !saved
+                    _uiState.update {
+                        it.copy(
+                            running = false,
+                            busy = false,
+                            disablePersistPending = disablePersistPending,
+                            errorRes = if (saved) null else R.string.mcp_error_disable_persist_failed,
+                        )
                     }
-                    stopLocked(persistEnabled = true)
+                    return@async
                 }
+                stopInternal(persistEnabled = true)
             }
         }.await()
     }
 
     suspend fun configure(newPort: Int? = null, allowLan: Boolean? = null): Boolean =
         serviceScope.async {
-            lifecycleMutex.withLock {
-                ensureLoadedLocked()
-                if (server != null) return@withLock false
-                val targetPort = newPort ?: cachedPort
-                if (targetPort !in McpServer.MIN_PORT..McpServer.MAX_PORT) return@withLock false
-                val targetLan = allowLan ?: cachedAllowLan
+            ensureLoaded()
+            if (server != null) return@async false
+            val targetPort = newPort ?: cachedPort
+            if (targetPort !in McpServer.MIN_PORT..McpServer.MAX_PORT) return@async false
+            val targetLan = allowLan ?: cachedAllowLan
 
-                val saved = commitPreferencesLocked(
-                    mapOf(
-                        KEY_PORT to targetPort,
-                        KEY_ALLOW_LAN to targetLan,
-                    ),
-                )
-                if (!saved) {
-                    _uiState.update { it.copy(errorRes = R.string.mcp_error_setup_failed) }
-                    return@withLock false
-                }
-
-                cachedPort = targetPort
-                cachedAllowLan = targetLan
-                val addresses = if (targetLan) listPrivateIpv4Addresses() else emptyList()
+            val writes = linkedMapOf<String, Any?>(
+                KEY_PORT to targetPort,
+                KEY_ALLOW_LAN to targetLan,
+            )
+            if (disablePersistPending) {
+                writes[KEY_ENABLED] = false
+            }
+            val saved = commitPreferences(writes)
+            if (!saved) {
                 _uiState.update {
                     it.copy(
-                        port = targetPort,
-                        allowLan = targetLan,
-                        lanAddresses = addresses,
-                        errorRes = null,
+                        disablePersistPending = disablePersistPending,
+                        errorRes = if (disablePersistPending) {
+                            R.string.mcp_error_disable_persist_failed
+                        } else {
+                            R.string.mcp_error_setup_failed
+                        },
                     )
                 }
-                true
+                return@async false
             }
+
+            cachedPort = targetPort
+            cachedAllowLan = targetLan
+            disablePersistPending = false
+            val addresses = if (targetLan) listPrivateIpv4Addresses() else emptyList()
+            _uiState.update {
+                it.copy(
+                    port = targetPort,
+                    allowLan = targetLan,
+                    lanAddresses = addresses,
+                    disablePersistPending = false,
+                    errorRes = null,
+                )
+            }
+            true
         }.await()
 
     suspend fun rotateToken(): Boolean =
         serviceScope.async {
-            lifecycleMutex.withLock {
-                ensureLoadedLocked()
-                val newToken = generateToken()
-                if (!commitPreferencesLocked(mapOf(KEY_TOKEN to newToken))) {
-                    _uiState.update { it.copy(errorRes = R.string.mcp_error_setup_failed) }
-                    return@withLock false
-                }
-                cachedToken = newToken
-                server?.updateToken(newToken)
-                true
+            ensureLoaded()
+            val newToken = generateToken()
+            val writes = linkedMapOf<String, Any?>(KEY_TOKEN to newToken)
+            if (disablePersistPending && server == null) {
+                writes[KEY_ENABLED] = false
             }
+            if (!commitPreferences(writes)) {
+                _uiState.update {
+                    it.copy(
+                        disablePersistPending = disablePersistPending,
+                        errorRes = if (disablePersistPending) {
+                            R.string.mcp_error_disable_persist_failed
+                        } else {
+                            R.string.mcp_error_setup_failed
+                        },
+                    )
+                }
+                return@async false
+            }
+            cachedToken = newToken
+            if (server == null) {
+                disablePersistPending = false
+            }
+            server?.updateToken(newToken)
+            _uiState.update {
+                it.copy(
+                    disablePersistPending = disablePersistPending,
+                    errorRes = null,
+                )
+            }
+            true
         }.await()
 
     suspend fun refreshLanAddresses() {
         serviceScope.async {
-            lifecycleMutex.withLock {
-                ensureLoadedLocked()
-                val addresses = if (cachedAllowLan) listPrivateIpv4Addresses() else emptyList()
-                _uiState.update { it.copy(lanAddresses = addresses) }
-            }
+            ensureLoaded()
+            val addresses = if (cachedAllowLan) listPrivateIpv4Addresses() else emptyList()
+            _uiState.update { it.copy(lanAddresses = addresses) }
         }.await()
     }
 
@@ -203,59 +237,63 @@ class McpServiceManager @Inject constructor(
         _uiState.update { it.copy(history = emptyList()) }
     }
 
-    suspend fun copyConfig(host: String? = null): Boolean {
-        val payload = serviceScope.async {
-            lifecycleMutex.withLock {
-                ensureLoadedLocked()
-                val token = cachedToken
-                if (server == null || token == null || token.length < McpServer.MIN_TOKEN_LENGTH) {
-                    return@withLock null
-                }
-                if (host != null && !isPrivateIpv4(host)) {
-                    return@withLock null
-                }
-                val url = if (host == null) {
-                    "http://127.0.0.1:$cachedPort${McpServer.MCP_PATH}"
-                } else {
-                    "http://$host:$cachedPort${McpServer.MCP_PATH}"
-                }
-                val json = buildJsonObject {
-                    put(
-                        "mcpServers",
-                        buildJsonObject {
-                            put(
-                                "c001apk",
-                                buildJsonObject {
-                                    put("type", "http")
-                                    put("url", url)
-                                    put(
-                                        "headers",
-                                        buildJsonObject {
-                                            put("Authorization", "Bearer $token")
-                                        },
-                                    )
-                                },
-                            )
-                        },
-                    )
-                }
-                prettyJson.encodeToString(JsonObject.serializer(), json)
+    suspend fun copyConfig(host: String? = null): McpCopyResult {
+        val outcome = serviceScope.async {
+            ensureLoaded()
+            val token = cachedToken
+            if (server == null || token == null || token.length < McpServer.MIN_TOKEN_LENGTH) {
+                return@async Pair<McpCopyResult, String?>(McpCopyResult.FAILED, null)
             }
-        }.await() ?: return false
+            if (host != null) {
+                if (!cachedAllowLan) {
+                    return@async Pair<McpCopyResult, String?>(McpCopyResult.STALE_LAN_ADDRESS, null)
+                }
+                val liveAddresses = listPrivateIpv4Addresses()
+                _uiState.update { it.copy(lanAddresses = liveAddresses) }
+                if (host !in liveAddresses) {
+                    return@async Pair<McpCopyResult, String?>(McpCopyResult.STALE_LAN_ADDRESS, null)
+                }
+            }
+            val url = if (host == null) {
+                "http://127.0.0.1:$cachedPort${McpServer.MCP_PATH}"
+            } else {
+                "http://$host:$cachedPort${McpServer.MCP_PATH}"
+            }
+            val json = buildJsonObject {
+                put(
+                    "mcpServers",
+                    buildJsonObject {
+                        put(
+                            "c001apk",
+                            buildJsonObject {
+                                put("type", "http")
+                                put("url", url)
+                                put(
+                                    "headers",
+                                    buildJsonObject {
+                                        put("Authorization", "Bearer $token")
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
+            Pair(McpCopyResult.COPIED, prettyJson.encodeToString(JsonObject.serializer(), json))
+        }.await()
 
-        return copySensitiveToClipboard(payload)
+        val payload = outcome.second ?: return outcome.first
+        return if (copySensitiveToClipboard(payload)) McpCopyResult.COPIED else McpCopyResult.FAILED
     }
 
     suspend fun copyToken(): Boolean {
         val token = serviceScope.async {
-            lifecycleMutex.withLock {
-                ensureLoadedLocked()
-                val current = cachedToken
-                if (server == null || current == null || current.length < McpServer.MIN_TOKEN_LENGTH) {
-                    null
-                } else {
-                    current
-                }
+            ensureLoaded()
+            val current = cachedToken
+            if (server == null || current == null || current.length < McpServer.MIN_TOKEN_LENGTH) {
+                null
+            } else {
+                current
             }
         }.await() ?: return false
 
@@ -264,45 +302,52 @@ class McpServiceManager @Inject constructor(
 
     internal fun stopForTaskRemoved(sessionId: Long) {
         serviceScope.launch {
-            lifecycleMutex.withLock {
-                if (activeSessionId != sessionId) return@withLock
-                pendingRestore = true
-                stopLocked(persistEnabled = false)
+            if (activeSessionId != sessionId) return@launch
+            pendingRestore = true
+            stopInternal(persistEnabled = false)
+            if (mainForeground.get()) {
+                restoreIfPending()
             }
         }
     }
 
     internal fun onForegroundServiceDestroyed(sessionId: Long) {
         serviceScope.launch {
-            lifecycleMutex.withLock {
-                if (activeSessionId != sessionId) return@withLock
-                // 非主动关闭路径销毁服务时保留启用标记，同进程重新进入前台后自动恢复。
-                pendingRestore = true
-                stopLocked(persistEnabled = false)
+            if (activeSessionId != sessionId) return@launch
+            // 非主动关闭路径销毁服务时保留启用标记，同进程重新进入前台后自动恢复。
+            pendingRestore = true
+            stopInternal(persistEnabled = false)
+            if (mainForeground.get()) {
+                restoreIfPending()
             }
         }
     }
 
     internal fun onForegroundPromotionFailed(sessionId: Long) {
         serviceScope.launch {
-            lifecycleMutex.withLock {
-                if (activeSessionId != sessionId) return@withLock
-                pendingRestore = false
-                stopLocked(persistEnabled = true, forcedErrorRes = R.string.mcp_error_setup_failed)
-            }
+            if (activeSessionId != sessionId) return@launch
+            pendingRestore = false
+            stopInternal(persistEnabled = true, forcedErrorRes = R.string.mcp_error_setup_failed)
         }
     }
 
-    private fun startLocked(persistEnabled: Boolean) {
+    private fun restoreIfPending() {
+        if (!pendingRestore || disablePersistPending) return
+        pendingRestore = false
+        val shouldEnable = requirePrefs().getBoolean(KEY_ENABLED, false)
+        if (shouldEnable && server == null) {
+            startInternal(persistEnabled = false)
+        }
+    }
+
+    private fun startInternal(persistEnabled: Boolean) {
         _uiState.update { it.copy(busy = true, errorRes = null) }
         var candidate: McpServer? = null
         var startedService = false
+        val wasEnabledPersisted = requirePrefs().getBoolean(KEY_ENABLED, false)
         try {
             val port = cachedPort
-            if (port !in McpServer.MIN_PORT..McpServer.MAX_PORT) {
-                throw IOException("Invalid port")
-            }
-            val token = ensureTokenLocked()
+            val token = ensureToken()
             val allowLan = cachedAllowLan
             val addresses = if (allowLan) listPrivateIpv4Addresses() else emptyList()
 
@@ -321,11 +366,12 @@ class McpServiceManager @Inject constructor(
             startForegroundServiceSafely(serviceIntent)
             startedService = true
 
-            if (persistEnabled && !commitPreferencesLocked(mapOf(KEY_ENABLED to true))) {
+            if (persistEnabled && !commitPreferences(mapOf(KEY_ENABLED to true))) {
                 throw IllegalStateException("Failed to persist MCP enabled state")
             }
 
             server = candidate
+            disablePersistPending = false
             _uiState.update {
                 it.copy(
                     running = true,
@@ -333,6 +379,7 @@ class McpServiceManager @Inject constructor(
                     port = port,
                     allowLan = allowLan,
                     lanAddresses = addresses,
+                    disablePersistPending = false,
                     errorRes = null,
                 )
             }
@@ -345,23 +392,29 @@ class McpServiceManager @Inject constructor(
             if (startedService) {
                 runCatching { appContext.stopService(Intent(appContext, McpForegroundService::class.java)) }
             }
-            runCatching { commitPreferencesLocked(mapOf(KEY_ENABLED to false)) }
-            val errorRes = if (e is IOException) {
-                R.string.mcp_error_port_unavailable
+            val disabledSaved = if (wasEnabledPersisted || !persistEnabled) {
+                runCatching { commitPreferences(mapOf(KEY_ENABLED to false)) }.getOrDefault(false)
             } else {
-                R.string.mcp_error_setup_failed
+                true
+            }
+            disablePersistPending = !disabledSaved
+            val errorRes = when {
+                !disabledSaved -> R.string.mcp_error_disable_persist_failed
+                e is IOException -> R.string.mcp_error_port_unavailable
+                else -> R.string.mcp_error_setup_failed
             }
             _uiState.update {
                 it.copy(
                     running = false,
                     busy = false,
+                    disablePersistPending = disablePersistPending,
                     errorRes = errorRes,
                 )
             }
         }
     }
 
-    private fun stopLocked(
+    private fun stopInternal(
         persistEnabled: Boolean,
         @StringRes forcedErrorRes: Int? = null,
     ) {
@@ -371,13 +424,18 @@ class McpServiceManager @Inject constructor(
         server = null
         runCatching { appContext.stopService(Intent(appContext, McpForegroundService::class.java)) }
         var errorRes = forcedErrorRes
-        if (persistEnabled && !commitPreferencesLocked(mapOf(KEY_ENABLED to false))) {
-            errorRes = R.string.mcp_error_setup_failed
+        if (persistEnabled) {
+            val saved = commitPreferences(mapOf(KEY_ENABLED to false))
+            disablePersistPending = !saved
+            if (!saved) {
+                errorRes = R.string.mcp_error_disable_persist_failed
+            }
         }
         _uiState.update {
             it.copy(
                 running = false,
                 busy = false,
+                disablePersistPending = disablePersistPending,
                 errorRes = errorRes,
             )
         }
@@ -398,7 +456,7 @@ class McpServiceManager @Inject constructor(
         }
     }
 
-    private fun ensureLoadedLocked() {
+    private fun ensureLoaded() {
         if (prefsLoaded) return
         val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         cachedPrefs = prefs
@@ -419,18 +477,18 @@ class McpServiceManager @Inject constructor(
         }
     }
 
-    private fun requirePrefsLocked(): SharedPreferences {
-        ensureLoadedLocked()
+    private fun requirePrefs(): SharedPreferences {
+        ensureLoaded()
         return checkNotNull(cachedPrefs)
     }
 
-    private fun ensureTokenLocked(): String {
+    private fun ensureToken(): String {
         val existing = cachedToken
         if (existing != null && existing.length >= McpServer.MIN_TOKEN_LENGTH) {
             return existing
         }
         val generated = generateToken()
-        if (!commitPreferencesLocked(mapOf(KEY_TOKEN to generated))) {
+        if (!commitPreferences(mapOf(KEY_TOKEN to generated))) {
             throw IllegalStateException("Failed to persist MCP token")
         }
         cachedToken = generated
@@ -443,9 +501,9 @@ class McpServiceManager @Inject constructor(
         return Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
     }
 
-    // commit 失败时 SharedPreferences 内存映射已被改写，立即恢复旧值避免后续提交串写。
-    private fun commitPreferencesLocked(writes: Map<String, Any?>): Boolean {
-        val prefs = requirePrefsLocked()
+    // commit 失败时 SharedPreferences 内存映射已被改写，恢复旧值避免后续无关写入误持久化。
+    private fun commitPreferences(writes: Map<String, Any?>): Boolean {
+        val prefs = requirePrefs()
         val existing = prefs.all
         val previous = writes.keys.associateWith { key ->
             if (key in existing) existing[key] else ABSENT_MARKER
@@ -460,7 +518,8 @@ class McpServiceManager @Inject constructor(
                     putEditorValue(rollbackEditor, key, oldValue)
                 }
             }
-            rollbackEditor.commit()
+            // 回滚提交同步复位内存映射；即使写盘再次失败也保持返回 false 交由调用方提示。
+            runCatching { rollbackEditor.commit() }
         }
         return committed
     }

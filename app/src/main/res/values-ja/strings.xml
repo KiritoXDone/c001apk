@@ -281,6 +281,9 @@
     <string name="mcp_call_failed">失敗</string>
     <string name="mcp_error_port_unavailable">このポートでリッスンできません。別のポートでお試しください</string>
     <string name="mcp_error_setup_failed">サーバーの設定に失敗しました。アプリを開き直してお試しください</string>
+    <string name="mcp_error_disable_persist_failed">サーバーは停止しましたが、無効状態が保存できませんでした。次回起動時の自動開始を防ぐため再試行してください。</string>
+    <string name="mcp_retry_save_disable">無効状態の保存を再試行</string>
+    <string name="mcp_lan_address_stale">LAN アドレスが無効になったため一覧を更新しました</string>
     <string name="mcp_notification_channel">MCP サーバー</string>
     <string name="mcp_notification_title">c001apk · MCP サーバー実行中</string>
     <string name="mcp_notification_text">設定の「プロトコルと端末」から停止できます</string>

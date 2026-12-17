@@ -48,7 +48,10 @@ class CoolapkMcpReader @Inject constructor(
 
         return try {
             val filterEngine = ContentFilterEngine.forPreferences(contentFilterStore.data.first())
-            val primaryState = fetchPrimary(name, args, page)
+            if (isSessionChanged(initialRevision)) {
+                return finalizeResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
+            }
+            val primaryState = fetchPrimary(name, args, page, initialRevision)
             if (isSessionChanged(initialRevision)) {
                 return finalizeResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
             }
@@ -57,7 +60,7 @@ class CoolapkMcpReader @Inject constructor(
                 is LoadingState.Error -> finalizeResult(primaryState.errMsg, isError = true)
                 is LoadingState.Empty,
                 is LoadingState.Loading,
-                -> finalizeResult(EMPTY_CONTENT_MESSAGE, isError = false)
+                -> finalizeResult(EMPTY_CONTENT_MESSAGE, isError = false, initialRevision = initialRevision)
 
                 is LoadingState.Success -> {
                     val items = mutableListOf<HomeFeedResponse.Data>()
@@ -69,10 +72,10 @@ class CoolapkMcpReader @Inject constructor(
                     var preverifiedTopic: HomeFeedResponse.Data? = null
                     if (name == "get_topic") {
                         val topic = items.firstOrNull()
-                            ?: return finalizeResult(EMPTY_CONTENT_MESSAGE, isError = false)
+                            ?: return finalizeResult(EMPTY_CONTENT_MESSAGE, isError = false, initialRevision = initialRevision)
                         val normalizedTopic = topic.copy(entityType = "topic")
                         if (!isTopicVisible(normalizedTopic, queryTag, filterEngine)) {
-                            return finalizeResult(EMPTY_CONTENT_MESSAGE, isError = false)
+                            return finalizeResult(EMPTY_CONTENT_MESSAGE, isError = false, initialRevision = initialRevision)
                         }
                         if (isSessionChanged(initialRevision)) {
                             return finalizeResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
@@ -116,6 +119,7 @@ class CoolapkMcpReader @Inject constructor(
         name: String,
         args: JsonObject,
         page: Int,
+        initialRevision: Long,
     ): LoadingState<*> = when (name) {
         "search" -> {
             val query = args["query"]?.jsonPrimitive?.content?.trim().orEmpty()
@@ -134,6 +138,7 @@ class CoolapkMcpReader @Inject constructor(
                 page = page,
                 lastItem = null,
                 verifyCaptcha = false,
+                expectedAccountRevision = initialRevision,
             ).first()
         }
 
@@ -142,6 +147,7 @@ class CoolapkMcpReader @Inject constructor(
             networkRepo.getFeedContent(
                 url = "/v6/feed/detail?id=$id",
                 verifyCaptcha = false,
+                expectedAccountRevision = initialRevision,
             ).first()
         }
 
@@ -158,12 +164,17 @@ class CoolapkMcpReader @Inject constructor(
                 blockStatus = 0,
                 fromFeedAuthor = 0,
                 verifyCaptcha = false,
+                expectedAccountRevision = initialRevision,
             ).first()
         }
 
         "get_user" -> {
             val uid = args["uid"]?.jsonPrimitive?.content.orEmpty()
-            networkRepo.getUserSpace(uid = uid, verifyCaptcha = false).first()
+            networkRepo.getUserSpace(
+                uid = uid,
+                verifyCaptcha = false,
+                expectedAccountRevision = initialRevision,
+            ).first()
         }
 
         "get_topic" -> {
@@ -173,6 +184,7 @@ class CoolapkMcpReader @Inject constructor(
                 tag = tag,
                 id = null,
                 verifyCaptcha = false,
+                expectedAccountRevision = initialRevision,
             ).first()
         }
 
@@ -186,9 +198,6 @@ class CoolapkMcpReader @Inject constructor(
         initialRevision: Long,
         target: MutableList<HomeFeedResponse.Data>,
     ): McpToolResult? {
-        if (isSessionChanged(initialRevision)) {
-            return finalizeResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
-        }
         val tabs = topic.tabList.orEmpty()
         var discussionTabUrl: String? = null
         var discussionTabTitle: String? = null
@@ -210,6 +219,7 @@ class CoolapkMcpReader @Inject constructor(
                 lastItem = null,
                 page = page,
                 verifyCaptcha = false,
+                expectedAccountRevision = initialRevision,
             ).first()
         } else {
             val resolvedTag = topic.title?.takeIf(String::isNotBlank) ?: fallbackTag
@@ -223,6 +233,7 @@ class CoolapkMcpReader @Inject constructor(
                 page = page,
                 lastItem = null,
                 verifyCaptcha = false,
+                expectedAccountRevision = initialRevision,
             ).first()
         }
 
@@ -263,9 +274,11 @@ class CoolapkMcpReader @Inject constructor(
             val sanitized = if (preverifiedTopic != null && raw === preverifiedTopic) {
                 preverifiedTopic
             } else {
+                val authorUids = collectAuthorUids(raw, resolvedType)
                 val normalized = normalizeIdentity(raw, resolvedType)
                 sanitizeIfVisible(
                     item = normalized,
+                    authorUids = authorUids,
                     queryTag = if (resolvedType == "topic") queryTag else null,
                     filterEngine = filterEngine,
                 ) ?: continue
@@ -337,18 +350,31 @@ class CoolapkMcpReader @Inject constructor(
 
         val output = rows.joinToString("\n\n")
         if (output.isEmpty()) {
-            return finalizeResult(EMPTY_CONTENT_MESSAGE, isError = false)
+            return finalizeResult(EMPTY_CONTENT_MESSAGE, isError = false, initialRevision = initialRevision)
         }
-        return finalizeResult(output, isError = false)
+        return finalizeResult(output, isError = false, initialRevision = initialRevision)
     }
 
-    // 过滤前统一解析嵌套 userInfo 中的作者标识，保证作者规则与最终展示一致。
+    // 保留所有候选作者 UID，避免嵌套 userInfo 或 fromuid 与顶层字段不一致时漏检。
+    private fun collectAuthorUids(
+        raw: HomeFeedResponse.Data,
+        resolvedType: String,
+    ): List<String> = buildList {
+        raw.uid?.takeIf(String::isNotBlank)?.let(::add)
+        raw.userInfo?.uid?.takeIf(String::isNotBlank)?.let(::add)
+        raw.fromuid?.takeIf(String::isNotBlank)?.let(::add)
+        if (resolvedType == "user") {
+            raw.id?.takeIf(String::isNotBlank)?.let(::add)
+        }
+    }.distinct()
+
     private fun normalizeIdentity(
         raw: HomeFeedResponse.Data,
         resolvedType: String,
     ): HomeFeedResponse.Data {
         val resolvedUid = raw.uid?.takeIf(String::isNotBlank)
             ?: raw.userInfo?.uid?.takeIf(String::isNotBlank)
+            ?: raw.fromuid?.takeIf(String::isNotBlank)
             ?: if (resolvedType == "user") raw.id?.takeIf(String::isNotBlank) else null
         val resolvedUsername = raw.username?.takeIf(String::isNotBlank)
             ?: raw.userInfo?.username?.takeIf(String::isNotBlank)
@@ -364,19 +390,20 @@ class CoolapkMcpReader @Inject constructor(
         queryTag: String?,
         filterEngine: ContentFilterEngine,
     ): Boolean {
-        val title = topic.title.orEmpty()
-        if (title.isNotBlank() && blackListRepo.checkTopic(title)) return false
-        if (!queryTag.isNullOrBlank() && blackListRepo.checkTopic(queryTag)) return false
+        val candidateTopics = listOfNotNull(
+            topic.title?.takeIf(String::isNotBlank),
+            queryTag?.takeIf(String::isNotBlank),
+        ).distinct()
+        for (candidate in candidateTopics) {
+            if (blackListRepo.checkTopic(candidate)) return false
+        }
         if (filterEngine.isEnabled) {
             val input = FilterInput(
                 scope = FilterScope.FEED,
                 key = topic.id?.takeIf(String::isNotBlank)?.let { "TOPIC:$it" },
                 author = null,
                 text = listOfNotNull(topic.title, topic.description, topic.intro, topic.message).joinToString("\n"),
-                topics = listOfNotNull(
-                    topic.title?.takeIf(String::isNotBlank),
-                    queryTag?.takeIf(String::isNotBlank),
-                ).distinct(),
+                topics = candidateTopics,
                 topicIds = listOfNotNull(topic.id?.takeIf(String::isNotBlank)),
             )
             if (filterEngine.match(input) != null) return false
@@ -386,6 +413,7 @@ class CoolapkMcpReader @Inject constructor(
 
     private suspend fun sanitizeIfVisible(
         item: HomeFeedResponse.Data,
+        authorUids: List<String>,
         queryTag: String?,
         filterEngine: ContentFilterEngine,
     ): HomeFeedResponse.Data? {
@@ -394,13 +422,14 @@ class CoolapkMcpReader @Inject constructor(
         }
 
         if (filterEngine.match(item) != null) return null
-
-        val authorUids = buildList {
-            item.uid?.takeIf(String::isNotBlank)?.let(::add)
-            if (item.entityType == "user") {
-                item.id?.takeIf(String::isNotBlank)?.let(::add)
+        if (filterEngine.isEnabled) {
+            for (uid in authorUids) {
+                if (uid != item.uid && filterEngine.match(item.copy(uid = uid)) != null) {
+                    return null
+                }
             }
-        }.distinct()
+        }
+
         for (uid in authorUids) {
             if (blackListRepo.checkUid(uid)) return null
         }
@@ -474,7 +503,11 @@ class CoolapkMcpReader @Inject constructor(
             return candidate
         }
 
-        internal fun finalizeResult(text: String, isError: Boolean): McpToolResult {
+        internal fun finalizeResult(
+            text: String,
+            isError: Boolean,
+            initialRevision: Long? = null,
+        ): McpToolResult {
             if (isError) {
                 val sanitized = plainText(text).ifEmpty { DEFAULT_ERROR_MESSAGE }
                 return McpToolResult(sanitized, isError = true)
@@ -485,7 +518,14 @@ class CoolapkMcpReader @Inject constructor(
             } else {
                 text
             }
-            return McpToolResult(finalText, isError = false)
+            return McpToolResult(
+                text = finalText,
+                isError = false,
+                isValidBeforeWrite = initialRevision?.let { rev ->
+                    { CookieUtil.accountSession.revision == rev }
+                },
+                invalidatedText = if (initialRevision != null) ACCOUNT_SWITCHED_MESSAGE else null,
+            )
         }
 
         internal fun plainText(source: String?): String {

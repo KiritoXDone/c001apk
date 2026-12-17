@@ -22,11 +22,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -44,6 +47,8 @@ import kotlinx.serialization.json.put
 data class McpToolResult(
     val text: String,
     val isError: Boolean,
+    val isValidBeforeWrite: (() -> Boolean)? = null,
+    val invalidatedText: String? = null,
 )
 
 typealias McpToolReader = suspend (name: String, args: JsonObject) -> McpToolResult
@@ -116,7 +121,20 @@ class McpServer(
     private class ActiveConnection(
         val socket: Socket,
         @Volatile var authVersion: Long = 0L,
+        @Volatile var job: Job? = null,
     )
+
+    internal sealed interface DispatchOutcome {
+        data object Accepted : DispatchOutcome
+        data object BadRequest : DispatchOutcome
+        data class JsonResponse(
+            val payload: JsonObject,
+            val toolName: String? = null,
+            val succeeded: Boolean = false,
+            val isValidBeforeWrite: (() -> Boolean)? = null,
+            val invalidatedPayload: JsonObject? = null,
+        ) : DispatchOutcome
+    }
 
     private val lifecycleLock = Any()
     private val rateLock = Any()
@@ -155,10 +173,11 @@ class McpServer(
             currentToken = newToken
             tokenVersion.incrementAndGet()
         }
-        // 轮换密钥后立即中断使用旧版本认证的活动连接，收窄在途响应窗口。
+        // 轮换密钥后立即取消旧版本认证任务并关闭连接，避免在途工具继续占用额度。
         activeConnections.forEach { connection ->
             val authVersion = connection.authVersion
             if (authVersion in 1L until newVersion) {
+                connection.job?.cancel(CancellationException("MCP token rotated"))
                 runCatching { connection.socket.close() }
             }
         }
@@ -204,7 +223,10 @@ class McpServer(
             allowLanBound = false
         }
         runCatching { socketToClose?.close() }
-        activeConnections.forEach { connection -> runCatching { connection.socket.close() } }
+        activeConnections.forEach { connection ->
+            connection.job?.cancel(CancellationException("MCP server stopped"))
+            runCatching { connection.socket.close() }
+        }
         activeConnections.clear()
         scopeToCancel?.cancel()
     }
@@ -247,14 +269,18 @@ class McpServer(
             }
 
             try {
-                val job = scope.launch {
+                val job = scope.launch(start = CoroutineStart.LAZY) {
                     try {
                         handleConnection(connection)
                     } finally {
                         releaseConnection()
                     }
                 }
+                connection.job = job
                 job.invokeOnCompletion { releaseConnection() }
+                if (!job.start()) {
+                    releaseConnection()
+                }
             } catch (e: CancellationException) {
                 releaseConnection()
                 throw e
@@ -274,12 +300,12 @@ class McpServer(
             if (!isAllowedRemoteAddress(socket.inetAddress, allowLanBound) ||
                 request.headers.containsKey("origin")
             ) {
-                writeResponse(socket, 403, "Forbidden")
+                writeResponseWithTimeout(socket, 403, "Forbidden")
                 return
             }
 
             if (request.target != MCP_PATH) {
-                writeResponse(socket, 404, "Not Found")
+                writeResponseWithTimeout(socket, 404, "Not Found")
                 return
             }
 
@@ -294,7 +320,7 @@ class McpServer(
                 providedToken == null ||
                 !constantTimeEquals(providedToken, expectedToken)
             ) {
-                writeResponse(
+                writeResponseWithTimeout(
                     socket = socket,
                     statusCode = 401,
                     reason = "Unauthorized",
@@ -304,7 +330,7 @@ class McpServer(
             }
             connection.authVersion = expectedVersion
             if (!isAuthAndServerValid(expectedToken, expectedVersion)) {
-                writeResponse(
+                writeResponseWithTimeout(
                     socket = socket,
                     statusCode = 401,
                     reason = "Unauthorized",
@@ -314,7 +340,7 @@ class McpServer(
             }
 
             if (request.method != "POST") {
-                writeResponse(
+                writeResponseWithTimeout(
                     socket = socket,
                     statusCode = 405,
                     reason = "Method Not Allowed",
@@ -327,30 +353,29 @@ class McpServer(
             if (protocolVersions != null &&
                 (protocolVersions.size != 1 || protocolVersions.single() !in SUPPORTED_PROTOCOL_VERSIONS)
             ) {
-                writeResponse(socket, 400, "Bad Request")
+                writeResponseWithTimeout(socket, 400, "Bad Request")
                 return
             }
 
             val contentTypes = request.headers["content-type"]
             if (contentTypes == null || contentTypes.size != 1 || !isValidJsonContentType(contentTypes.single())) {
-                writeResponse(socket, 415, "Unsupported Media Type")
+                writeResponseWithTimeout(socket, 415, "Unsupported Media Type")
                 return
             }
 
             val expectValues = request.headers["expect"]
             if (expectValues != null) {
                 if (expectValues.size != 1 || !expectValues.single().equals("100-continue", ignoreCase = true)) {
-                    writeResponse(socket, 417, "Expectation Failed")
+                    writeResponseWithTimeout(socket, 417, "Expectation Failed")
                     return
                 }
-                socket.getOutputStream().write("HTTP/1.1 100 Continue\r\n\r\n".toByteArray(Charsets.US_ASCII))
-                socket.getOutputStream().flush()
+                writeRawBytesWithTimeout(socket, CONTINUE_100_BYTES)
             }
 
             val bodyBytes = readHttpBody(socket, input, request.headers, deadlineNs)
 
             if (!isAuthAndServerValid(expectedToken, expectedVersion)) {
-                writeResponse(
+                writeResponseWithTimeout(
                     socket = socket,
                     statusCode = 401,
                     reason = "Unauthorized",
@@ -363,59 +388,80 @@ class McpServer(
                 val decoded = decodeStrictUtf8(bodyBytes)
                 jsonCodec.parseToJsonElement(decoded)
             } catch (_: CharacterCodingException) {
-                writeJsonResponse(socket, 400, "Bad Request", jsonRpcError(null, -32700, "JSON 格式错误"))
+                writeJsonResponseWithTimeout(socket, 400, "Bad Request", jsonRpcError(null, -32700, "JSON 格式错误"))
                 return
             } catch (_: SerializationException) {
-                writeJsonResponse(socket, 400, "Bad Request", jsonRpcError(null, -32700, "JSON 格式错误"))
+                writeJsonResponseWithTimeout(socket, 400, "Bad Request", jsonRpcError(null, -32700, "JSON 格式错误"))
                 return
             } catch (_: IllegalArgumentException) {
-                writeJsonResponse(socket, 400, "Bad Request", jsonRpcError(null, -32700, "JSON 格式错误"))
+                writeJsonResponseWithTimeout(socket, 400, "Bad Request", jsonRpcError(null, -32700, "JSON 格式错误"))
                 return
             }
 
-            val result = dispatch(element)
-
-            if (result == null) {
-                if (!isAuthAndServerValid(expectedToken, expectedVersion)) {
-                    writeResponse(
-                        socket = socket,
-                        statusCode = 401,
-                        reason = "Unauthorized",
-                        extraHeaders = listOf("WWW-Authenticate" to "Bearer"),
-                    )
-                    return
+            when (val outcome = dispatch(element)) {
+                DispatchOutcome.Accepted -> {
+                    if (!isAuthAndServerValid(expectedToken, expectedVersion)) {
+                        writeResponseWithTimeout(
+                            socket = socket,
+                            statusCode = 401,
+                            reason = "Unauthorized",
+                            extraHeaders = listOf("WWW-Authenticate" to "Bearer"),
+                        )
+                        return
+                    }
+                    writeResponseWithTimeout(socket, 202, "Accepted")
                 }
-                writeResponse(socket, 202, "Accepted")
-                return
-            }
 
-            val encodedBody = encodeJsonPayload(result)
-            if (!isAuthAndServerValid(expectedToken, expectedVersion)) {
-                writeResponse(
-                    socket = socket,
-                    statusCode = 401,
-                    reason = "Unauthorized",
-                    extraHeaders = listOf("WWW-Authenticate" to "Bearer"),
-                )
-                return
+                DispatchOutcome.BadRequest -> {
+                    if (!isAuthAndServerValid(expectedToken, expectedVersion)) {
+                        writeResponseWithTimeout(
+                            socket = socket,
+                            statusCode = 401,
+                            reason = "Unauthorized",
+                            extraHeaders = listOf("WWW-Authenticate" to "Bearer"),
+                        )
+                        return
+                    }
+                    writeResponseWithTimeout(socket, 400, "Bad Request")
+                }
+
+                is DispatchOutcome.JsonResponse -> {
+                    var encodedBody = encodeJsonPayload(outcome.payload)
+                    var callSucceeded = outcome.succeeded
+                    val sessionGuard = outcome.isValidBeforeWrite
+                    if (sessionGuard != null && !sessionGuard() && outcome.invalidatedPayload != null) {
+                        encodedBody = encodeJsonPayload(outcome.invalidatedPayload)
+                        callSucceeded = false
+                    }
+                    if (!isAuthAndServerValid(expectedToken, expectedVersion)) {
+                        writeResponseWithTimeout(
+                            socket = socket,
+                            statusCode = 401,
+                            reason = "Unauthorized",
+                            extraHeaders = listOf("WWW-Authenticate" to "Bearer"),
+                        )
+                        return
+                    }
+                    outcome.toolName?.let { name -> onCall?.invoke(name, callSucceeded) }
+                    writeResponseWithTimeout(
+                        socket = socket,
+                        statusCode = 200,
+                        reason = "OK",
+                        contentType = "application/json; charset=utf-8",
+                        body = encodedBody,
+                    )
+                }
             }
-            writeResponse(
-                socket = socket,
-                statusCode = 200,
-                reason = "OK",
-                contentType = "application/json; charset=utf-8",
-                body = encodedBody,
-            )
         } catch (e: HttpStatusException) {
-            runCatching { writeResponse(socket, e.statusCode, e.reason) }
+            runCatching { writeResponseWithTimeout(socket, e.statusCode, e.reason) }
         } catch (_: SocketTimeoutException) {
-            runCatching { writeResponse(socket, 408, "Request Timeout") }
+            runCatching { writeResponseWithTimeout(socket, 408, "Request Timeout") }
         } catch (e: CancellationException) {
             throw e
         } catch (_: IOException) {
-            // 连接已断开或因密钥轮换被主动关闭，无需再写入错误响应。
+            // 连接已断开、写入超时或因密钥轮换被主动关闭，无需再写入错误响应。
         } catch (_: Exception) {
-            runCatching { writeResponse(socket, 400, "Bad Request") }
+            runCatching { writeResponseWithTimeout(socket, 400, "Bad Request") }
         }
     }
 
@@ -424,46 +470,64 @@ class McpServer(
             tokenVersion.get() == expectedVersion &&
             constantTimeEquals(expectedToken, currentToken)
 
-    internal suspend fun dispatch(message: JsonElement): JsonObject? {
-        val obj = message as? JsonObject ?: return jsonRpcError(null, -32600, "请求无效")
+    internal suspend fun dispatch(message: JsonElement): DispatchOutcome {
+        val obj = message as? JsonObject
+            ?: return DispatchOutcome.JsonResponse(jsonRpcError(null, -32600, "请求无效"))
         val jsonRpcVersion = (obj["jsonrpc"] as? JsonPrimitive)?.takeIf { it.isString }?.content
         if (jsonRpcVersion != "2.0") {
-            return jsonRpcError(null, -32600, "请求无效")
+            return DispatchOutcome.JsonResponse(jsonRpcError(null, -32600, "请求无效"))
         }
 
+        val hasMethod = "method" in obj
         val hasId = "id" in obj
-        val idElement = obj["id"]
-        val methodElement = obj["method"]
-        val method = (methodElement as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val hasResult = "result" in obj
+        val hasError = "error" in obj
 
-        if (method != null && !hasId) {
-            return null
+        if (!hasMethod) {
+            if ("params" in obj || !(hasResult xor hasError)) {
+                return DispatchOutcome.BadRequest
+            }
+            val idElement = obj["id"]
+            val validResponseId = validateJsonRpcId(idElement) != null || (hasError && idElement is JsonNull)
+            if (!validResponseId) {
+                return DispatchOutcome.BadRequest
+            }
+            if (hasError && !isValidJsonRpcErrorObject(obj["error"])) {
+                return DispatchOutcome.BadRequest
+            }
+            return DispatchOutcome.Accepted
         }
 
-        val validId = validateJsonRpcId(idElement) ?: return jsonRpcError(null, -32600, "请求编号无效")
-
-        if (methodElement == null) {
-            val hasResult = "result" in obj
-            val hasError = "error" in obj
-            return if (hasResult xor hasError) null else jsonRpcError(validId, -32600, "请求无效")
-        }
-        if (method == null) {
-            return jsonRpcError(validId, -32600, "请求无效")
-        }
-
+        val method = (obj["method"] as? JsonPrimitive)
+            ?.takeIf { it.isString && it.content.isNotEmpty() }
+            ?.content
         val paramsElement = obj["params"]
+        val paramsValid = paramsElement == null || paramsElement is JsonObject
+
+        if (!hasId) {
+            if (method == null || hasResult || hasError || !paramsValid) {
+                return DispatchOutcome.BadRequest
+            }
+            return DispatchOutcome.Accepted
+        }
+
+        val validId = validateJsonRpcId(obj["id"])
+            ?: return DispatchOutcome.JsonResponse(jsonRpcError(null, -32600, "请求编号无效"))
+        if (method == null || hasResult || hasError) {
+            return DispatchOutcome.JsonResponse(jsonRpcError(validId, -32600, "请求无效"))
+        }
         val params = when {
             paramsElement == null -> EMPTY_JSON_OBJECT
             paramsElement is JsonObject -> paramsElement
-            else -> return invalidParams(validId)
+            else -> return DispatchOutcome.JsonResponse(invalidParams(validId))
         }
 
         return when (method) {
-            "initialize" -> handleInitialize(validId, params)
-            "ping" -> jsonRpcOk(validId, EMPTY_JSON_OBJECT)
-            "tools/list" -> jsonRpcOk(validId, TOOLS_LIST_RESULT)
+            "initialize" -> DispatchOutcome.JsonResponse(handleInitialize(validId, params))
+            "ping" -> DispatchOutcome.JsonResponse(jsonRpcOk(validId, EMPTY_JSON_OBJECT))
+            "tools/list" -> DispatchOutcome.JsonResponse(jsonRpcOk(validId, TOOLS_LIST_RESULT))
             "tools/call" -> handleToolCall(validId, params)
-            else -> jsonRpcError(validId, -32601, "不支持此方法")
+            else -> DispatchOutcome.JsonResponse(jsonRpcError(validId, -32601, "不支持此方法"))
         }
     }
 
@@ -508,12 +572,12 @@ class McpServer(
         )
     }
 
-    private suspend fun handleToolCall(id: JsonPrimitive, params: JsonObject): JsonObject {
+    private suspend fun handleToolCall(id: JsonPrimitive, params: JsonObject): DispatchOutcome {
         val toolName = (params["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content
         val arguments = params["arguments"] as? JsonObject
         val spec = toolName?.let { TOOL_SPECS[it] }
         if (toolName == null || spec == null || arguments == null || !validateToolArgs(spec, arguments)) {
-            return invalidParams(id)
+            return DispatchOutcome.JsonResponse(invalidParams(id))
         }
 
         val nowNs = clockNs()
@@ -529,8 +593,11 @@ class McpServer(
             }
         }
         if (!acquired) {
-            onCall?.invoke(toolName, false)
-            return toolCallOk(id, "请求过于频繁，请稍后再试", isError = true)
+            return DispatchOutcome.JsonResponse(
+                payload = toolCallOk(id, "请求过于频繁，请稍后再试", isError = true),
+                toolName = toolName,
+                succeeded = false,
+            )
         }
 
         val result = try {
@@ -549,8 +616,13 @@ class McpServer(
             }
         }
 
-        onCall?.invoke(toolName, !result.isError)
-        return toolCallOk(id, result.text, result.isError)
+        return DispatchOutcome.JsonResponse(
+            payload = toolCallOk(id, result.text, result.isError),
+            toolName = toolName,
+            succeeded = !result.isError,
+            isValidBeforeWrite = result.isValidBeforeWrite,
+            invalidatedPayload = result.invalidatedText?.let { toolCallOk(id, it, isError = true) },
+        )
     }
 
     private fun readHttpRequestHeaders(
@@ -797,13 +869,13 @@ class McpServer(
     private fun encodeJsonPayload(payload: JsonObject): ByteArray =
         jsonCodec.encodeToString(JsonObject.serializer(), payload).toByteArray(Charsets.UTF_8)
 
-    private fun writeJsonResponse(
+    private suspend fun writeJsonResponseWithTimeout(
         socket: Socket,
         statusCode: Int,
         reason: String,
         payload: JsonObject,
     ) {
-        writeResponse(
+        writeResponseWithTimeout(
             socket = socket,
             statusCode = statusCode,
             reason = reason,
@@ -812,7 +884,28 @@ class McpServer(
         )
     }
 
-    private fun writeResponse(
+    // 阻塞 Socket 写入不受 soTimeout 限制，独立超时看门狗到时关闭连接释放线程与许可。
+    private suspend fun writeRawBytesWithTimeout(socket: Socket, bytes: ByteArray) {
+        val finished = AtomicBoolean(false)
+        coroutineScope {
+            val watchdog = launch(Dispatchers.IO) {
+                delay(WRITE_TIMEOUT_MS)
+                if (finished.compareAndSet(false, true)) {
+                    runCatching { socket.close() }
+                }
+            }
+            try {
+                val output = socket.getOutputStream()
+                output.write(bytes)
+                output.flush()
+            } finally {
+                finished.set(true)
+                watchdog.cancel()
+            }
+        }
+    }
+
+    private suspend fun writeResponseWithTimeout(
         socket: Socket,
         statusCode: Int,
         reason: String,
@@ -820,7 +913,7 @@ class McpServer(
         extraHeaders: List<Pair<String, String>> = emptyList(),
         body: ByteArray = ByteArray(0),
     ) {
-        val headerText = buildString {
+        val headerBytes = buildString {
             append("HTTP/1.1 ").append(statusCode).append(' ').append(reason).append("\r\n")
             append("Cache-Control: no-store\r\n")
             append("Connection: close\r\n")
@@ -831,13 +924,28 @@ class McpServer(
                 append(name).append(": ").append(value).append("\r\n")
             }
             append("Content-Length: ").append(body.size).append("\r\n\r\n")
+        }.toByteArray(Charsets.US_ASCII)
+
+        val finished = AtomicBoolean(false)
+        coroutineScope {
+            val watchdog = launch(Dispatchers.IO) {
+                delay(WRITE_TIMEOUT_MS)
+                if (finished.compareAndSet(false, true)) {
+                    runCatching { socket.close() }
+                }
+            }
+            try {
+                val output = socket.getOutputStream()
+                output.write(headerBytes)
+                if (body.isNotEmpty()) {
+                    output.write(body)
+                }
+                output.flush()
+            } finally {
+                finished.set(true)
+                watchdog.cancel()
+            }
         }
-        val output = socket.getOutputStream()
-        output.write(headerText.toByteArray(Charsets.US_ASCII))
-        if (body.isNotEmpty()) {
-            output.write(body)
-        }
-        output.flush()
     }
 
     private data class ParsedRequestHead(
@@ -881,10 +989,12 @@ class McpServer(
         private const val MAX_CONCURRENT_CONNECTIONS = 16
         private const val SOCKET_BACKLOG = 32
         private const val READ_TIMEOUT_NS = 5_000_000_000L
+        private const val WRITE_TIMEOUT_MS = 5_000L
         private const val BEARER_PREFIX = "Bearer "
 
         val SUPPORTED_PROTOCOL_VERSIONS = listOf("2025-11-25", "2025-06-18", "2025-03-26")
 
+        private val CONTINUE_100_BYTES = "HTTP/1.1 100 Continue\r\n\r\n".toByteArray(Charsets.US_ASCII)
         private val DISALLOWED_TRAILER_HEADERS = setOf(
             "authorization",
             "content-length",
@@ -1074,6 +1184,18 @@ class McpServer(
                 return primitive
             }
             return null
+        }
+
+        private fun isValidJsonRpcErrorObject(element: JsonElement?): Boolean {
+            val obj = element as? JsonObject ?: return false
+            val codePrimitive = obj["code"] as? JsonPrimitive ?: return false
+            if (codePrimitive.isString || !EXACT_INTEGER_REGEX.matches(codePrimitive.content) ||
+                codePrimitive.content.toLongOrNull() == null
+            ) {
+                return false
+            }
+            val messagePrimitive = obj["message"] as? JsonPrimitive ?: return false
+            return messagePrimitive.isString
         }
 
         private fun validateToolArgs(spec: ToolSpec, args: JsonObject): Boolean {

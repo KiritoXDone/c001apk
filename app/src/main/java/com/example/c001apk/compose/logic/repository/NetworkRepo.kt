@@ -71,16 +71,24 @@ class NetworkRepo internal constructor(
         api2Service.getHomeFeed(page, firstLaunch, installTime, firstItem, lastItem).await()
     }
 
-    suspend fun getFeedContent(url: String, verifyCaptcha: Boolean = false) = flowData {
+    suspend fun getFeedContent(
+        url: String,
+        verifyCaptcha: Boolean = false,
+        expectedAccountRevision: Long? = null,
+    ) = flowData {
         val id = ("https://api.coolapk.com" + url).toHttpUrl().queryParameter("id")
+        val revisionTag = expectedAccountRevision?.let {
+            com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision(it)
+        }
         try {
             apiService
                 .getFeedContent(
                     url,
                     if (verifyCaptcha) null
                     else com.example.c001apk.compose.logic.network.SkipCaptcha(),
+                    revisionTag,
                 )
-                .await()
+                .await(expectedAccountRevision)
         } catch (failure: com.example.c001apk.compose.logic.network.ApiFailure) {
             if (
                 verifyCaptcha ||
@@ -98,8 +106,9 @@ class NetworkRepo internal constructor(
                         .getFeedContent(
                             "https://www.coolapk.com/feed/$id",
                             com.example.c001apk.compose.logic.network.SkipCaptcha(),
+                            revisionTag,
                         )
-                        .await()
+                        .await(expectedAccountRevision)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -124,6 +133,7 @@ class NetworkRepo internal constructor(
         blockStatus: Int,
         fromFeedAuthor: Int,
         verifyCaptcha: Boolean = true,
+        expectedAccountRevision: Long? = null,
     ) = flowList {
         api2Service
             .getFeedContentReply(
@@ -138,8 +148,11 @@ class NetworkRepo internal constructor(
                 fromFeedAuthor,
                 if (verifyCaptcha) null
                 else com.example.c001apk.compose.logic.network.SkipCaptcha(),
+                expectedAccountRevision?.let {
+                    com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision(it)
+                },
             )
-            .await()
+            .await(expectedAccountRevision)
     }
 
     suspend fun getSearch(
@@ -152,6 +165,7 @@ class NetworkRepo internal constructor(
         page: Int,
         lastItem: String?,
         verifyCaptcha: Boolean = true,
+        expectedAccountRevision: Long? = null,
     ) = flowList {
         apiService
             .getSearch(
@@ -164,8 +178,11 @@ class NetworkRepo internal constructor(
                 page,
                 lastItem,
                 skipCaptcha = if (verifyCaptcha) null else com.example.c001apk.compose.logic.network.SkipCaptcha(),
+                expectedAccountRevision = expectedAccountRevision?.let {
+                    com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision(it)
+                },
             )
-            .await()
+            .await(expectedAccountRevision)
     }
 
     suspend fun getFeedSearch(
@@ -194,13 +211,17 @@ class NetworkRepo internal constructor(
         tag: String?,
         id: String?,
         verifyCaptcha: Boolean = true,
+        expectedAccountRevision: Long? = null,
     ) = flowData {
         api2Service.getTopicLayout(
             url,
             tag,
             id,
             skipCaptcha = if (verifyCaptcha) null else com.example.c001apk.compose.logic.network.SkipCaptcha(),
-        ).await()
+            expectedAccountRevision = expectedAccountRevision?.let {
+                com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision(it)
+            },
+        ).await(expectedAccountRevision)
     }
 
     suspend fun getProductLayout(id: String) = fire {
@@ -226,11 +247,18 @@ class NetworkRepo internal constructor(
         }
     }
 
-    suspend fun getUserSpace(uid: String, verifyCaptcha: Boolean = true) = flowData {
+    suspend fun getUserSpace(
+        uid: String,
+        verifyCaptcha: Boolean = true,
+        expectedAccountRevision: Long? = null,
+    ) = flowData {
         apiService.getUserSpace(
             uid,
             skipCaptcha = if (verifyCaptcha) null else com.example.c001apk.compose.logic.network.SkipCaptcha(),
-        ).await()
+            expectedAccountRevision = expectedAccountRevision?.let {
+                com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision(it)
+            },
+        ).await(expectedAccountRevision)
     }
 
     suspend fun getUserFeed(uid: String, page: Int, lastItem: String?, includeTop: Boolean = true) =
@@ -303,6 +331,7 @@ class NetworkRepo internal constructor(
         lastItem: String?,
         page: Int,
         verifyCaptcha: Boolean = true,
+        expectedAccountRevision: Long? = null,
     ) = flowList {
         api2Service.getDataList(
             url,
@@ -311,7 +340,10 @@ class NetworkRepo internal constructor(
             lastItem,
             page,
             skipCaptcha = if (verifyCaptcha) null else com.example.c001apk.compose.logic.network.SkipCaptcha(),
-        ).await()
+            expectedAccountRevision = expectedAccountRevision?.let {
+                com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision(it)
+            },
+        ).await(expectedAccountRevision)
     }
 
     suspend fun getEventDetail(id: String) = flow {
@@ -523,10 +555,17 @@ class NetworkRepo internal constructor(
         Result.success(apiService.postDelete(url, data).await())
     }
 
-    private suspend fun <T> Call<T>.await(): T {
-        val revision = CookieUtil.accountSession.revision
+    private suspend fun <T> Call<T>.await(expectedAccountRevision: Long? = null): T {
+        val revision = expectedAccountRevision ?: CookieUtil.accountSession.revision
+        if (revision != CookieUtil.accountSession.revision) {
+            throw CancellationException("账号已切换")
+        }
         return suspendCancellableCoroutine { continuation ->
             continuation.invokeOnCancellation { cancel() }
+            if (revision != CookieUtil.accountSession.revision) {
+                continuation.cancel(CancellationException("账号已切换"))
+                return@suspendCancellableCoroutine
+            }
             enqueue(
                 object : Callback<T> {
                     override fun onResponse(call: Call<T>, response: Response<T>) {

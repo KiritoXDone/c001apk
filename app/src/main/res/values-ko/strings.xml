@@ -281,6 +281,9 @@
     <string name="mcp_call_failed">실패</string>
     <string name="mcp_error_port_unavailable">이 포트에서 수신할 수 없습니다. 다른 포트로 다시 시도하세요</string>
     <string name="mcp_error_setup_failed">서버 설정에 실패했습니다. 앱을 다시 연 후 시도하세요</string>
+    <string name="mcp_error_disable_persist_failed">서버는 중지되었지만 비활성화 상태를 저장하지 못했습니다. 다음 실행 시 자동 시작을 막으려면 다시 시도하세요.</string>
+    <string name="mcp_retry_save_disable">비활성화 상태 저장 재시도</string>
+    <string name="mcp_lan_address_stale">LAN 주소가 더 이상 유효하지 않아 목록을 새로고침했습니다</string>
     <string name="mcp_notification_channel">MCP 서버</string>
     <string name="mcp_notification_title">c001apk · MCP 서버 실행 중</string>
     <string name="mcp_notification_text">설정의 ‘프로토콜 및 기기’에서 끌 수 있습니다</string>

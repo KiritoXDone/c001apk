@@ -283,6 +283,9 @@
     <string name="mcp_call_failed">Failed</string>
     <string name="mcp_error_port_unavailable">Unable to listen on this port. Try another port</string>
     <string name="mcp_error_setup_failed">Failed to configure server. Reopen the app and try again</string>
+    <string name="mcp_error_disable_persist_failed">Server stopped, but the disabled state was not saved. Retry turning it off to prevent auto-start next launch.</string>
+    <string name="mcp_retry_save_disable">Retry saving disabled state</string>
+    <string name="mcp_lan_address_stale">LAN address is no longer active; list refreshed</string>
     <string name="mcp_notification_channel">MCP server</string>
     <string name="mcp_notification_title">c001apk · MCP server running</string>
     <string name="mcp_notification_text">Turn off in Settings → Agreement and device</string>

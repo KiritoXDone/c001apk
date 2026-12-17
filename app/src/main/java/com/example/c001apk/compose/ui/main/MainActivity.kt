@@ -107,7 +107,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        mcpServiceManager.restoreIfNeeded()
+        mcpServiceManager.onAppForegrounded()
+    }
+
+    override fun onStop() {
+        mcpServiceManager.onAppBackgrounded()
+        super.onStop()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

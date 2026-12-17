@@ -281,6 +281,9 @@
     <string name="mcp_call_failed">失敗</string>
     <string name="mcp_error_port_unavailable">無法監聽連接埠，請更換連接埠後重試</string>
     <string name="mcp_error_setup_failed">服務設定失敗，請重新開啟應用程式後重試</string>
+    <string name="mcp_error_disable_persist_failed">服務已停止，但關閉狀態未儲存。請重試關閉，以免下次啟動自動開啟。</string>
+    <string name="mcp_retry_save_disable">重試儲存關閉狀態</string>
+    <string name="mcp_lan_address_stale">區域網路位址已失效，已自動重新整理</string>
     <string name="mcp_notification_channel">MCP 服務</string>
     <string name="mcp_notification_title">c001apk · MCP 服務執行中</string>
     <string name="mcp_notification_text">可在設定的「協議與裝置」中關閉</string>

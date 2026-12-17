@@ -3,6 +3,7 @@ package com.example.c001apk.compose.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.c001apk.compose.R
+import com.example.c001apk.compose.logic.mcp.McpCopyResult
 import com.example.c001apk.compose.logic.mcp.McpServiceManager
 import com.example.c001apk.compose.logic.mcp.McpUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -58,10 +59,12 @@ class McpViewModel @Inject constructor(
 
     fun copyConfig(host: String? = null) {
         viewModelScope.launch {
-            val copied = mcpServiceManager.copyConfig(host)
-            toastChannel.trySend(
-                if (copied) R.string.mcp_copied_secret_warning else R.string.mcp_copy_failed,
-            )
+            val messageRes = when (mcpServiceManager.copyConfig(host)) {
+                McpCopyResult.COPIED -> R.string.mcp_copied_secret_warning
+                McpCopyResult.STALE_LAN_ADDRESS -> R.string.mcp_lan_address_stale
+                McpCopyResult.FAILED -> R.string.mcp_copy_failed
+            }
+            toastChannel.trySend(messageRes)
         }
     }
 

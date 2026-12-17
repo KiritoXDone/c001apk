@@ -131,6 +131,14 @@ fun McpScreen(
                             enabled = !state.busy,
                             onValueChanged = viewModel::setEnabled,
                         )
+                        if (state.disablePersistPending && !state.running) {
+                            BasicListItem(
+                                leadingImageVector = MiuixIconVectors.refresh,
+                                headlineText = stringResource(R.string.mcp_retry_save_disable),
+                                enabled = !state.busy,
+                                onClick = { viewModel.setEnabled(false) },
+                            )
+                        }
                         BasicListItem(
                             leadingImageVector = MiuixIconVectors.tune,
                             headlineText = stringResource(R.string.mcp_port_title),
