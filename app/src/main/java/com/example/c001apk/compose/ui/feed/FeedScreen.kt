@@ -258,11 +258,16 @@ fun FeedScreen(
         return@BoxWithConstraints
     }
 
+    val currentPreferences = LocalUserPreferences.current
     val feedReady = filterData != null && viewModel.id == id && viewModel.targetReplyId == targetReplyId
     val loadedReplies = (viewModel.loadingState as? LoadingState.Success)?.response.orEmpty()
+    var pendingPinReplaceReply by remember(id, currentPreferences.accountRevision) {
+        mutableStateOf<HomeFeedResponse.Data?>(null)
+    }
     val visibleTopReply = filterData?.topReplyRows?.firstOrNull()
         ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
     val visibleReplyMe = filterData?.replyMeRows?.firstOrNull()
+        ?.takeUnless { it.id != null && it.id == viewModel.topId }
         ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
     val visibleReplies = remember(loadedReplies, contentFilter) {
         if (contentFilter.shouldHideFiltered) {
@@ -341,7 +346,6 @@ fun FeedScreen(
                 FEED_CONTENT_HORIZONTAL_PADDING
             } else null,
     ) {
-        val currentPreferences = LocalUserPreferences.current
         LaunchedEffect(
             viewModel.feedState,
             currentPreferences.isLogin,
@@ -648,73 +652,88 @@ fun FeedScreen(
                             )
                         }
 
-                        if (viewModel.listType == "lastupdate_desc") {
-                            if (!response.topReplyRows.isNullOrEmpty()) {
-                                response.topReplyRows?.getOrNull(0)
-                                    ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
-                                    ?.let { reply ->
-                                        item(key = "topReplyRows") {
-                                            FeedReplyCard(
-                                                data = reply,
-                                                onViewUser = onViewUser,
-                                                onShowTotalReply = ::onShowTotalReply,
-                                                onOpenLink = onOpenLink,
-                                                onCopyText = onCopyText,
-                                                onReport = onReport,
-                                                onLike = viewModel::onLike,
-                                                onDelete = { id, deleteType, frid ->
-                                                    viewModel.frid = frid
-                                                    viewModel.onDelete(id, deleteType)
-                                                },
-                                                onBlockUser = { uid, frid ->
-                                                    viewModel.frid = frid
-                                                    viewModel.onBlockUser(uid)
-                                                },
-                                                onReply = { rid, uid, username, frid ->
-                                                    viewModel.replyId = rid
-                                                    viewModel.replyUid = uid
-                                                    viewModel.replyName = username
-                                                    viewModel.frid = frid
-                                                    viewModel.replyType = "reply"
-                                                    launchReply()
-                                                },
-                                            )
-                                        }
+                        val canPinReply =
+                            currentPreferences.isLogin &&
+                                !state.isPublic &&
+                                !response.isVoteFeed &&
+                                response.uid == currentPreferences.uid
+                        val onToggleReplyTop: ((HomeFeedResponse.Data) -> Unit)? = if (canPinReply) {
+                            { reply ->
+                                if (!viewModel.updatingReplyTop) {
+                                    if (viewModel.hasOtherPinnedReply(reply.id)) {
+                                        pendingPinReplaceReply = reply
+                                    } else {
+                                        viewModel.toggleReplyTop(reply)
                                     }
+                                }
+                            }
+                        } else {
+                            null
+                        }
+
+                        if (viewModel.listType == "lastupdate_desc") {
+                            visibleTopReply?.let { reply ->
+                                item(key = "topReplyRows") {
+                                    FeedReplyCard(
+                                        data = reply,
+                                        isPinned = reply.id != null && reply.id == viewModel.topId,
+                                        onViewUser = onViewUser,
+                                        onShowTotalReply = ::onShowTotalReply,
+                                        onOpenLink = onOpenLink,
+                                        onCopyText = onCopyText,
+                                        onReport = onReport,
+                                        onLike = viewModel::onLike,
+                                        onDelete = { id, deleteType, frid ->
+                                            viewModel.frid = frid
+                                            viewModel.onDelete(id, deleteType)
+                                        },
+                                        onBlockUser = { uid, frid ->
+                                            viewModel.frid = frid
+                                            viewModel.onBlockUser(uid)
+                                        },
+                                        onReply = { rid, uid, username, frid ->
+                                            viewModel.replyId = rid
+                                            viewModel.replyUid = uid
+                                            viewModel.replyName = username
+                                            viewModel.frid = frid
+                                            viewModel.replyType = "reply"
+                                            launchReply()
+                                        },
+                                        onToggleTop = onToggleReplyTop?.let { toggle -> { toggle(reply) } },
+                                    )
+                                }
                             }
 
-                            if (!response.replyMeRows.isNullOrEmpty()) {
-                                response.replyMeRows?.getOrNull(0)
-                                    ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
-                                    ?.let { reply ->
-                                        item(key = "replyMeRows") {
-                                            FeedReplyCard(
-                                                data = reply,
-                                                onViewUser = onViewUser,
-                                                onShowTotalReply = ::onShowTotalReply,
-                                                onOpenLink = onOpenLink,
-                                                onCopyText = onCopyText,
-                                                onReport = onReport,
-                                                onLike = viewModel::onLike,
-                                                onDelete = { id, deleteType, frid ->
-                                                    viewModel.frid = frid
-                                                    viewModel.onDelete(id, deleteType)
-                                                },
-                                                onBlockUser = { uid, frid ->
-                                                    viewModel.frid = frid
-                                                    viewModel.onBlockUser(uid)
-                                                },
-                                                onReply = { rid, uid, username, frid ->
-                                                    viewModel.replyId = rid
-                                                    viewModel.replyUid = uid
-                                                    viewModel.replyName = username
-                                                    viewModel.frid = frid
-                                                    viewModel.replyType = "reply"
-                                                    launchReply()
-                                                },
-                                            )
-                                        }
-                                    }
+                            visibleReplyMe?.let { reply ->
+                                item(key = "replyMeRows") {
+                                    FeedReplyCard(
+                                        data = reply,
+                                        isPinned = reply.id != null && reply.id == viewModel.topId,
+                                        onViewUser = onViewUser,
+                                        onShowTotalReply = ::onShowTotalReply,
+                                        onOpenLink = onOpenLink,
+                                        onCopyText = onCopyText,
+                                        onReport = onReport,
+                                        onLike = viewModel::onLike,
+                                        onDelete = { id, deleteType, frid ->
+                                            viewModel.frid = frid
+                                            viewModel.onDelete(id, deleteType)
+                                        },
+                                        onBlockUser = { uid, frid ->
+                                            viewModel.frid = frid
+                                            viewModel.onBlockUser(uid)
+                                        },
+                                        onReply = { rid, uid, username, frid ->
+                                            viewModel.replyId = rid
+                                            viewModel.replyUid = uid
+                                            viewModel.replyName = username
+                                            viewModel.frid = frid
+                                            viewModel.replyType = "reply"
+                                            launchReply()
+                                        },
+                                        onToggleTop = onToggleReplyTop?.let { toggle -> { toggle(reply) } },
+                                    )
+                                }
                             }
                         }
 
@@ -726,6 +745,8 @@ fun FeedScreen(
                             showLoadingSkeletons = showEntrySkeletons,
                             loadingSkeletonCount = replySkeletonCount,
                             contentFilter = contentFilter,
+                            isPinnedReply = { it.id != null && it.id == viewModel.topId },
+                            onToggleReplyTop = onToggleReplyTop,
                             onViewUser = onViewUser,
                             onViewFeed = onViewFeed,
                             onOpenLink = onOpenLink,
@@ -798,6 +819,33 @@ fun FeedScreen(
                     destructive = true,
                 ) {
                     Text(stringResource(if (viewModel.deletingFeed) R.string.status_deleting else R.string.menu_delete))
+                }
+            },
+        )
+    }
+    pendingPinReplaceReply?.let { pendingReply ->
+        MiuixAlertDialog(
+            onDismissRequest = { pendingPinReplaceReply = null },
+            dismissEnabled = !viewModel.updatingReplyTop,
+            title = { Text(stringResource(R.string.feed_reply_pin_replace_title)) },
+            text = { Text(stringResource(R.string.feed_reply_pin_replace_summary)) },
+            dismissButton = {
+                MiuixDialogButton(
+                    onClick = { pendingPinReplaceReply = null },
+                    enabled = !viewModel.updatingReplyTop,
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+            confirmButton = {
+                MiuixDialogButton(
+                    onClick = {
+                        pendingPinReplaceReply = null
+                        viewModel.toggleReplyTop(pendingReply)
+                    },
+                    enabled = !viewModel.updatingReplyTop,
+                ) {
+                    Text(stringResource(R.string.action_confirm))
                 }
             },
         )

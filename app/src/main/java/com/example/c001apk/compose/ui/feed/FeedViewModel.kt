@@ -80,8 +80,12 @@ constructor(
     private var blockStatus = 0
     var fromFeedAuthor = 0
 
-    private var topId: String? = null
+    var topId by mutableStateOf<String?>(null)
+        private set
     private var meId: String? = null
+
+    var updatingReplyTop by mutableStateOf(false)
+        private set
 
     var articleList: List<FeedArticleContentBean>? = null
 
@@ -112,6 +116,8 @@ constructor(
     private var voteJob: kotlinx.coroutines.Job? = null
     private var aiSummaryJob: kotlinx.coroutines.Job? = null
     private var replyAnchorJob: kotlinx.coroutines.Job? = null
+    private var pinReplyJob: kotlinx.coroutines.Job? = null
+    private var pinRequestSeq = 0L
     private var aiSummaryPlanKey: String? = null
     private var isVoteFeed = false
     private var localFavoriteBusy = false
@@ -169,6 +175,130 @@ constructor(
             }
         }
     }
+
+    fun hasOtherPinnedReply(replyId: String?): Boolean =
+        !replyId.isNullOrBlank() && topId != null && topId != replyId
+
+    fun toggleReplyTop(reply: HomeFeedResponse.Data) {
+        val state = feedState as? LoadingState.Success ?: return
+        val feed = state.response
+        val targetId = reply.id?.takeIf(String::isNotBlank) ?: return
+        val account = CookieUtil.accountSession
+        if (updatingReplyTop || state.isPublic || feed.isVoteFeed || !account.isLogin || feed.uid != account.uid) {
+            return
+        }
+        val requestedFeedId = id
+        val isCancel = topId == targetId
+        val seq = ++pinRequestSeq
+        updatingReplyTop = true
+        pinReplyJob?.cancel()
+        pinReplyJob = viewModelScope.launch {
+            try {
+                val result = networkRepo.postReplyTop(
+                    feedId = requestedFeedId,
+                    replyId = if (isCancel) null else targetId,
+                ).first()
+                if (requestedFeedId != id || account.revision != CookieUtil.accountSession.revision) {
+                    return@launch
+                }
+                result.fold(
+                    onSuccess = { receipt ->
+                        applyReplyTopState(reply = reply, targetId = targetId, isCancel = isCancel)
+                        toastText = receipt
+                            ?: AppLanguage.getString(
+                                if (isCancel) R.string.feed_reply_unpinned else R.string.feed_reply_pinned,
+                            )
+                    },
+                    onFailure = { error ->
+                        toastText = (error as? Exception)?.let(ApiFailures::safeMessage)
+                            ?: error.message?.takeIf(String::isNotBlank)
+                            ?: AppLanguage.getString(R.string.error_load)
+                    },
+                )
+            } finally {
+                if (pinRequestSeq == seq) updatingReplyTop = false
+            }
+        }
+    }
+
+    private fun applyReplyTopState(
+        reply: HomeFeedResponse.Data,
+        targetId: String,
+        isCancel: Boolean,
+    ) {
+        val currentFeedState = feedState as? LoadingState.Success ?: return
+        val currentFeed = currentFeedState.response
+        val previousTop = currentFeed.topReplyRows?.firstOrNull()
+        val unpinnedPrevious = previousTop?.copy(username = stripTopBadge(previousTop.username))
+
+        if (isCancel) {
+            topId = null
+            feedState = currentFeedState.copy(response = currentFeed.copy(topReplyRows = null))
+            val currentList = loadingState
+            if (currentList is LoadingState.Success) {
+                val cleaned = currentList.response.map { item ->
+                    if (item.id == targetId) item.copy(username = stripTopBadge(item.username)) else item
+                }
+                val restored = if (
+                    listType == "lastupdate_desc" &&
+                    unpinnedPrevious != null &&
+                    unpinnedPrevious.id != meId &&
+                    cleaned.none { it.id == unpinnedPrevious.id }
+                ) {
+                    listOf(unpinnedPrevious) + cleaned
+                } else {
+                    cleaned
+                }
+                loadingState = LoadingState.Success(restored)
+            } else if (
+                currentList is LoadingState.Empty &&
+                listType == "lastupdate_desc" &&
+                unpinnedPrevious != null &&
+                unpinnedPrevious.id != meId
+            ) {
+                loadingState = LoadingState.Success(listOf(unpinnedPrevious))
+            }
+            return
+        }
+
+        val pinnedReply = reply.copy(username = withTopBadge(reply.username))
+        topId = targetId
+        feedState = currentFeedState.copy(
+            response = currentFeed.copy(topReplyRows = listOf(pinnedReply)),
+        )
+        val currentList = loadingState
+        if (currentList is LoadingState.Success) {
+            val updated = if (listType == "lastupdate_desc") {
+                val withoutTarget = currentList.response.filterNot { it.id == targetId }
+                if (
+                    unpinnedPrevious != null &&
+                    unpinnedPrevious.id != targetId &&
+                    unpinnedPrevious.id != meId &&
+                    withoutTarget.none { it.id == unpinnedPrevious.id }
+                ) {
+                    listOf(unpinnedPrevious) + withoutTarget
+                } else {
+                    withoutTarget
+                }
+            } else {
+                currentList.response.map { item ->
+                    when {
+                        item.id == targetId -> item.copy(username = withTopBadge(item.username))
+                        previousTop != null && item.id == previousTop.id ->
+                            item.copy(username = stripTopBadge(item.username))
+                        else -> item
+                    }
+                }
+            }
+            loadingState = LoadingState.Success(updated)
+        }
+    }
+
+    private fun stripTopBadge(username: String?): String? =
+        username?.removeSuffix(TOP_REPLY_BADGE)
+
+    private fun withTopBadge(username: String?): String? =
+        username?.let { if (it.endsWith(TOP_REPLY_BADGE)) it else "$it$TOP_REPLY_BADGE" }
 
     fun consumeFeedDeletion() {
         deletedFeedId = null
@@ -335,6 +465,9 @@ constructor(
         val revision = CookieUtil.accountSession.revision
         feedJob?.cancel()
         replyAnchorJob?.cancel()
+        pinRequestSeq++
+        pinReplyJob?.cancel()
+        updatingReplyTop = false
         feedJob =
             viewModelScope.launch(Dispatchers.IO) {
                 networkRepo
@@ -514,7 +647,9 @@ constructor(
     ): List<HomeFeedResponse.Data> {
         if (isVoteFeed) return response.distinctBy { it.entityId ?: it.id }
         response.forEach { item ->
-            item.username = "${item.username}${if (item.uid == feedUid) " [楼主]" else EMPTY_STRING}"
+            val authorTag = if (item.uid == feedUid) " [楼主]" else EMPTY_STRING
+            val topTag = if (listType != "lastupdate_desc" && item.id == topId) TOP_REPLY_BADGE else EMPTY_STRING
+            item.username = "${item.username}$authorTag$topTag"
             if (!item.replyRows.isNullOrEmpty()) {
                 item.replyRows =
                     item.replyRows?.map {
@@ -658,12 +793,12 @@ constructor(
     private fun getReplyTop(): HomeFeedResponse.Data? {
         val replyTop =
             when (frid ?: replyId) {
-                topId -> (feedState as LoadingState.Success).response.topReplyRows?.getOrNull(0)
+                topId -> (feedState as? LoadingState.Success)?.response?.topReplyRows?.getOrNull(0)
 
-                meId -> (feedState as LoadingState.Success).response.replyMeRows?.getOrNull(0)
+                meId -> (feedState as? LoadingState.Success)?.response?.replyMeRows?.getOrNull(0)
 
                 else ->
-                    (loadingState as LoadingState.Success).response.find {
+                    (loadingState as? LoadingState.Success)?.response?.find {
                         it.id == (frid ?: replyId)
                     }
             }
@@ -858,9 +993,11 @@ constructor(
     ): List<HomeFeedResponse.Data>? {
         var feedResponse = (feedState as LoadingState.Success).response
         feedResponse.topReplyRows?.getOrNull(0)?.let { reply ->
-            feedResponse =
-                if (reply.uid == uid) feedResponse.copy(topReplyRows = null)
-                else
+            if (reply.uid == uid) {
+                topId = null
+                feedResponse = feedResponse.copy(topReplyRows = null)
+            } else {
+                feedResponse =
                     feedResponse.copy(
                         topReplyRows =
                             listOf(
@@ -869,11 +1006,14 @@ constructor(
                                 ),
                             ),
                     )
+            }
         }
         feedResponse.replyMeRows?.getOrNull(0)?.let { reply ->
-            feedResponse =
-                if (reply.uid == uid) feedResponse.copy(replyMeRows = null)
-                else
+            if (reply.uid == uid) {
+                meId = null
+                feedResponse = feedResponse.copy(replyMeRows = null)
+            } else {
+                feedResponse =
                     feedResponse.copy(
                         replyMeRows =
                             listOf(
@@ -882,6 +1022,7 @@ constructor(
                                 ),
                             ),
                     )
+            }
         }
         feedState = LoadingState.Success(feedResponse)
         return if (frid.isNullOrEmpty()) null
@@ -1042,11 +1183,16 @@ constructor(
         } else {
             if (id in listOf(topId, meId)) {
                 var feedResponse = (feedState as LoadingState.Success).response
-                feedResponse =
-                    if (id == topId) feedResponse.copy(topReplyRows = null)
-                    else feedResponse.copy(replyMeRows = null)
+                if (id == topId) {
+                    topId = null
+                    feedResponse = feedResponse.copy(topReplyRows = null)
+                }
+                if (id == meId) {
+                    meId = null
+                    feedResponse = feedResponse.copy(replyMeRows = null)
+                }
                 feedState = LoadingState.Success(feedResponse)
-                null
+                if (response.any { it.id == id }) super.handleDeleteResponse(id, response) else null
             } else super.handleDeleteResponse(id, response)
         }
     }
@@ -1078,6 +1224,9 @@ constructor(
         voteJob?.cancel()
         aiSummaryJob?.cancel()
         replyAnchorJob?.cancel()
+        pinRequestSeq++
+        pinReplyJob?.cancel()
+        updatingReplyTop = false
         aiSummaryPlanKey = null
         aiSummaryState = FeedAiSummaryState.Hidden
         submittingVote = false
@@ -1094,5 +1243,9 @@ constructor(
         feedTypeName = EMPTY_STRING
         feedState = LoadingState.Loading
         loadingState = LoadingState.Loading
+    }
+
+    private companion object {
+        const val TOP_REPLY_BADGE = " [置顶]"
     }
 }

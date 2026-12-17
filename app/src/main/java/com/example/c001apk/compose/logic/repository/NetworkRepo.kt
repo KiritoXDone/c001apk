@@ -495,6 +495,41 @@ class NetworkRepo internal constructor(
         Result.success(apiService.postDelete(url, data).await())
     }
 
+    suspend fun postReplyTop(feedId: String, replyId: String?) = fire {
+        val normalizedReplyId = replyId?.takeIf(String::isNotBlank)
+        val url = if (normalizedReplyId != null) "/v6/feed/addReplyTopToFeed" else "/v6/feed/cancelReplyTopFromFeed"
+        val fields = buildMap {
+            if (normalizedReplyId != null) put("replyId", normalizedReplyId)
+            put("feedId", feedId)
+        }
+        val raw = apiService.postReplyTop(url, fields).await().use { it.string() }
+        val element = runCatching { com.google.gson.JsonParser.parseString(raw) }.getOrNull()
+        val root = element?.takeIf { it.isJsonObject }?.asJsonObject
+            ?: throw ApiFailure(ApiFailureKind.INVALID_RESPONSE, "Invalid reply top response")
+        val errorCode = root.get("error")?.takeIf { it.isJsonPrimitive }?.let {
+            runCatching { it.asInt }.getOrNull()
+        }
+        val statusCode = root.get("status")?.takeIf { it.isJsonPrimitive }?.let {
+            runCatching { it.asInt }.getOrNull()
+        }
+        val message = root.get("message")
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+            ?.asString
+            ?.trim()
+        if ((errorCode != null && errorCode != 0) || (statusCode != null && statusCode < 0) || !message.isNullOrEmpty()) {
+            throw ApiFailure(
+                ApiFailureKind.BUSINESS,
+                mapServerMessage(message),
+            )
+        }
+        val receipt = root.get("data")
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+            ?.asString
+            ?.trim()
+            ?.takeIf(String::isNotEmpty)
+        Result.success(receipt)
+    }
+
     private suspend fun <T> Call<T>.await(): T {
         val revision = CookieUtil.accountSession.revision
         return suspendCancellableCoroutine { continuation ->
