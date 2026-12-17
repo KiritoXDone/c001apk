@@ -18,7 +18,9 @@ import com.example.c001apk.compose.logic.smid.DigitalUnionRepository
 import com.example.c001apk.compose.ui.base.PrefsViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Created by bggRGjQaUbCoE on 2024/5/31 */
@@ -94,12 +96,35 @@ constructor(
         viewModelScope.launch { userPreferencesRepository.setUseLargeFeedDetailImages(value) }
     }
 
+    var toastText by mutableStateOf<String?>(null)
+        private set
+
+    fun consumeToast() {
+        toastText = null
+    }
+
     fun setFoldLongFeeds(value: Boolean) {
-        viewModelScope.launch { userPreferencesRepository.setFoldLongFeeds(value) }
+        viewModelScope.launch {
+            try {
+                userPreferencesRepository.setFoldLongFeeds(value)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: IOException) {
+                toastText = AppLanguage.getString(R.string.settings_device_save_failed)
+            }
+        }
     }
 
     fun setAutoLoadHomeFeed(value: Boolean) {
-        viewModelScope.launch { userPreferencesRepository.setAutoLoadHomeFeed(value) }
+        viewModelScope.launch {
+            try {
+                userPreferencesRepository.setAutoLoadHomeFeed(value)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: IOException) {
+                toastText = AppLanguage.getString(R.string.settings_device_save_failed)
+            }
+        }
     }
 
     var generatingId by mutableStateOf(false)

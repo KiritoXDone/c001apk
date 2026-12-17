@@ -273,8 +273,10 @@ internal class DebugAutomation(
             "prefsGet" -> describePreferences(entryPoint)
             "prefsSet" -> {
                 val key = request.optString("key")
+                val hasValue = request.has("value") && !request.isNull("value")
                 val value = request.optString("value")
-                require(key.isNotEmpty() && value.isNotEmpty()) {
+                val allowEmpty = key == "topicSortType"
+                require(key.isNotEmpty() && hasValue && (allowEmpty || value.isNotEmpty())) {
                     "prefsSet requires a non-empty key and value"
                 }
                 runBlocking { applyPreference(entryPoint, key, value) }

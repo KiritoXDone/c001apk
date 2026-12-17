@@ -85,7 +85,7 @@
     <string name="settings_home_tabs">Home tabs</string>
     <string name="settings_home_tabs_summary">Choose and reorder the tabs shown on Home</string>
     <string name="settings_auto_load_home_feed">Auto-load Home feed on launch</string>
-    <string name="settings_auto_load_home_feed_summary">Wait until you tap or pull to refresh before loading the Home feed</string>
+    <string name="settings_auto_load_home_feed_summary">When off, the Home feed loads only after you tap or pull to refresh</string>
     <string name="settings_show_carousel">Show carousel banner</string>
     <string name="settings_show_carousel_summary">Featured images and events at the top of the feed</string>
     <string name="settings_show_channels">Show channel shortcuts</string>

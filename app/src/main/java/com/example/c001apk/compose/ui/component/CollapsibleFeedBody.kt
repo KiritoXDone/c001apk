@@ -2,6 +2,7 @@ package com.example.c001apk.compose.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -30,7 +32,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
-// 列表页长正文折叠：超过 foldAbove 时先按自然高度测量，再单次布局裁切到 maxHeight 并附带渐变与展开按钮。
+// 列表页长正文折叠：按自然高度测量，超过 foldAbove 时裁切到 maxHeight 并附带渐变与展开按钮。
 @Composable
 internal fun CollapsibleFeedBody(
     feedKey: String?,
@@ -38,6 +40,7 @@ internal fun CollapsibleFeedBody(
     foldAbove: Dp,
     fadeColor: Color,
     modifier: Modifier = Modifier,
+    onFadeClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -46,6 +49,7 @@ internal fun CollapsibleFeedBody(
     var expanded by remember(feedKey) {
         mutableStateOf(CollapsibleFeedMemory.isExpanded(feedKey))
     }
+    val naturalHeightRef = remember(feedKey) { IntArray(1) }
     val onToggle = rememberHapticClick {
         val next = !expanded
         expanded = next
@@ -54,7 +58,6 @@ internal fun CollapsibleFeedBody(
 
     SubcomposeLayout(modifier = modifier) { constraints ->
         val isExpanded = expanded
-        var naturalHeight = 0
         val bodyConstraints = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
         val bodyPlaceables = subcompose("body") {
             Box(
@@ -63,7 +66,7 @@ internal fun CollapsibleFeedBody(
                     .clipToBounds()
                     .layout { measurable, c ->
                         val placeable = measurable.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-                        naturalHeight = placeable.height
+                        naturalHeightRef[0] = placeable.height
                         val visibleHeight = if (!isExpanded && placeable.height > foldAbovePx) {
                             minOf(placeable.height, maxHeightPx)
                         } else {
@@ -83,6 +86,7 @@ internal fun CollapsibleFeedBody(
             bodyPlaceables.maxOfOrNull { it.width } ?: 0,
         )
         val bodyHeight = bodyPlaceables.maxOfOrNull { it.height } ?: 0
+        val naturalHeight = naturalHeightRef[0].coerceAtLeast(bodyHeight)
         val overflows = naturalHeight > foldAbovePx
         val isCollapsed = overflows && !isExpanded
 
@@ -93,13 +97,18 @@ internal fun CollapsibleFeedBody(
         }
         val fadePlaceables = if (isCollapsed && fadeHeightPx > 0 && layoutWidth > 0) {
             subcompose("fade") {
+                // 拦截渐变遮罩下的点按，避免误触近乎不可见的链接，同时保留外层卡片点击与列表滚动。
                 Box(
-                    modifier = Modifier.background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            1f to fadeColor,
-                        ),
-                    ),
+                    modifier = Modifier
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                1f to fadeColor,
+                            ),
+                        )
+                        .pointerInput(onFadeClick) {
+                            detectTapGestures(onTap = { onFadeClick?.invoke() })
+                        },
                 )
             }.map { it.measure(Constraints.fixed(layoutWidth, fadeHeightPx)) }
         } else {

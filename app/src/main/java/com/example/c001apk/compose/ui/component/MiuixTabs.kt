@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -56,6 +57,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
@@ -87,12 +90,9 @@ internal fun MiuixPagerTabRow(
     onReselect: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
-    var lastTapTarget by remember(pagerState) { mutableStateOf<Int?>(null) }
     PagerTabSwipeAnnouncer(
         pagerState = pagerState,
         tabs = tabs,
-        lastTapTarget = { lastTapTarget },
-        onConsumeTapTarget = { lastTapTarget = null },
     )
     MiuixTabRow(
         tabs = tabs,
@@ -101,7 +101,6 @@ internal fun MiuixPagerTabRow(
             if (!pagerState.isScrollInProgress && index == pagerState.currentPage) {
                 onReselect()
             } else {
-                lastTapTarget = index
                 scope.launch { pagerState.springAnimateToPage(index) }
             }
         },
@@ -111,45 +110,60 @@ internal fun MiuixPagerTabRow(
     )
 }
 
-// 仅在开启读屏且用户通过滑动切页时播报目标标签，点击标签留给读屏自行播报。
+// 仅在页面活跃、开启读屏且用户通过手势滑动切页时播报目标标签，点击标签留给读屏自行播报。
 @Composable
 internal fun PagerTabSwipeAnnouncer(
     pagerState: PagerState,
     tabs: List<String>,
-    lastTapTarget: () -> Int?,
-    onConsumeTapTarget: () -> Unit,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val view = LocalView.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val currentResources by rememberUpdatedState(resources)
     val currentTabs by rememberUpdatedState(tabs)
-    val currentTapTarget by rememberUpdatedState(lastTapTarget)
-    val currentConsumeTap by rememberUpdatedState(onConsumeTapTarget)
+    val currentLifecycleOwner by rememberUpdatedState(lifecycleOwner)
+    var draggedSinceSettle by remember(pagerState, tabs.size) { mutableStateOf(false) }
     var lastSettledPage by remember(pagerState, tabs.size) {
         mutableIntStateOf(pagerState.settledPage)
     }
     LaunchedEffect(pagerState, tabs.size) {
-        snapshotFlow { pagerState.settledPage }.collect { page ->
-            if (page == lastSettledPage) return@collect
-            lastSettledPage = page
-            val tapped = currentTapTarget()
-            currentConsumeTap()
-            if (tapped == page) return@collect
-            val labels = currentTabs
-            if (page !in labels.indices) return@collect
-            if (!view.isAttachedToWindow || !view.isShown) return@collect
-            val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
-            if (manager?.isEnabled != true || !manager.isTouchExplorationEnabled) return@collect
-            val announcement = currentResources.getString(
-                R.string.accessibility_tab_selected,
-                labels[page],
-                page + 1,
-                labels.size,
-            )
-            @Suppress("DEPRECATION")
-            view.announceForAccessibility(announcement)
+        pagerState.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start) {
+                draggedSinceSettle = true
+            }
         }
+    }
+    LaunchedEffect(pagerState, tabs.size) {
+        snapshotFlow { pagerState.settledPage to pagerState.isScrollInProgress }
+            .collect { (page, scrolling) ->
+                if (page != lastSettledPage) {
+                    lastSettledPage = page
+                    val fromSwipe = draggedSinceSettle
+                    draggedSinceSettle = false
+                    if (!fromSwipe) return@collect
+                    val labels = currentTabs
+                    if (page !in labels.indices) return@collect
+                    if (!currentLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        return@collect
+                    }
+                    if (!view.isAttachedToWindow || !view.isShown) return@collect
+                    val manager =
+                        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+                    if (manager?.isEnabled != true || !manager.isTouchExplorationEnabled) return@collect
+                    val announcement = currentResources.getString(
+                        R.string.accessibility_tab_selected,
+                        labels[page],
+                        page + 1,
+                        labels.size,
+                    )
+                    // API 36 起弃用但仍保持事件派发，避免插入伪语义节点干扰读屏焦点的正常遍历。
+                    @Suppress("DEPRECATION")
+                    view.announceForAccessibility(announcement)
+                } else if (!scrolling) {
+                    draggedSinceSettle = false
+                }
+            }
     }
 }
 

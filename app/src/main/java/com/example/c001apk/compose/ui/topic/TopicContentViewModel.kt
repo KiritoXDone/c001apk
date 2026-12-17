@@ -25,6 +25,8 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -59,7 +61,13 @@ class TopicContentViewModel @AssistedInject constructor(
     fun rememberDiscussionSort(sort: ProductSortType) {
         if (sort !in setOf(ProductSortType.REPLY, ProductSortType.DATELINE, ProductSortType.HOT)) return
         viewModelScope.launch {
-            userPreferencesRepository.setTopicSortType(sort.name)
+            try {
+                userPreferencesRepository.setTopicSortType(sort.name)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: IOException) {
+                toastText = AppLanguage.getString(R.string.settings_device_save_failed)
+            }
         }
     }
 

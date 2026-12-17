@@ -47,15 +47,17 @@ fun TopicContentScreen(
     val sortOptions = remember(url) { topicSortOptions(url) }
     val sortable = sortOptions.isNotEmpty()
     val isDiscussionSort = remember(sortOptions) { isDiscussionSortOptions(sortOptions) }
-    var sortType by rememberSaveable(entityType, id, url) {
-        mutableStateOf(
-            if (isDiscussionSort) {
-                parseDiscussionSortType(prefs.topicSortType)
-            } else {
-                sortOptions.firstOrNull()?.value ?: ProductSortType.REPLY
-            },
-        )
+    val defaultSort = remember(sortOptions, isDiscussionSort, prefs.topicSortType) {
+        if (isDiscussionSort) {
+            parseDiscussionSortType(prefs.topicSortType)
+        } else {
+            sortOptions.firstOrNull()?.value ?: ProductSortType.REPLY
+        }
     }
+    var savedSortType by rememberSaveable(entityType, id, url) {
+        mutableStateOf(defaultSort)
+    }
+    val sortType = if (sortOptions.any { it.value == savedSortType }) savedSortType else defaultSort
 
     val viewModel =
         hiltViewModel<TopicContentViewModel, TopicContentViewModel.ViewModelFactory>(
@@ -85,7 +87,7 @@ fun TopicContentScreen(
                 if (sortable) {
                     {
                         TopicSortOptions(sortOptions, sortType) { selected ->
-                            sortType = selected
+                            savedSortType = selected
                             if (isDiscussionSort) {
                                 viewModel.rememberDiscussionSort(selected)
                             }

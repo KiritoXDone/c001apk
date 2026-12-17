@@ -4,6 +4,7 @@ import com.example.c001apk.compose.ui.contentfilter.FilteredContentNotice
 import com.example.c001apk.compose.logic.filter.FilterScope
 import com.example.c001apk.compose.logic.filter.filterInput
 
+import android.util.TypedValue
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,6 +39,7 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
+import com.example.c001apk.compose.logic.markdown.MarkdownContent
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.feedPriceDisplay
 import com.example.c001apk.compose.logic.model.tradeLink
@@ -54,6 +56,7 @@ import com.example.c001apk.compose.ui.component.MiuixMoreMenu
 import com.example.c001apk.compose.ui.component.NineImageView
 import com.example.c001apk.compose.ui.component.RichPostText
 import com.example.c001apk.compose.ui.component.rememberFeedCardExpansion
+import com.example.c001apk.compose.ui.theme.DefaultFontScale
 import com.example.c001apk.compose.ui.theme.cardBg
 import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.CookieUtil.isLogin
@@ -97,6 +100,7 @@ fun FeedCard(
     val expansion = if (isFeedContent) null else rememberFeedCardExpansion(data) {
         onViewFeed(data.id.orEmpty(), false)
     }
+    val openCardFeed: (() -> Unit)? = if (isFeedContent) null else expansion?.onOpen ?: ({ onViewFeed(data.id.orEmpty(), false) })
     Card(
         modifier =
             modifier
@@ -107,7 +111,7 @@ fun FeedCard(
                     else Modifier,
                 ),
         cornerRadius = if (isFeedContent) 0.dp else 16.dp,
-        onClick = if (isFeedContent) null else expansion?.onOpen ?: ({ onViewFeed(data.id.orEmpty(), false) }),
+        onClick = openCardFeed,
         onLongPress = { onCopyText(data.message) },
         showIndication = !isFeedContent,
     ) {
@@ -133,6 +137,7 @@ fun FeedCard(
             isFeedContent = isFeedContent,
             onViewFeed = onViewFeed,
             onCopyText = onCopyText,
+            onCardClick = openCardFeed,
             showTradeLinkHint = showTradeLinkHint,
             onDismissTradeLinkHint = onDismissTradeLinkHint,
             afterTitle = afterTitle,
@@ -276,6 +281,7 @@ fun FeedMessage(
     isFeedContent: Boolean,
     onViewFeed: (String, Boolean) -> Unit,
     onCopyText: (String?) -> Unit,
+    onCardClick: (() -> Unit)? = null,
     showTradeLinkHint: Boolean = false,
     onDismissTradeLinkHint: () -> Unit = {},
     afterTitle: (@Composable () -> Unit)? = null,
@@ -319,18 +325,37 @@ fun FeedMessage(
         Column(modifier.padding(top = 10.dp)) { afterTitle() }
     }
     if (!data.message.isNullOrEmpty()) {
-        val foldLongFeeds = !isFeedContent && LocalUserPreferences.current.foldLongFeeds
+        val prefs = LocalUserPreferences.current
+        val foldLongFeeds = !isFeedContent && prefs.foldLongFeeds
         if (foldLongFeeds) {
-            val lineHeight = with(LocalDensity.current) { (16f * 1.5f).sp.toDp() }
+            val isMarkdown = remember(data.message) {
+                MarkdownContent.parse(data.message, explicit = false, coolapk = true).isMarkdown
+            }
+            val density = LocalDensity.current
+            // 富文本由 TextView 按系统字体度量渲染，Markdown 由 Compose 文本渲染，分别换算实际行高。
+            val lineHeight = if (isMarkdown) {
+                with(density) { (16f * 1.5f).sp.toDp() }
+            } else {
+                val textPx = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP,
+                    16f * prefs.fontScale * DefaultFontScale,
+                    context.resources.displayMetrics,
+                )
+                with(density) { (textPx * 1.46f).toDp() }
+            }
+            val foldKey = data.id?.takeIf(String::isNotBlank)?.let {
+                "${prefs.accountRevision}:$it:${data.message.hashCode()}"
+            }
             CollapsibleFeedBody(
-                feedKey = data.id?.takeIf(String::isNotBlank),
+                feedKey = foldKey,
                 maxHeight = lineHeight * 8f,
                 foldAbove = lineHeight * 12f,
                 fadeColor = cardBg(),
                 modifier = modifier.padding(top = 10.dp),
+                onFadeClick = onCardClick,
             ) {
                 RichPostText(
-                    preview = true,
+                    preview = false,
                     text = data.message,
                     textSize = 16f,
                     lineSpacingMultiplier = 1.3f,

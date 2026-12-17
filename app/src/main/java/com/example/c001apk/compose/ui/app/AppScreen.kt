@@ -108,12 +108,9 @@ fun AppScreen(
         )
     val scope = rememberCoroutineScope()
     var refreshState by remember { mutableStateOf(false) }
-    var lastTapTarget by remember(pagerState) { mutableStateOf<Int?>(null) }
     PagerTabSwipeAnnouncer(
         pagerState = pagerState,
         tabs = tabList,
-        lastTapTarget = { lastTapTarget },
-        onConsumeTapTarget = { lastTapTarget = null },
     )
 
     val state = rememberCollapsingToolbarScaffoldState()
@@ -312,8 +309,6 @@ fun AppScreen(
                                                     onSelect = { selectedIndex ->
                                                         if (pagerState.currentPage == selectedIndex) {
                                                             refreshState = true
-                                                        } else {
-                                                            lastTapTarget = selectedIndex
                                                         }
                                                         scope.launch {
                                                             pagerState.springAnimateToPage(selectedIndex)

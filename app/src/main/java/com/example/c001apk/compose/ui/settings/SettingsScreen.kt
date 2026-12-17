@@ -76,6 +76,7 @@ import com.example.c001apk.compose.ui.component.settings.SwitchListItem
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
 import com.example.c001apk.compose.util.CacheDataManager.clearAllCache
 import com.example.c001apk.compose.util.CacheDataManager.getTotalCacheSize
+import com.example.c001apk.compose.util.makeToast
 import java.util.Formatter
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.basic.Icon
@@ -672,6 +673,12 @@ fun SettingsScreen(
                         viewModel.setHapticStrength(HapticStrength.options[it])
                     },
                 )
+            }
+        }
+        LaunchedEffect(viewModel.toastText) {
+            viewModel.toastText?.let {
+                viewModel.consumeToast()
+                context.makeToast(it)
             }
         }
     }

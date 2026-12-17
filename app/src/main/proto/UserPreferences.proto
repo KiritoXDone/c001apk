@@ -89,7 +89,7 @@ message UserPreferences {
   repeated IgnoredAppUpdateRecord ignoredAppUpdates = 78;
   bool autoOpenDownloadedApk = 79;
   bool foldLongFeeds = 80;
-  // Negative flag keeps auto-loading the home feed enabled by default on upgrade.
+  // 负向开关，保证升级后默认保持启动自动加载首页动态。
   bool disableAutoLoadHomeFeed = 81;
   string topicSortType = 82;
 }
