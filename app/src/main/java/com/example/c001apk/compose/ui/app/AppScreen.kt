@@ -71,6 +71,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
+import com.example.c001apk.compose.ui.component.PagerTabSwipeAnnouncer
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 /** Created by bggRGjQaUbCoE on 2024/6/10 */
@@ -107,6 +108,13 @@ fun AppScreen(
         )
     val scope = rememberCoroutineScope()
     var refreshState by remember { mutableStateOf(false) }
+    var lastTapTarget by remember(pagerState) { mutableStateOf<Int?>(null) }
+    PagerTabSwipeAnnouncer(
+        pagerState = pagerState,
+        tabs = tabList,
+        lastTapTarget = { lastTapTarget },
+        onConsumeTapTarget = { lastTapTarget = null },
+    )
 
     val state = rememberCollapsingToolbarScaffoldState()
     val headerScrollConnection = rememberCollapsingHeaderScrollConnection(state.toolbarState)
@@ -304,6 +312,8 @@ fun AppScreen(
                                                     onSelect = { selectedIndex ->
                                                         if (pagerState.currentPage == selectedIndex) {
                                                             refreshState = true
+                                                        } else {
+                                                            lastTapTarget = selectedIndex
                                                         }
                                                         scope.launch {
                                                             pagerState.springAnimateToPage(selectedIndex)

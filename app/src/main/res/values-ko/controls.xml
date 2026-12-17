@@ -24,6 +24,7 @@
     <string name="action_import">가져오기</string>
     <string name="action_export">내보내기</string>
     <string name="action_collapse">접기</string>
+    <string name="accessibility_tab_selected">%1$s, 탭 %2$d/%3$d</string>
     <string name="status_loading">불러오는 중…</string>
     <string name="status_sending">보내는 중…</string>
     <string name="status_saving">저장 중…</string>

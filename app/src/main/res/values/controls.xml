@@ -24,6 +24,7 @@
     <string name="action_import">导入</string>
     <string name="action_export">导出</string>
     <string name="action_collapse">收起</string>
+    <string name="accessibility_tab_selected">%1$s，标签 %2$d/%3$d</string>
     <string name="status_loading">加载中…</string>
     <string name="status_sending">发送中…</string>
     <string name="status_saving">保存中…</string>

@@ -1,5 +1,7 @@
 package com.example.c001apk.compose.ui.component
 
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -23,10 +25,15 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,8 +42,11 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,6 +87,13 @@ internal fun MiuixPagerTabRow(
     onReselect: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
+    var lastTapTarget by remember(pagerState) { mutableStateOf<Int?>(null) }
+    PagerTabSwipeAnnouncer(
+        pagerState = pagerState,
+        tabs = tabs,
+        lastTapTarget = { lastTapTarget },
+        onConsumeTapTarget = { lastTapTarget = null },
+    )
     MiuixTabRow(
         tabs = tabs,
         selectedTabIndex = pagerState.targetPage,
@@ -84,6 +101,7 @@ internal fun MiuixPagerTabRow(
             if (!pagerState.isScrollInProgress && index == pagerState.currentPage) {
                 onReselect()
             } else {
+                lastTapTarget = index
                 scope.launch { pagerState.springAnimateToPage(index) }
             }
         },
@@ -91,6 +109,48 @@ internal fun MiuixPagerTabRow(
         withContour = withContour,
         unreadCounts = unreadCounts,
     )
+}
+
+// 仅在开启读屏且用户通过滑动切页时播报目标标签，点击标签留给读屏自行播报。
+@Composable
+internal fun PagerTabSwipeAnnouncer(
+    pagerState: PagerState,
+    tabs: List<String>,
+    lastTapTarget: () -> Int?,
+    onConsumeTapTarget: () -> Unit,
+) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val view = LocalView.current
+    val currentResources by rememberUpdatedState(resources)
+    val currentTabs by rememberUpdatedState(tabs)
+    val currentTapTarget by rememberUpdatedState(lastTapTarget)
+    val currentConsumeTap by rememberUpdatedState(onConsumeTapTarget)
+    var lastSettledPage by remember(pagerState, tabs.size) {
+        mutableIntStateOf(pagerState.settledPage)
+    }
+    LaunchedEffect(pagerState, tabs.size) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            if (page == lastSettledPage) return@collect
+            lastSettledPage = page
+            val tapped = currentTapTarget()
+            currentConsumeTap()
+            if (tapped == page) return@collect
+            val labels = currentTabs
+            if (page !in labels.indices) return@collect
+            if (!view.isAttachedToWindow || !view.isShown) return@collect
+            val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+            if (manager?.isEnabled != true || !manager.isTouchExplorationEnabled) return@collect
+            val announcement = currentResources.getString(
+                R.string.accessibility_tab_selected,
+                labels[page],
+                page + 1,
+                labels.size,
+            )
+            @Suppress("DEPRECATION")
+            view.announceForAccessibility(announcement)
+        }
+    }
 }
 
 /** Shared collapse behavior for native tab styles hosted in the page header. */
