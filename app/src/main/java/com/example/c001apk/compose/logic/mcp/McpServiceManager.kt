@@ -123,8 +123,14 @@ class McpServiceManager @Inject constructor(
                     startLocked(persistEnabled = true)
                 } else {
                     if (server == null) {
-                        runCatching { persistBooleanLocked(KEY_ENABLED, false) }
-                        _uiState.update { it.copy(running = false, busy = false, errorRes = null) }
+                        val saved = commitPreferencesLocked(mapOf(KEY_ENABLED to false))
+                        _uiState.update {
+                            it.copy(
+                                running = false,
+                                busy = false,
+                                errorRes = if (saved) null else R.string.mcp_error_setup_failed,
+                            )
+                        }
                         return@withLock
                     }
                     stopLocked(persistEnabled = true)
@@ -142,10 +148,12 @@ class McpServiceManager @Inject constructor(
                 if (targetPort !in McpServer.MIN_PORT..McpServer.MAX_PORT) return@withLock false
                 val targetLan = allowLan ?: cachedAllowLan
 
-                val saved = requirePrefsLocked().edit()
-                    .putInt(KEY_PORT, targetPort)
-                    .putBoolean(KEY_ALLOW_LAN, targetLan)
-                    .commit()
+                val saved = commitPreferencesLocked(
+                    mapOf(
+                        KEY_PORT to targetPort,
+                        KEY_ALLOW_LAN to targetLan,
+                    ),
+                )
                 if (!saved) {
                     _uiState.update { it.copy(errorRes = R.string.mcp_error_setup_failed) }
                     return@withLock false
@@ -171,7 +179,7 @@ class McpServiceManager @Inject constructor(
             lifecycleMutex.withLock {
                 ensureLoadedLocked()
                 val newToken = generateToken()
-                if (!persistStringLocked(KEY_TOKEN, newToken)) {
+                if (!commitPreferencesLocked(mapOf(KEY_TOKEN to newToken))) {
                     _uiState.update { it.copy(errorRes = R.string.mcp_error_setup_failed) }
                     return@withLock false
                 }
@@ -268,12 +276,24 @@ class McpServiceManager @Inject constructor(
         serviceScope.launch {
             lifecycleMutex.withLock {
                 if (activeSessionId != sessionId) return@withLock
+                // 非主动关闭路径销毁服务时保留启用标记，同进程重新进入前台后自动恢复。
+                pendingRestore = true
                 stopLocked(persistEnabled = false)
             }
         }
     }
 
-    private suspend fun startLocked(persistEnabled: Boolean) {
+    internal fun onForegroundPromotionFailed(sessionId: Long) {
+        serviceScope.launch {
+            lifecycleMutex.withLock {
+                if (activeSessionId != sessionId) return@withLock
+                pendingRestore = false
+                stopLocked(persistEnabled = true, forcedErrorRes = R.string.mcp_error_setup_failed)
+            }
+        }
+    }
+
+    private fun startLocked(persistEnabled: Boolean) {
         _uiState.update { it.copy(busy = true, errorRes = null) }
         var candidate: McpServer? = null
         var startedService = false
@@ -301,7 +321,7 @@ class McpServiceManager @Inject constructor(
             startForegroundServiceSafely(serviceIntent)
             startedService = true
 
-            if (persistEnabled && !persistBooleanLocked(KEY_ENABLED, true)) {
+            if (persistEnabled && !commitPreferencesLocked(mapOf(KEY_ENABLED to true))) {
                 throw IllegalStateException("Failed to persist MCP enabled state")
             }
 
@@ -325,7 +345,7 @@ class McpServiceManager @Inject constructor(
             if (startedService) {
                 runCatching { appContext.stopService(Intent(appContext, McpForegroundService::class.java)) }
             }
-            runCatching { persistBooleanLocked(KEY_ENABLED, false) }
+            runCatching { commitPreferencesLocked(mapOf(KEY_ENABLED to false)) }
             val errorRes = if (e is IOException) {
                 R.string.mcp_error_port_unavailable
             } else {
@@ -341,14 +361,17 @@ class McpServiceManager @Inject constructor(
         }
     }
 
-    private fun stopLocked(persistEnabled: Boolean) {
+    private fun stopLocked(
+        persistEnabled: Boolean,
+        @StringRes forcedErrorRes: Int? = null,
+    ) {
         _uiState.update { it.copy(busy = true, errorRes = null) }
         activeSessionId = 0L
         runCatching { server?.stop() }
         server = null
         runCatching { appContext.stopService(Intent(appContext, McpForegroundService::class.java)) }
-        var errorRes: Int? = null
-        if (persistEnabled && !persistBooleanLocked(KEY_ENABLED, false)) {
+        var errorRes = forcedErrorRes
+        if (persistEnabled && !commitPreferencesLocked(mapOf(KEY_ENABLED to false))) {
             errorRes = R.string.mcp_error_setup_failed
         }
         _uiState.update {
@@ -407,7 +430,7 @@ class McpServiceManager @Inject constructor(
             return existing
         }
         val generated = generateToken()
-        if (!persistStringLocked(KEY_TOKEN, generated)) {
+        if (!commitPreferencesLocked(mapOf(KEY_TOKEN to generated))) {
             throw IllegalStateException("Failed to persist MCP token")
         }
         cachedToken = generated
@@ -420,11 +443,51 @@ class McpServiceManager @Inject constructor(
         return Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
     }
 
-    private fun persistBooleanLocked(key: String, value: Boolean): Boolean =
-        requirePrefsLocked().edit().putBoolean(key, value).commit()
+    // commit 失败时 SharedPreferences 内存映射已被改写，立即恢复旧值避免后续提交串写。
+    private fun commitPreferencesLocked(writes: Map<String, Any?>): Boolean {
+        val prefs = requirePrefsLocked()
+        val existing = prefs.all
+        val previous = writes.keys.associateWith { key ->
+            if (key in existing) existing[key] else ABSENT_MARKER
+        }
+        val committed = applyEditorWrites(prefs.edit(), writes).commit()
+        if (!committed) {
+            val rollbackEditor = prefs.edit()
+            previous.forEach { (key, oldValue) ->
+                if (oldValue === ABSENT_MARKER) {
+                    rollbackEditor.remove(key)
+                } else {
+                    putEditorValue(rollbackEditor, key, oldValue)
+                }
+            }
+            rollbackEditor.commit()
+        }
+        return committed
+    }
 
-    private fun persistStringLocked(key: String, value: String): Boolean =
-        requirePrefsLocked().edit().putString(key, value).commit()
+    private fun applyEditorWrites(
+        editor: SharedPreferences.Editor,
+        writes: Map<String, Any?>,
+    ): SharedPreferences.Editor {
+        writes.forEach { (key, value) ->
+            putEditorValue(editor, key, value)
+        }
+        return editor
+    }
+
+    private fun putEditorValue(
+        editor: SharedPreferences.Editor,
+        key: String,
+        value: Any?,
+    ) {
+        when (value) {
+            null -> editor.remove(key)
+            is Boolean -> editor.putBoolean(key, value)
+            is Int -> editor.putInt(key, value)
+            is String -> editor.putString(key, value)
+            else -> throw IllegalArgumentException("Unsupported MCP preference type for $key")
+        }
+    }
 
     private fun recordCall(toolName: String, succeeded: Boolean) {
         val record = McpCallRecord(
@@ -481,6 +544,7 @@ class McpServiceManager @Inject constructor(
         private const val KEY_TOKEN = "mcp_token"
         private const val CLIPBOARD_LABEL = "c001apk MCP"
         private const val MAX_HISTORY_SIZE = 30
+        private val ABSENT_MARKER = Any()
 
         private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
         private val prettyJson = Json { prettyPrint = true }

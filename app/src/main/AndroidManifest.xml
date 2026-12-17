@@ -113,8 +113,7 @@
         <service
             android:name=".logic.mcp.McpForegroundService"
             android:exported="false"
-            android:foregroundServiceType="specialUse"
-            android:stopWithTask="true">
+            android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-enabled read-only MCP server for local clients while the app is in the background" />

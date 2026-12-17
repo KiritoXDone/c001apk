@@ -94,7 +94,12 @@ class NetworkRepo internal constructor(
                 throw failure
             val public =
                 try {
-                    apiService.getFeedContent("https://www.coolapk.com/feed/$id").await()
+                    apiService
+                        .getFeedContent(
+                            "https://www.coolapk.com/feed/$id",
+                            com.example.c001apk.compose.logic.network.SkipCaptcha(),
+                        )
+                        .await()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

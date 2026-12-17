@@ -15,6 +15,7 @@ import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.util.CookieUtil
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import java.net.URLDecoder
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -48,14 +49,16 @@ class CoolapkMcpReader @Inject constructor(
         return try {
             val filterEngine = ContentFilterEngine.forPreferences(contentFilterStore.data.first())
             val primaryState = fetchPrimary(name, args, page)
-            if (CookieUtil.accountSession.revision != initialRevision) {
-                return McpToolResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
+            if (isSessionChanged(initialRevision)) {
+                return finalizeResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
             }
 
             when (primaryState) {
-                is LoadingState.Error -> McpToolResult(primaryState.errMsg, isError = true)
-                is LoadingState.Empty -> McpToolResult(EMPTY_CONTENT_MESSAGE, isError = false)
-                is LoadingState.Loading -> McpToolResult(EMPTY_CONTENT_MESSAGE, isError = false)
+                is LoadingState.Error -> finalizeResult(primaryState.errMsg, isError = true)
+                is LoadingState.Empty,
+                is LoadingState.Loading,
+                -> finalizeResult(EMPTY_CONTENT_MESSAGE, isError = false)
+
                 is LoadingState.Success -> {
                     val items = mutableListOf<HomeFeedResponse.Data>()
                     when (val response = primaryState.response) {
@@ -63,14 +66,19 @@ class CoolapkMcpReader @Inject constructor(
                         is HomeFeedResponse.Data -> items.add(response)
                     }
 
+                    var preverifiedTopic: HomeFeedResponse.Data? = null
                     if (name == "get_topic") {
                         val topic = items.firstOrNull()
-                            ?: return McpToolResult(EMPTY_CONTENT_MESSAGE, isError = false)
+                            ?: return finalizeResult(EMPTY_CONTENT_MESSAGE, isError = false)
                         val normalizedTopic = topic.copy(entityType = "topic")
                         if (!isTopicVisible(normalizedTopic, queryTag, filterEngine)) {
-                            return McpToolResult(EMPTY_CONTENT_MESSAGE, isError = false)
+                            return finalizeResult(EMPTY_CONTENT_MESSAGE, isError = false)
+                        }
+                        if (isSessionChanged(initialRevision)) {
+                            return finalizeResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
                         }
                         items[0] = normalizedTopic
+                        preverifiedTopic = normalizedTopic
 
                         val discussionError = appendTopicDiscussion(
                             topic = normalizedTopic,
@@ -82,17 +90,27 @@ class CoolapkMcpReader @Inject constructor(
                         if (discussionError != null) return discussionError
                     }
 
-                    formatItems(name, items, queryTag, filterEngine)
+                    formatItems(
+                        toolName = name,
+                        items = items,
+                        queryTag = queryTag,
+                        preverifiedTopic = preverifiedTopic,
+                        initialRevision = initialRevision,
+                        filterEngine = filterEngine,
+                    )
                 }
             }
         } catch (e: CancellationException) {
-            if (currentCoroutineContext().isActive && CookieUtil.accountSession.revision != initialRevision) {
-                McpToolResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
+            if (currentCoroutineContext().isActive && isSessionChanged(initialRevision)) {
+                finalizeResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
             } else {
                 throw e
             }
         }
     }
+
+    private fun isSessionChanged(initialRevision: Long): Boolean =
+        CookieUtil.accountSession.revision != initialRevision
 
     private suspend fun fetchPrimary(
         name: String,
@@ -168,18 +186,26 @@ class CoolapkMcpReader @Inject constructor(
         initialRevision: Long,
         target: MutableList<HomeFeedResponse.Data>,
     ): McpToolResult? {
-        val tabs = topic.tabList.orEmpty()
-        // 仅允许已知的相对话题讨论端点，拒绝非预期主机或协议路径。
-        val discussionTab = tabs.firstOrNull { tab ->
-            val url = tab.url.orEmpty()
-            TOPIC_FEED_TAB_REGEX.containsMatchIn(url) && !CONTROL_OR_SPACE_REGEX.containsMatchIn(url)
+        if (isSessionChanged(initialRevision)) {
+            return finalizeResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
         }
-        if (discussionTab == null && tabs.isEmpty()) return null
+        val tabs = topic.tabList.orEmpty()
+        var discussionTabUrl: String? = null
+        var discussionTabTitle: String? = null
+        for (tab in tabs) {
+            val normalizedUrl = normalizeTopicDiscussionUrl(tab.url.orEmpty())
+            if (normalizedUrl != null) {
+                discussionTabUrl = normalizedUrl
+                discussionTabTitle = tab.title?.takeIf(String::isNotBlank) ?: "讨论"
+                break
+            }
+        }
+        if (discussionTabUrl == null && tabs.isEmpty()) return null
 
-        val discussionState = if (discussionTab != null) {
+        val discussionState = if (discussionTabUrl != null) {
             networkRepo.getDataList(
-                url = discussionTab.url.orEmpty(),
-                title = discussionTab.title?.takeIf(String::isNotBlank) ?: "讨论",
+                url = discussionTabUrl,
+                title = discussionTabTitle.orEmpty(),
                 subTitle = "",
                 lastItem = null,
                 page = page,
@@ -200,12 +226,12 @@ class CoolapkMcpReader @Inject constructor(
             ).first()
         }
 
-        if (CookieUtil.accountSession.revision != initialRevision) {
-            return McpToolResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
+        if (isSessionChanged(initialRevision)) {
+            return finalizeResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
         }
 
         return when (discussionState) {
-            is LoadingState.Error -> McpToolResult(discussionState.errMsg, isError = true)
+            is LoadingState.Error -> finalizeResult(discussionState.errMsg, isError = true)
             is LoadingState.Success -> {
                 target.addAll(discussionState.response.filter { it.entityType == "feed" })
                 null
@@ -218,29 +244,39 @@ class CoolapkMcpReader @Inject constructor(
         toolName: String,
         items: List<HomeFeedResponse.Data>,
         queryTag: String?,
+        preverifiedTopic: HomeFeedResponse.Data?,
+        initialRevision: Long,
         filterEngine: ContentFilterEngine,
     ): McpToolResult {
         val rows = mutableListOf<String>()
         for (raw in items) {
+            if (isSessionChanged(initialRevision)) {
+                return finalizeResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
+            }
             val resolvedType = when (toolName) {
                 "get_feed" -> "feed"
                 "get_user" -> "user"
                 else -> raw.entityType
-            }
+            } ?: continue
             if (resolvedType !in ALLOWED_ENTITY_TYPES) continue
 
-            val sanitized = sanitizeIfVisible(
-                item = raw.copy(entityType = resolvedType),
-                queryTag = if (resolvedType == "topic") queryTag else null,
-                filterEngine = filterEngine,
-            ) ?: continue
+            val sanitized = if (preverifiedTopic != null && raw === preverifiedTopic) {
+                preverifiedTopic
+            } else {
+                val normalized = normalizeIdentity(raw, resolvedType)
+                sanitizeIfVisible(
+                    item = normalized,
+                    queryTag = if (resolvedType == "topic") queryTag else null,
+                    filterEngine = filterEngine,
+                ) ?: continue
+            }
+
+            if (isSessionChanged(initialRevision)) {
+                return finalizeResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
+            }
 
             val uid = sanitized.uid?.takeIf(String::isNotBlank)
-                ?: sanitized.userInfo?.uid?.takeIf(String::isNotBlank)
-                ?: if (resolvedType == "user") sanitized.id?.takeIf(String::isNotBlank) else null
-            val username = sanitized.username?.takeIf(String::isNotBlank)
-                ?: sanitized.userInfo?.username?.takeIf(String::isNotBlank)
-                ?: "匿名用户"
+            val username = sanitized.username?.takeIf(String::isNotBlank) ?: "匿名用户"
             val author = "$username (UID ${uid ?: "未知"})"
 
             val formatted = when (resolvedType) {
@@ -295,16 +331,32 @@ class CoolapkMcpReader @Inject constructor(
             }
         }
 
+        if (isSessionChanged(initialRevision)) {
+            return finalizeResult(ACCOUNT_SWITCHED_MESSAGE, isError = true)
+        }
+
         val output = rows.joinToString("\n\n")
         if (output.isEmpty()) {
-            return McpToolResult(EMPTY_CONTENT_MESSAGE, isError = false)
+            return finalizeResult(EMPTY_CONTENT_MESSAGE, isError = false)
         }
-        val finalText = if (output.codePointCount(0, output.length) > MAX_OUTPUT_CODE_POINTS) {
-            "${truncateCodePoints(output, MAX_OUTPUT_CODE_POINTS)}\n（内容已截断）"
-        } else {
-            output
-        }
-        return McpToolResult(finalText, isError = false)
+        return finalizeResult(output, isError = false)
+    }
+
+    // 过滤前统一解析嵌套 userInfo 中的作者标识，保证作者规则与最终展示一致。
+    private fun normalizeIdentity(
+        raw: HomeFeedResponse.Data,
+        resolvedType: String,
+    ): HomeFeedResponse.Data {
+        val resolvedUid = raw.uid?.takeIf(String::isNotBlank)
+            ?: raw.userInfo?.uid?.takeIf(String::isNotBlank)
+            ?: if (resolvedType == "user") raw.id?.takeIf(String::isNotBlank) else null
+        val resolvedUsername = raw.username?.takeIf(String::isNotBlank)
+            ?: raw.userInfo?.username?.takeIf(String::isNotBlank)
+        return raw.copy(
+            entityType = resolvedType,
+            uid = resolvedUid ?: raw.uid,
+            username = resolvedUsername ?: raw.username,
+        )
     }
 
     private suspend fun isTopicVisible(
@@ -345,7 +397,6 @@ class CoolapkMcpReader @Inject constructor(
 
         val authorUids = buildList {
             item.uid?.takeIf(String::isNotBlank)?.let(::add)
-            item.userInfo?.uid?.takeIf(String::isNotBlank)?.let(::add)
             if (item.entityType == "user") {
                 item.id?.takeIf(String::isNotBlank)?.let(::add)
             }
@@ -391,11 +442,51 @@ class CoolapkMcpReader @Inject constructor(
         private const val MAX_OUTPUT_CODE_POINTS = 40_000
         private const val ACCOUNT_SWITCHED_MESSAGE = "账号已切换，请重新查询"
         private const val EMPTY_CONTENT_MESSAGE = "没有可显示的内容"
+        private const val DEFAULT_ERROR_MESSAGE = "读取失败，请稍后重试"
+        private const val TRUNCATED_SUFFIX = "\n（内容已截断）"
+        private val TRUNCATED_SUFFIX_CODE_POINTS = TRUNCATED_SUFFIX.codePointCount(0, TRUNCATED_SUFFIX.length)
 
         private val ALLOWED_ENTITY_TYPES = setOf("user", "feed", "topic", "feed_reply")
         private val ARTICLE_BLOCK_TYPES = setOf("text", "image", "shareUrl")
-        private val TOPIC_FEED_TAB_REGEX = Regex("^/(?:page\\?url=/)?(?:v6/)?topic/tagFeedList\\?")
+        private val ALLOWED_TOPIC_PATHS = setOf("/topic/tagFeedList", "/v6/topic/tagFeedList")
         private val CONTROL_OR_SPACE_REGEX = Regex("[\\u0000-\\u0020\\u007F]")
+
+        // 解包已知 /page?url=... 容器并校验最终相对路径，兼容 # 前缀与 URL 编码地址。
+        internal fun normalizeTopicDiscussionUrl(rawUrl: String): String? {
+            if (rawUrl.isEmpty() || CONTROL_OR_SPACE_REGEX.containsMatchIn(rawUrl)) return null
+            val candidate = rawUrl.removePrefix("#")
+            val candidatePath = candidate.substringBefore('?')
+            if (candidate.isEmpty() || candidate.startsWith("//") || "://" in candidatePath) return null
+            val unwrapped = if (candidate.startsWith("/page?url=")) {
+                val rawInner = candidate.removePrefix("/page?url=")
+                if (rawInner.startsWith("%2f", ignoreCase = true)) {
+                    runCatching { URLDecoder.decode(rawInner.substringBefore('&'), "UTF-8") }.getOrNull()
+                        ?: return null
+                } else {
+                    rawInner
+                }
+            } else {
+                candidate
+            }
+            if (CONTROL_OR_SPACE_REGEX.containsMatchIn(unwrapped) || '?' !in unwrapped) return null
+            val path = unwrapped.substringBefore('?')
+            if (path !in ALLOWED_TOPIC_PATHS) return null
+            return candidate
+        }
+
+        internal fun finalizeResult(text: String, isError: Boolean): McpToolResult {
+            if (isError) {
+                val sanitized = plainText(text).ifEmpty { DEFAULT_ERROR_MESSAGE }
+                return McpToolResult(sanitized, isError = true)
+            }
+            val finalText = if (text.codePointCount(0, text.length) > MAX_OUTPUT_CODE_POINTS) {
+                val budget = (MAX_OUTPUT_CODE_POINTS - TRUNCATED_SUFFIX_CODE_POINTS).coerceAtLeast(0)
+                "${truncateCodePoints(text, budget)}$TRUNCATED_SUFFIX"
+            } else {
+                text
+            }
+            return McpToolResult(finalText, isError = false)
+        }
 
         internal fun plainText(source: String?): String {
             if (source.isNullOrBlank()) return ""

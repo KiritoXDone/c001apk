@@ -28,6 +28,7 @@ class McpForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val sessionId = intent?.getLongExtra(EXTRA_SESSION_ID, 0L) ?: 0L
         val localized = AppLanguage.wrap(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = getSystemService(NotificationManager::class.java)
@@ -64,9 +65,18 @@ class McpForegroundService : Service() {
         } else {
             0
         }
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
 
-        val sessionId = intent?.getLongExtra(EXTRA_SESSION_ID, 0L) ?: 0L
+        // 系统在后台限制或权限异常时可能拒绝前台提升，捕获后通知管理器回滚监听状态。
+        try {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
+        } catch (_: SecurityException) {
+            handlePromotionFailure(sessionId, startId)
+            return START_NOT_STICKY
+        } catch (_: IllegalStateException) {
+            handlePromotionFailure(sessionId, startId)
+            return START_NOT_STICKY
+        }
+
         if (!mcpServiceManager.isActiveSession(sessionId)) {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf(startId)
@@ -95,6 +105,13 @@ class McpForegroundService : Service() {
             mcpServiceManager.onForegroundServiceDestroyed(sessionId)
         }
         super.onDestroy()
+    }
+
+    private fun handlePromotionFailure(sessionId: Long, startId: Int) {
+        if (sessionId != 0L) {
+            mcpServiceManager.onForegroundPromotionFailed(sessionId)
+        }
+        stopSelf(startId)
     }
 
     companion object {

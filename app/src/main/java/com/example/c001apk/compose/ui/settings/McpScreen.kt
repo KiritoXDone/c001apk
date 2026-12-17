@@ -297,12 +297,14 @@ private fun McpPortDialog(
     onSave: (Int) -> Unit,
 ) {
     val textState = rememberTextFieldState(currentPort.toString())
-    val parsedPort = textState.text.toString().toIntOrNull()
-    val isValid = parsedPort != null && parsedPort in McpServer.MIN_PORT..McpServer.MAX_PORT
+    val validPort = textState.text.toString().toIntOrNull()?.takeIf {
+        it in McpServer.MIN_PORT..McpServer.MAX_PORT
+    }
+    val isValid = validPort != null
 
     fun submit(close: (() -> Unit) -> Unit) {
-        if (parsedPort != null && parsedPort in McpServer.MIN_PORT..McpServer.MAX_PORT) {
-            close { onSave(parsedPort) }
+        if (validPort != null) {
+            close { onSave(validPort) }
         }
     }
 
