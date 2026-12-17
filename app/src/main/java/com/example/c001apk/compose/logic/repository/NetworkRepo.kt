@@ -15,6 +15,7 @@ import com.example.c001apk.compose.logic.model.VOTE_COMMENT_TYPE
 import com.example.c001apk.compose.logic.model.configSections
 import com.example.c001apk.compose.logic.network.ApiFailure
 import com.example.c001apk.compose.logic.network.ApiFailureKind
+import com.example.c001apk.compose.logic.network.ApiFailures
 import com.example.c001apk.compose.logic.network.ApiService
 import com.example.c001apk.compose.logic.network.feedSearchScope
 import com.example.c001apk.compose.logic.state.LoadingState
@@ -505,29 +506,48 @@ class NetworkRepo internal constructor(
         val raw = apiService.postReplyTop(url, fields).await().use { it.string() }
         val element = runCatching { com.google.gson.JsonParser.parseString(raw) }.getOrNull()
         val root = element?.takeIf { it.isJsonObject }?.asJsonObject
-            ?: throw ApiFailure(ApiFailureKind.INVALID_RESPONSE, "Invalid reply top response")
-        val errorCode = root.get("error")?.takeIf { it.isJsonPrimitive }?.let {
-            runCatching { it.asInt }.getOrNull()
-        }
-        val statusCode = root.get("status")?.takeIf { it.isJsonPrimitive }?.let {
-            runCatching { it.asInt }.getOrNull()
-        }
-        val message = root.get("message")
-            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
-            ?.asString
-            ?.trim()
-        if ((errorCode != null && errorCode != 0) || (statusCode != null && statusCode < 0) || !message.isNullOrEmpty()) {
+            ?: throw ApiFailure(
+                ApiFailureKind.INVALID_RESPONSE,
+                "Invalid reply top response",
+                userMessageRes = R.string.api_invalid_response,
+            )
+        ApiFailures.fromBody(root)?.let { throw it }
+        val dataNode = root.get("data")?.takeUnless { it.isJsonNull }
+        val dataBoolean = dataNode?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
+        if (dataBoolean == false) {
             throw ApiFailure(
-                ApiFailureKind.BUSINESS,
-                mapServerMessage(message),
+                ApiFailureKind.INVALID_RESPONSE,
+                "Rejected reply top response",
+                userMessageRes = R.string.api_invalid_response,
             )
         }
-        val receipt = root.get("data")
+        val statusCode = root.get("status")?.takeIf { it.isJsonPrimitive }?.asString?.toIntOrNull()
+        val responseCode = root.get("code")?.takeIf { it.isJsonPrimitive }?.asString?.toIntOrNull()
+        val dataText = dataNode
             ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
             ?.asString
             ?.trim()
             ?.takeIf(String::isNotEmpty)
-        Result.success(receipt)
+        val hasValidData = dataNode != null && (
+            !dataNode.isJsonPrimitive ||
+                dataText != null ||
+                dataBoolean == true ||
+                dataNode.asJsonPrimitive.isNumber
+            )
+        val hasSuccessStatus = statusCode in listOf(0, 1) || responseCode in listOf(0, 1, 200)
+        if (!hasValidData && !hasSuccessStatus) {
+            throw ApiFailure(
+                ApiFailureKind.INVALID_RESPONSE,
+                "Missing reply top success indicator",
+                userMessageRes = R.string.api_invalid_response,
+            )
+        }
+        val messageText = root.get("message")
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+            ?.asString
+            ?.trim()
+            ?.takeIf(String::isNotEmpty)
+        Result.success(dataText ?: messageText)
     }
 
     private suspend fun <T> Call<T>.await(): T {

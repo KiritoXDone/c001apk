@@ -80,6 +80,10 @@ abstract class BaseViewModel(
 
     private var fetchGeneration = 0
 
+    protected open suspend fun createVisibilityPredicate(
+        filters: ContentFilterEngine,
+    ): (HomeFeedResponse.Data) -> Boolean = { filters.match(it) == null }
+
     fun fetchData() {
         if (accountRevision != CookieUtil.accountSession.revision) return
         val generation = ++fetchGeneration
@@ -89,6 +93,7 @@ abstract class BaseViewModel(
         fetchJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 val filters = ContentFilterEngine.forPreferences(contentFilters.data.first())
+                val isItemVisible = createVisibilityPredicate(filters)
                 val result = loadFilteredPages(
                     fetch = { customFetchData().first { it !is LoadingState.Loading } },
                     accept = { state, attempt ->
@@ -128,7 +133,7 @@ abstract class BaseViewModel(
                                 }
                                 response = handleResponse(response) ?: response
                                 isEnd = isEnd || rawEnd
-                                val hasVisible = response.any { filters.match(it) == null }
+                                val hasVisible = response.any(isItemVisible)
                                 if (append || attempt > 0) {
                                     response = (loadingState as? LoadingState.Success)?.response.orEmpty() + response
                                 }
@@ -271,10 +276,11 @@ abstract class BaseViewModel(
                     if (!data.message.isNullOrEmpty()) {
                         toastText = data.message
                     } else if (data.data?.count == "删除成功") {
-                        var response = (loadingState as LoadingState.Success).response
-                        handleDeleteResponse(id, response)?.let {
-                            response = it
-                            loadingState = LoadingState.Success(response)
+                        val currentList = (loadingState as? LoadingState.Success)?.response.orEmpty()
+                        handleDeleteResponse(id, currentList)?.let { updated ->
+                            if (loadingState is LoadingState.Success) {
+                                loadingState = LoadingState.Success(updated)
+                            }
                         }
                         toastText = data.data.count
                     }
@@ -297,13 +303,15 @@ abstract class BaseViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             blackListRepo.saveUid(uid)
 
-            if (loadingState is LoadingState.Success) {
-                var response =
-                    (loadingState as LoadingState.Success).response.filterNot { it.uid == uid }
+            val current = loadingState
+            if (current is LoadingState.Success) {
+                var response = current.response.filterNot { it.uid == uid }
                 handleBlockUser(uid, response)?.let {
                     response = it
                 }
                 loadingState = LoadingState.Success(response)
+            } else {
+                handleBlockUser(uid, emptyList())
             }
         }
     }

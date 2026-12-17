@@ -57,9 +57,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.logic.filter.CoinReplyFilter
+import com.example.c001apk.compose.logic.filter.ContentFilterEngine
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
-import com.example.c001apk.compose.logic.state.FooterState
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.ReadingLayout
@@ -185,6 +185,7 @@ fun FeedScreen(
 
     fun setReplyType(index: Int) {
         selected = index
+        viewModel.resetCoinReplies()
         viewModel.listType =
             when (index) {
                 0 -> "lastupdate_desc"
@@ -276,18 +277,22 @@ fun FeedScreen(
     val normalizedTargetReplyId = remember(targetReplyId) {
         targetReplyId?.trim()?.takeIf { it.isNotEmpty() && it != "0" }
     }
-    var showCoinReplies by rememberSaveable(id, selected) { mutableStateOf(false) }
-    var coinFoldAutoLoads by remember(id, selected) { mutableIntStateOf(0) }
+    val showCoinReplies = viewModel.showCoinReplies
     var pendingPinReplaceReply by remember(id, currentPreferences.accountRevision) {
         mutableStateOf<HomeFeedResponse.Data?>(null)
     }
     val foldCoinRepliesEnabled = currentPreferences.foldCoinReplies && filterData?.isVoteFeed != true
     val visibleTopReply = filterData?.topReplyRows?.firstOrNull()
         ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
-    val visibleReplyMe = filterData?.replyMeRows?.firstOrNull()
-        ?.takeUnless { it.id != null && it.id == viewModel.topId }
+    val rawVisibleReplyMe = filterData?.replyMeRows?.firstOrNull()
         ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
-    val (coinReplyCount, displayedLoadedReplies, visibleReplies) = remember(
+    val replyMeMatchesTop = visibleTopReply != null &&
+        rawVisibleReplyMe != null &&
+        rawVisibleReplyMe.id != null &&
+        rawVisibleReplyMe.id == visibleTopReply.id
+    val visibleReplyMe = rawVisibleReplyMe.takeUnless { replyMeMatchesTop }
+    // 单次遍历同时完成内容隐藏与酷币折叠，避免重复执行过滤规则。
+    val (coinReplyCount, visibleReplies) = remember(
         loadedReplies,
         foldCoinRepliesEnabled,
         showCoinReplies,
@@ -296,45 +301,28 @@ fun FeedScreen(
         contentFilter,
     ) {
         var coinCount = 0
-        val kept = ArrayList<HomeFeedResponse.Data>(loadedReplies.size)
+        val visible = ArrayList<HomeFeedResponse.Data>(loadedReplies.size)
         for (reply in loadedReplies) {
-            val isTarget = normalizedTargetReplyId != null &&
-                (reply.id == normalizedTargetReplyId || reply.replyRows.orEmpty().any { it.id == normalizedTargetReplyId })
+            if (contentFilter.shouldHideFiltered && contentFilter.shouldHide(reply, FilterScope.COMMENT)) {
+                continue
+            }
+            val isTarget = normalizedTargetReplyId != null && replyContainsTarget(reply, normalizedTargetReplyId)
             val foldableCoin = foldCoinRepliesEnabled &&
                 reply.id != viewModel.topId &&
                 !isTarget &&
-                !contentFilter.shouldHide(reply, FilterScope.COMMENT) &&
                 CoinReplyFilter.isCoinOnlyReply(reply)
             if (foldableCoin) {
                 coinCount++
-                if (showCoinReplies) kept.add(reply)
+                if (showCoinReplies) visible.add(reply)
             } else {
-                kept.add(reply)
+                visible.add(reply)
             }
         }
-        val visible = if (contentFilter.shouldHideFiltered) {
-            kept.filterNot { contentFilter.shouldHide(it, FilterScope.COMMENT) }
-        } else {
-            kept
-        }
-        Triple(coinCount, kept, visible)
+        coinCount to visible
     }
     val displayedLoadingState = when (val listState = viewModel.loadingState) {
-        is LoadingState.Success -> LoadingState.Success(displayedLoadedReplies)
+        is LoadingState.Success -> LoadingState.Success(visibleReplies)
         else -> listState
-    }
-    val coinFoldHiddenAll =
-        foldCoinRepliesEnabled && !showCoinReplies && coinReplyCount > 0 && visibleReplies.isEmpty()
-    val coinFoldAutoLoadPaused =
-        coinFoldHiddenAll &&
-            coinFoldAutoLoads >= MAX_COIN_FOLD_AUTO_LOADS &&
-            !viewModel.stopAutomaticLoading &&
-            viewModel.footerState == FooterState.Success
-    val coinFoldPausedMessage = stringResource(R.string.filter_batch_paused)
-    LaunchedEffect(visibleReplies.isNotEmpty(), showCoinReplies, foldCoinRepliesEnabled, viewModel.isRefreshing) {
-        if (visibleReplies.isNotEmpty() || showCoinReplies || !foldCoinRepliesEnabled || viewModel.isRefreshing) {
-            coinFoldAutoLoads = 0
-        }
     }
     val replyAnchor = remember(
         replyStartIndex,
@@ -345,6 +333,7 @@ fun FeedScreen(
         visibleReplyMe,
         visibleReplies,
         coinReplyCount,
+        replyMeMatchesTop,
     ) {
         resolveReplyScrollAnchor(
             itemSize = replyStartIndex,
@@ -355,6 +344,7 @@ fun FeedScreen(
             replyMe = visibleReplyMe,
             replies = visibleReplies,
             leadingHeaderCount = if (coinReplyCount > 0) 1 else 0,
+            replyMeMatchesTop = replyMeMatchesTop,
         )
     }
     LaunchedEffect(id, targetReplyId, feedReady, showEntrySkeletons, initialPreview) {
@@ -804,23 +794,19 @@ fun FeedScreen(
                                 CoinReplyFoldBar(
                                     count = coinReplyCount,
                                     expanded = showCoinReplies,
-                                    onToggle = rememberHapticClick { showCoinReplies = !showCoinReplies },
+                                    onToggle = rememberHapticClick { viewModel.toggleCoinReplies() },
                                 )
                             }
                         }
 
                         ItemCard(
                             loadingState = displayedLoadingState,
-                            loadMore = {
-                                if (coinFoldHiddenAll) coinFoldAutoLoads++
-                                viewModel.loadMore()
-                            },
-                            isEnd = viewModel.stopAutomaticLoading || coinFoldAutoLoadPaused,
-                            loadMoreTriggerKey = loadedReplies.size,
+                            loadMore = viewModel::loadMore,
+                            isEnd = viewModel.stopAutomaticLoading,
                             isVoteCommentList = response.isVoteFeed,
                             showLoadingSkeletons = showEntrySkeletons,
                             loadingSkeletonCount = replySkeletonCount,
-                            contentFilter = contentFilter,
+                            contentFilter = ContentFilterEngine.EMPTY,
                             isPinnedReply = { it.id != null && it.id == viewModel.topId },
                             onToggleReplyTop = onToggleReplyTop,
                             onViewUser = onViewUser,
@@ -850,16 +836,8 @@ fun FeedScreen(
                         )
 
                         FooterCard(
-                            footerState =
-                                if (coinFoldAutoLoadPaused) {
-                                    FooterState.Error(coinFoldPausedMessage)
-                                } else {
-                                    viewModel.footerState
-                                },
-                            loadMore = {
-                                coinFoldAutoLoads = 0
-                                viewModel.loadMore()
-                            },
+                            footerState = viewModel.footerState,
+                            loadMore = viewModel::loadMore,
                             isFeed = true,
                         )
                     }
@@ -939,8 +917,6 @@ fun FeedScreen(
         context.makeToast(it)
     }
 }
-
-private const val MAX_COIN_FOLD_AUTO_LOADS = 3
 
 @Composable
 private fun CoinReplyFoldBar(
