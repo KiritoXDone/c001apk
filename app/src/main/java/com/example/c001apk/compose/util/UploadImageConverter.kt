@@ -20,8 +20,8 @@ import java.security.DigestOutputStream
 import java.security.MessageDigest
 import java.util.UUID
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -221,8 +221,8 @@ internal object UploadImageConverter {
             val scale = targetScale(width, height)
             if (scale < 1.0) {
                 decoder.setTargetSize(
-                    max(1, (width * scale).roundToInt()),
-                    max(1, (height * scale).roundToInt()),
+                    floor(width * scale).toInt().coerceAtLeast(1),
+                    floor(height * scale).toInt().coerceAtLeast(1),
                 )
             }
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -277,8 +277,8 @@ internal object UploadImageConverter {
         val scale = targetScale(oriented.width, oriented.height)
         if (scale >= 1.0) return oriented
 
-        val targetWidth = max(1, (oriented.width * scale).roundToInt())
-        val targetHeight = max(1, (oriented.height * scale).roundToInt())
+        val targetWidth = floor(oriented.width * scale).toInt().coerceAtLeast(1)
+        val targetHeight = floor(oriented.height * scale).toInt().coerceAtLeast(1)
         return try {
             Bitmap.createScaledBitmap(oriented, targetWidth, targetHeight, true)
                 .also { if (it !== oriented) oriented.recycle() }

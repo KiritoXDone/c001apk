@@ -1100,25 +1100,21 @@ class ReplyActivity :
             preparingPublish = true
             updateEditorState()
             val snapshot = attachments.toList()
+            val draftText = binding.editText.text.toString()
+            val draftChecked = binding.checkBox.isChecked
             lifecycleScope.launch {
-                val prepared = mutableListOf<ReplyDraftImage>()
-                val newlyCreated = mutableListOf<ReplyDraftImage>()
-                var committed = false
                 try {
-                    for (image in snapshot) {
-                        val updated = draftStore.ensureUploadCompatible(image)
-                        if (updated !== image) newlyCreated.add(updated)
-                        prepared.add(updated)
-                    }
-                    if (newlyCreated.isNotEmpty()) {
-                        val replaced = snapshot.filter { it !in prepared }
+                    val prepared = draftStore.prepareAttachmentsForUpload(
+                        key = draftKey,
+                        text = draftText,
+                        checked = draftChecked,
+                        images = snapshot,
+                    )
+                    if (prepared != snapshot) {
                         binding.imageLayout.removeAllViews()
                         attachments.clear()
                         prepared.forEach(::addAttachment)
-                        if (draftKey != null) saveDraft()
-                        else draftStore.deleteImages(replaced)
                     }
-                    committed = true
                     viewModel.onPostOSSUploadPrepare(
                         prepared.map(ReplyDraftImage::toUploadModel),
                     )
@@ -1128,9 +1124,6 @@ class ReplyActivity :
                     closeDialog()
                     makeToast(getString(R.string.editor_image_info_failed))
                 } finally {
-                    if (!committed && newlyCreated.isNotEmpty()) {
-                        draftStore.deleteImages(newlyCreated)
-                    }
                     preparingPublish = false
                     updateEditorState()
                 }
