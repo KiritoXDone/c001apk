@@ -166,6 +166,8 @@
     <string name="settings_group_home_content">首页内容</string>
     <string name="settings_home_tabs">首页板块</string>
     <string name="settings_home_tabs_summary">选择并排序首页显示的标签页</string>
+    <string name="settings_auto_load_home_feed">启动时自动加载首页动态</string>
+    <string name="settings_auto_load_home_feed_summary">关闭后打开应用不自动拉取首页推荐，点击后再加载</string>
     <string name="settings_show_carousel">显示轮播横幅</string>
     <string name="settings_show_carousel_summary">首页动态顶部的大图推荐和活动横幅</string>
     <string name="settings_show_channels">显示频道快捷入口</string>
@@ -174,6 +176,8 @@
     <string name="settings_show_topics_summary">首页动态中的机型、话题等横向或网格入口</string>
     <string name="settings_show_emoji">显示酷安表情</string>
     <string name="settings_show_emoji_summary">将普通文本中的 [doge] 等表情代码显示为图片</string>
+    <string name="settings_fold_long_feeds">折叠过长动态</string>
+    <string name="settings_fold_long_feeds_summary">在信息流中折叠较长的正文，点击展开查看全部</string>
     <string name="settings_top_bar_style">顶栏样式</string>
     <string name="settings_bottom_bar_style">底栏样式</string>
     <string name="settings_bar_classic">经典</string>

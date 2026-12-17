@@ -94,6 +94,14 @@ constructor(
         viewModelScope.launch { userPreferencesRepository.setUseLargeFeedDetailImages(value) }
     }
 
+    fun setFoldLongFeeds(value: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setFoldLongFeeds(value) }
+    }
+
+    fun setAutoLoadHomeFeed(value: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setAutoLoadHomeFeed(value) }
+    }
+
     var generatingId by mutableStateOf(false)
         private set
 

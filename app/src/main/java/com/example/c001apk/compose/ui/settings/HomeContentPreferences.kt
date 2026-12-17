@@ -10,15 +10,19 @@ import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 @Composable
 internal fun HomeContentPreferences(
+    autoLoadHomeFeed: Boolean,
     showCarousel: Boolean,
     showChannels: Boolean,
     showTopics: Boolean,
     showEmoji: Boolean,
+    foldLongFeeds: Boolean,
     onHomeTabsClick: () -> Unit,
+    onAutoLoadHomeFeed: (Boolean) -> Unit,
     onShowCarousel: (Boolean) -> Unit,
     onShowChannels: (Boolean) -> Unit,
     onShowTopics: (Boolean) -> Unit,
     onShowEmoji: (Boolean) -> Unit,
+    onFoldLongFeeds: (Boolean) -> Unit,
 ) {
     PreferenceGroup(title = stringResource(R.string.settings_group_home_content)) {
         BasicListItem(
@@ -26,6 +30,13 @@ internal fun HomeContentPreferences(
             headlineText = stringResource(R.string.settings_home_tabs),
             supportingText = stringResource(R.string.settings_home_tabs_summary),
             onClick = onHomeTabsClick,
+        )
+        SwitchListItem(
+            value = autoLoadHomeFeed,
+            leadingImageVector = MiuixIconVectors.refresh,
+            headlineText = stringResource(R.string.settings_auto_load_home_feed),
+            supportingText = stringResource(R.string.settings_auto_load_home_feed_summary),
+            onValueChanged = onAutoLoadHomeFeed,
         )
         SwitchListItem(
             value = showCarousel,
@@ -54,6 +65,13 @@ internal fun HomeContentPreferences(
             headlineText = stringResource(R.string.settings_show_emoji),
             supportingText = stringResource(R.string.settings_show_emoji_summary),
             onValueChanged = onShowEmoji,
+        )
+        SwitchListItem(
+            value = foldLongFeeds,
+            leadingImageVector = MiuixIconVectors.collapseList,
+            headlineText = stringResource(R.string.settings_fold_long_feeds),
+            supportingText = stringResource(R.string.settings_fold_long_feeds_summary),
+            onValueChanged = onFoldLongFeeds,
         )
     }
 }

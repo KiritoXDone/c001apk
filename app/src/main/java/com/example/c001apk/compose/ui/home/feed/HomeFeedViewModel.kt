@@ -4,11 +4,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.filter.ContentFilterStore
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.repository.BlackListRepo
 import com.example.c001apk.compose.logic.repository.NetworkRepo
 import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
+import com.example.c001apk.compose.logic.settings.AppLanguage
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.base.BaseViewModel
 import com.example.c001apk.compose.ui.home.TabType
@@ -33,6 +35,7 @@ constructor(
     @Assisted("dataListUrl") var dataListUrl: String,
     @Assisted("dataListTitle") var dataListTitle: String,
     @Assisted("installTime") var installTime: String,
+    @Assisted("autoLoadHomeFeed") autoLoadHomeFeed: Boolean,
     networkRepo: NetworkRepo,
     blackListRepo: BlackListRepo,
     contentFilters: ContentFilterStore,
@@ -46,6 +49,9 @@ constructor(
     var recentFollowUpdates by mutableStateOf<HomeFeedResponse.Data?>(null)
         private set
 
+    var deferredInitialLoad by mutableStateOf(false)
+        private set
+
     private var recentUpdatesJob: Job? = null
 
     @AssistedFactory
@@ -55,6 +61,7 @@ constructor(
             @Assisted("dataListUrl") dataListUrl: String,
             @Assisted("dataListTitle") dataListTitle: String,
             @Assisted("installTime") installTime: String,
+            @Assisted("autoLoadHomeFeed") autoLoadHomeFeed: Boolean = true,
         ): HomeFeedViewModel
     }
 
@@ -63,7 +70,12 @@ constructor(
             installTime = System.currentTimeMillis().toString()
             setInstallTime()
         }
-        fetchData()
+        if (type == TabType.FEED && !autoLoadHomeFeed) {
+            deferredInitialLoad = true
+            loadingState = LoadingState.Error(AppLanguage.getString(R.string.home_feed_tap_to_load))
+        } else {
+            fetchData()
+        }
         loadRecentFollowUpdates()
     }
 
@@ -99,7 +111,21 @@ constructor(
             else -> throw IllegalArgumentException("invalid type: ${type.name}")
         }
 
+    override fun loadMore() {
+        if (deferredInitialLoad) {
+            deferredInitialLoad = false
+            loadingState = LoadingState.Loading
+            fetchData()
+            return
+        }
+        super.loadMore()
+    }
+
     override fun refresh() {
+        if (deferredInitialLoad) {
+            deferredInitialLoad = false
+            loadingState = LoadingState.Loading
+        }
         if (!isRefreshing) loadRecentFollowUpdates()
         firstLaunch = 0
         super.refresh()

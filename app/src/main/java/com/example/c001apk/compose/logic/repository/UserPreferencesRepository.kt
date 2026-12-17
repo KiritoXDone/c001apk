@@ -51,6 +51,15 @@ constructor(
     suspend fun setUseLargeFeedDetailImages(value: Boolean) =
         userPreferencesDataSource.setUseLargeFeedDetailImages(value)
 
+    suspend fun setFoldLongFeeds(value: Boolean) =
+        userPreferencesDataSource.setFoldLongFeeds(value)
+
+    suspend fun setAutoLoadHomeFeed(value: Boolean) =
+        userPreferencesDataSource.setAutoLoadHomeFeed(value)
+
+    suspend fun setTopicSortType(value: String) =
+        userPreferencesDataSource.setTopicSortType(value)
+
     suspend fun setHideTradeLinkHint(value: Boolean) =
         userPreferencesDataSource.setHideTradeLinkHint(value)
 

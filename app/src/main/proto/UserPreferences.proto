@@ -88,6 +88,10 @@ message UserPreferences {
   bool useLargeFeedDetailImages = 77;
   repeated IgnoredAppUpdateRecord ignoredAppUpdates = 78;
   bool autoOpenDownloadedApk = 79;
+  bool foldLongFeeds = 80;
+  // Negative flag keeps auto-loading the home feed enabled by default on upgrade.
+  bool disableAutoLoadHomeFeed = 81;
+  string topicSortType = 82;
 }
 
 enum ThemeType{

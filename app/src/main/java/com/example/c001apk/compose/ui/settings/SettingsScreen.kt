@@ -418,15 +418,19 @@ fun SettingsScreen(
                             SettingsSection.Content -> {
                                 item(key = "Content_0") {
                                     HomeContentPreferences(
+                                        autoLoadHomeFeed = prefs.autoLoadHomeFeed,
                                         showCarousel = prefs.showHomeCarousel,
                                         showChannels = prefs.showHomeChannels,
                                         showTopics = prefs.showSquare,
                                         showEmoji = prefs.showEmoji,
+                                        foldLongFeeds = prefs.foldLongFeeds,
                                         onHomeTabsClick = onHomeTabsClick,
+                                        onAutoLoadHomeFeed = viewModel::setAutoLoadHomeFeed,
                                         onShowCarousel = viewModel::setShowHomeCarousel,
                                         onShowChannels = viewModel::setShowHomeChannels,
                                         onShowTopics = viewModel::setShowSquare,
                                         onShowEmoji = viewModel::setShowEmoji,
+                                        onFoldLongFeeds = viewModel::setFoldLongFeeds,
                                     )
                                 }
                                 item(key = "default_search") {

@@ -307,6 +307,9 @@ internal class DebugAutomation(
             .put("includeBeta", entryPoint.appUpdates().preferences.value.includeBeta)
             .put("collapseTabsOnScroll", preferences.collapseTabsOnScroll)
             .put("useLargeFeedDetailImages", preferences.useLargeFeedDetailImages)
+            .put("foldLongFeeds", preferences.foldLongFeeds)
+            .put("autoLoadHomeFeed", preferences.autoLoadHomeFeed)
+            .put("topicSortType", preferences.topicSortType)
             .put("imageQuality", preferences.imageQuality)
     }
 
@@ -352,6 +355,15 @@ internal class DebugAutomation(
             "includeBeta" -> onMain { entryPoint.appUpdates().setIncludeBeta(value.toFlag()) }
             "collapseTabsOnScroll" -> repository.setCollapseTabsOnScroll(value.toFlag())
             "useLargeFeedDetailImages" -> repository.setUseLargeFeedDetailImages(value.toFlag())
+            "foldLongFeeds" -> repository.setFoldLongFeeds(value.toFlag())
+            "autoLoadHomeFeed" -> repository.setAutoLoadHomeFeed(value.toFlag())
+            "topicSortType" -> {
+                val normalized = value.trim().uppercase()
+                if (normalized !in setOf("", "REPLY", "DATELINE", "HOT")) {
+                    throw IllegalArgumentException("Unknown topicSortType '$value'")
+                }
+                repository.setTopicSortType(normalized)
+            }
             "imageQuality" -> repository.setImageQuality(value.toInt("imageQuality").coerceIn(1, 100))
             else -> throw IllegalArgumentException("Unsupported preference '$key'")
         }

@@ -52,10 +52,12 @@ internal fun settingsSectionSearchLabelRes(section: SettingsSection): List<Int> 
     SettingsSection.Content -> listOf(
         R.string.settings_group_home_content,
         R.string.settings_home_tabs,
+        R.string.settings_auto_load_home_feed,
         R.string.settings_show_carousel,
         R.string.settings_show_channels,
         R.string.settings_show_topics,
         R.string.settings_show_emoji,
+        R.string.settings_fold_long_feeds,
         R.string.settings_group_search,
         R.string.settings_default_search_order,
         R.string.settings_group_ai_summary,

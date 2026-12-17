@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.CommonScreen
 import com.example.c001apk.compose.util.ReportType
 import com.example.c001apk.compose.util.makeToast
@@ -42,21 +43,31 @@ fun TopicContentScreen(
     onReport: (String, ReportType) -> Unit,
 ) {
 
+    val prefs = LocalUserPreferences.current
+    val sortOptions = remember(url) { topicSortOptions(url) }
+    val sortable = sortOptions.isNotEmpty()
+    val isDiscussionSort = remember(sortOptions) { isDiscussionSortOptions(sortOptions) }
+    var sortType by rememberSaveable(entityType, id, url) {
+        mutableStateOf(
+            if (isDiscussionSort) {
+                parseDiscussionSortType(prefs.topicSortType)
+            } else {
+                sortOptions.firstOrNull()?.value ?: ProductSortType.REPLY
+            },
+        )
+    }
+
     val viewModel =
         hiltViewModel<TopicContentViewModel, TopicContentViewModel.ViewModelFactory>(
             key = "$entityType:${id.orEmpty()}:$url:$title",
         ) { factory ->
-            factory.create(url, title)
+            val initialUrl = if (sortable) sortedTopicUrl(url, sortType) else url
+            factory.create(initialUrl, title, sortType)
         }
 
     val comparisonSelections by viewModel.productComparisonSelections.collectAsStateWithLifecycle()
     val selectedComparisonIds = comparisonSelections.mapNotNullTo(linkedSetOf()) { it.config.id }
 
-    val sortOptions = remember(url) { topicSortOptions(url) }
-    var sortType by rememberSaveable(entityType, id, url) {
-        mutableStateOf(sortOptions.firstOrNull()?.value ?: ProductSortType.REPLY)
-    }
-    val sortable = sortOptions.isNotEmpty()
     if (sortable) {
         LaunchedEffect(sortType, url) {
             viewModel.changeSort(sortType, sortedTopicUrl(url, sortType), title)
@@ -72,7 +83,14 @@ fun TopicContentScreen(
             listTopSpacing = if (sortable) 4.dp else 12.dp,
             listHeader =
                 if (sortable) {
-                    { TopicSortOptions(sortOptions, sortType) { sortType = it } }
+                    {
+                        TopicSortOptions(sortOptions, sortType) { selected ->
+                            sortType = selected
+                            if (isDiscussionSort) {
+                                viewModel.rememberDiscussionSort(selected)
+                            }
+                        }
+                    }
                 } else null,
             listModifier = listModifier,
             onViewUser = onViewUser,

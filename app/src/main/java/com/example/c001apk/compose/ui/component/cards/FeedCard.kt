@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.util.openInBrowser
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
+import com.example.c001apk.compose.ui.component.CollapsibleFeedBody
 import com.example.c001apk.compose.ui.component.IconText
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.LinkText
@@ -317,14 +319,35 @@ fun FeedMessage(
         Column(modifier.padding(top = 10.dp)) { afterTitle() }
     }
     if (!data.message.isNullOrEmpty()) {
-        RichPostText(
-            preview = !isFeedContent,
-            text = data.message,
-            textSize = 16f,
-            lineSpacingMultiplier = if (isFeedContent) 1.45f else 1.3f,
-            modifier = modifier.padding(top = 10.dp),
-            onOpenLink = onOpenLink,
-        )
+        val foldLongFeeds = !isFeedContent && LocalUserPreferences.current.foldLongFeeds
+        if (foldLongFeeds) {
+            val lineHeight = with(LocalDensity.current) { (16f * 1.5f).sp.toDp() }
+            CollapsibleFeedBody(
+                feedKey = data.id?.takeIf(String::isNotBlank),
+                maxHeight = lineHeight * 8f,
+                foldAbove = lineHeight * 12f,
+                fadeColor = cardBg(),
+                modifier = modifier.padding(top = 10.dp),
+            ) {
+                RichPostText(
+                    preview = true,
+                    text = data.message,
+                    textSize = 16f,
+                    lineSpacingMultiplier = 1.3f,
+                    modifier = Modifier.fillMaxWidth(),
+                    onOpenLink = onOpenLink,
+                )
+            }
+        } else {
+            RichPostText(
+                preview = !isFeedContent,
+                text = data.message,
+                textSize = 16f,
+                lineSpacingMultiplier = if (isFeedContent) 1.45f else 1.3f,
+                modifier = modifier.padding(top = 10.dp),
+                onOpenLink = onOpenLink,
+            )
+        }
     }
 
     if (largeImages.isEmpty() && !data.picArr.isNullOrEmpty()) {

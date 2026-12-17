@@ -166,6 +166,8 @@
     <string name="settings_group_home_content">ホームの表示内容</string>
     <string name="settings_home_tabs">ホームのタブ</string>
     <string name="settings_home_tabs_summary">表示するタブと順序を設定</string>
+    <string name="settings_auto_load_home_feed">起動時にホーム投稿を自動読み込み</string>
+    <string name="settings_auto_load_home_feed_summary">オフにすると起動時にホーム投稿を自動取得せず、タップ後に読み込みます</string>
     <string name="settings_show_carousel">カルーセルを表示</string>
     <string name="settings_show_carousel_summary">フィード上部の注目画像とイベント</string>
     <string name="settings_show_channels">チャンネルのショートカットを表示</string>
@@ -174,6 +176,8 @@
     <string name="settings_show_topics_summary">フィード内の端末・トピックへの入口</string>
     <string name="settings_show_emoji">Coolapk の絵文字を表示</string>
     <string name="settings_show_emoji_summary">[doge] などのコードを画像で表示</string>
+    <string name="settings_fold_long_feeds">長い投稿を折りたたむ</string>
+    <string name="settings_fold_long_feeds_summary">フィード内の長い本文を折りたたみ、タップして全文を表示します</string>
     <string name="settings_top_bar_style">上部バーのスタイル</string>
     <string name="settings_bottom_bar_style">下部バーのスタイル</string>
     <string name="settings_bar_classic">クラシック</string>
