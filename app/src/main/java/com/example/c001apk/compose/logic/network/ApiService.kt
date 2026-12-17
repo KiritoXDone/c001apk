@@ -86,6 +86,8 @@ interface ApiService {
         @Query("lastItem") lastItem: String?,
         @Query("showAnonymous") showAnonymous: Int = -1,
         @Query("isStrict") isStrict: Int? = null,
+        @retrofit2.http.Tag
+        skipCaptcha: com.example.c001apk.compose.logic.network.SkipCaptcha? = null,
     ): Call<HomeFeedResponse>
 
     @GET(
@@ -100,6 +102,8 @@ interface ApiService {
     @GET("/v6/user/space")
     fun getUserSpace(
         @Query("uid") uid: String,
+        @retrofit2.http.Tag
+        skipCaptcha: com.example.c001apk.compose.logic.network.SkipCaptcha? = null,
     ): Call<FeedContentResponse>
 
     @GET("/v6/user/feedList?showAnonymous=0&showDoing=0")
@@ -134,6 +138,8 @@ interface ApiService {
         @Url url: String,
         @Query("tag") tag: String?, // topic
         @Query("id") id: String?, // product
+        @retrofit2.http.Tag
+        skipCaptcha: com.example.c001apk.compose.logic.network.SkipCaptcha? = null,
     ): Call<FeedContentResponse>
 
     @GET("/v6/product/detail")
@@ -200,6 +206,8 @@ interface ApiService {
         @Query("subTitle") subTitle: String?,
         @Query("lastItem") lastItem: String?,
         @Query("page") page: Int,
+        @retrofit2.http.Tag
+        skipCaptcha: com.example.c001apk.compose.logic.network.SkipCaptcha? = null,
     ): Call<HomeFeedResponse>
 
     @GET("/v6/event/detail") fun getEventDetail(@Query("id") id: String): Call<EventDetailResponse>

@@ -146,6 +146,7 @@ class NetworkRepo internal constructor(
         pageParam: String?,
         page: Int,
         lastItem: String?,
+        verifyCaptcha: Boolean = true,
     ) = flowList {
         apiService
             .getSearch(
@@ -157,6 +158,7 @@ class NetworkRepo internal constructor(
                 pageParam,
                 page,
                 lastItem,
+                skipCaptcha = if (verifyCaptcha) null else com.example.c001apk.compose.logic.network.SkipCaptcha(),
             )
             .await()
     }
@@ -182,8 +184,18 @@ class NetworkRepo internal constructor(
         apiService.getReply2Reply(id, page, lastItem).await()
     }
 
-    suspend fun getTopicLayout(url: String, tag: String?, id: String?) = flowData {
-        api2Service.getTopicLayout(url, tag, id).await()
+    suspend fun getTopicLayout(
+        url: String,
+        tag: String?,
+        id: String?,
+        verifyCaptcha: Boolean = true,
+    ) = flowData {
+        api2Service.getTopicLayout(
+            url,
+            tag,
+            id,
+            skipCaptcha = if (verifyCaptcha) null else com.example.c001apk.compose.logic.network.SkipCaptcha(),
+        ).await()
     }
 
     suspend fun getProductLayout(id: String) = fire {
@@ -209,8 +221,11 @@ class NetworkRepo internal constructor(
         }
     }
 
-    suspend fun getUserSpace(uid: String) = flowData {
-        apiService.getUserSpace(uid).await()
+    suspend fun getUserSpace(uid: String, verifyCaptcha: Boolean = true) = flowData {
+        apiService.getUserSpace(
+            uid,
+            skipCaptcha = if (verifyCaptcha) null else com.example.c001apk.compose.logic.network.SkipCaptcha(),
+        ).await()
     }
 
     suspend fun getUserFeed(uid: String, page: Int, lastItem: String?, includeTop: Boolean = true) =
@@ -282,8 +297,16 @@ class NetworkRepo internal constructor(
         subTitle: String?,
         lastItem: String?,
         page: Int,
+        verifyCaptcha: Boolean = true,
     ) = flowList {
-        api2Service.getDataList(url, title, subTitle, lastItem, page).await()
+        api2Service.getDataList(
+            url,
+            title,
+            subTitle,
+            lastItem,
+            page,
+            skipCaptcha = if (verifyCaptcha) null else com.example.c001apk.compose.logic.network.SkipCaptcha(),
+        ).await()
     }
 
     suspend fun getEventDetail(id: String) = flow {

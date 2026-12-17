@@ -23,6 +23,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.c001apk.compose.logic.mcp.McpServiceManager
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
 import com.example.c001apk.compose.ui.component.MiuixRootPopupHost
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Inject lateinit var userPreferencesRepository: UserPreferencesRepository
+    @Inject lateinit var mcpServiceManager: McpServiceManager
     private lateinit var navigator: AppNavigator
     private val viewModel by viewModels<MainViewModel>()
     private val searchViewModel by viewModels<SearchViewModel>()
@@ -101,6 +103,11 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putStringArrayList("pending_links", ArrayList(pendingLinks))
         super.onSaveInstanceState(outState)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        mcpServiceManager.restoreIfNeeded()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
