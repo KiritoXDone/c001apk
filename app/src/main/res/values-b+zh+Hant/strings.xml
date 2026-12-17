@@ -93,6 +93,9 @@
     <string name="settings_accounts">賬號管理</string>
     <string name="settings_about">關於</string>
     <string name="settings_search_empty">沒有匹配的設定</string>
+    <string name="settings_group_reading">閱讀與評論</string>
+    <string name="settings_fold_coin_replies">自動折疊酷幣評論</string>
+    <string name="settings_fold_coin_replies_summary">折疊僅包含酷幣表情的評論，可隨時展開檢視</string>
     <string name="settings_group_publish">釋出</string>
     <string name="settings_hide_publish_button">隱藏首頁釋出按鈕</string>
     <string name="settings_hide_publish_button_summary">關閉後可在首頁動態頁釋出</string>

@@ -24,6 +24,7 @@
     <string name="action_import">导入</string>
     <string name="action_export">导出</string>
     <string name="action_collapse">收起</string>
+    <string name="action_expand">展开</string>
     <string name="status_loading">加载中…</string>
     <string name="status_sending">发送中…</string>
     <string name="status_saving">保存中…</string>
@@ -244,6 +245,12 @@
     <string name="feed_reply_unpinned">已取消置顶</string>
     <string name="feed_reply_pin_replace_title">替换置顶评论</string>
     <string name="feed_reply_pin_replace_summary">已经存在置顶评论，是否用当前评论替换旧的置顶评论？</string>
+    <plurals name="feed_coin_replies_folded">
+        <item quantity="other">已折叠 %1$d 条酷币评论</item>
+    </plurals>
+    <plurals name="feed_coin_replies_expanded">
+        <item quantity="other">已展开 %1$d 条酷币评论</item>
+    </plurals>
     <string name="feed_toggle_position">切换动态与评论位置</string>
     <string name="feed_all_replies">全部回复</string>
     <string name="feed_close_replies">关闭全部回复</string>

@@ -183,6 +183,11 @@ constructor(
             userPreferences.updateData { it.copy(showEmoji = value) }
         }
 
+    suspend fun setFoldCoinReplies(value: Boolean) =
+        withContext(Dispatchers.IO) {
+            userPreferences.updateData { it.copy(foldCoinReplies = value) }
+        }
+
     suspend fun setCheckUpdate(value: Boolean) =
         withContext(Dispatchers.IO) {
             userPreferences.updateData { it.copy(checkUpdate = value) }

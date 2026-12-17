@@ -10,6 +10,9 @@
     <string name="settings_accounts">Accounts</string>
     <string name="settings_about">About</string>
     <string name="settings_search_empty">No matching settings</string>
+    <string name="settings_group_reading">Reading and comments</string>
+    <string name="settings_fold_coin_replies">Collapse CoolCoins-only replies</string>
+    <string name="settings_fold_coin_replies_summary">Hide replies that contain only CoolCoins emoji behind an expandable bar</string>
     <string name="settings_group_publish">Publishing</string>
     <string name="settings_hide_publish_button">Hide the publish button on Home</string>
     <string name="settings_hide_publish_button_summary">Publish from the Home feed when disabled</string>

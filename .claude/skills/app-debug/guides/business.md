@@ -34,6 +34,7 @@ python .codex/skills/app-debug/scripts/run.py prefs.set --key includeBeta --valu
 | `includeBeta` | `true` 同时检查正式版和 Beta 版，`false` 仅检查正式版。此设置适用于 c001apk 的自动和手动检查 |
 | `useLargeFeedDetailImages` | `true` 使用大图布局，`false` 使用原布局 |
 | `imageQuality` | `1`～`100` |
+| `foldCoinReplies` | `true`、`false` |
 
 `includeBeta` 通过 `AppUpdates.setIncludeBeta` 保存，其他偏好通过 `UserPreferencesRepository` 写入 DataStore。未知键或非法值返回错误。改过主题、字号等可见项后，用 `screenshot.take` 或 `control.list` 核对界面已按新值渲染，再按需要恢复原值。
 

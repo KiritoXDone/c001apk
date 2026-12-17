@@ -56,6 +56,7 @@ internal fun resolveReplyScrollAnchor(
     topReply: HomeFeedResponse.Data?,
     replyMe: HomeFeedResponse.Data?,
     replies: List<HomeFeedResponse.Data>,
+    leadingHeaderCount: Int = 0,
 ): ReplyScrollAnchor? {
     val normalizedTarget = targetReplyId?.trim()?.takeIf { it.isNotEmpty() && it != "0" }
     val showPinnedRows = listType == "lastupdate_desc"
@@ -63,7 +64,8 @@ internal fun resolveReplyScrollAnchor(
     val hasReplyMe = showPinnedRows && replyMe != null
     val topReplyIndex = if (hasTopReply) itemSize + 1 else null
     val replyMeIndex = if (hasReplyMe) itemSize + 1 + if (hasTopReply) 1 else 0 else null
-    val commentsStartIndex = itemSize + 1 + (if (hasTopReply) 1 else 0) + (if (hasReplyMe) 1 else 0)
+    val commentsStartIndex =
+        itemSize + 1 + (if (hasTopReply) 1 else 0) + (if (hasReplyMe) 1 else 0) + leadingHeaderCount
 
     if (normalizedTarget == null) {
         return if (isViewReply) ReplyScrollAnchor(itemSize) else null

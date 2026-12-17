@@ -221,6 +221,12 @@ constructor(
         }
     }
 
+    fun setFoldCoinReplies(value: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setFoldCoinReplies(value)
+        }
+    }
+
     fun setCheckUpdate(value: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setCheckUpdate(value)

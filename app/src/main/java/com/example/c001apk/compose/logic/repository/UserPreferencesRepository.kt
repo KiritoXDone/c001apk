@@ -125,6 +125,8 @@ constructor(
 
     suspend fun setShowEmoji(value: Boolean) = userPreferencesDataSource.setShowEmoji(value)
 
+    suspend fun setFoldCoinReplies(value: Boolean) = userPreferencesDataSource.setFoldCoinReplies(value)
+
     suspend fun setCheckUpdate(value: Boolean) = userPreferencesDataSource.setCheckUpdate(value)
 
     suspend fun setAutoOpenDownloadedApk(value: Boolean) =

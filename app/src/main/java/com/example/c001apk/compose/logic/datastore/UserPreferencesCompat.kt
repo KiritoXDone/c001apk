@@ -94,6 +94,7 @@ data class UserPreferencesCompat(
     val useLargeFeedDetailImages: Boolean = false,
     val ignoredAppUpdates: List<IgnoredAppUpdate> = emptyList(),
     val autoOpenDownloadedApk: Boolean = false,
+    val foldCoinReplies: Boolean = false,
 ) {
     val hasLocalFollows: Boolean get() = localFollows.isNotEmpty() || localFollowTargets.isNotEmpty()
 
@@ -178,6 +179,7 @@ data class UserPreferencesCompat(
         ignoredAppUpdates =
             IgnoredAppUpdate.normalize(original.ignoredAppUpdatesList.map(IgnoredAppUpdate::fromProto)),
         autoOpenDownloadedApk = original.autoOpenDownloadedApk,
+        foldCoinReplies = original.foldCoinReplies,
         followSelection =
             if (original.followSelectionConfigured) original.followSelection.coerceIn(0, 5)
             else original.followTypeValue.takeIf { it in FollowType.ALL_VALUE..FollowType.APP_VALUE } ?: FollowType.ALL_VALUE,
@@ -284,6 +286,7 @@ data class UserPreferencesCompat(
                 IgnoredAppUpdate.normalize(ignoredAppUpdates).map(IgnoredAppUpdate::toProto),
             )
             .setAutoOpenDownloadedApk(autoOpenDownloadedApk)
+            .setFoldCoinReplies(foldCoinReplies)
             .build()
 
     companion object {

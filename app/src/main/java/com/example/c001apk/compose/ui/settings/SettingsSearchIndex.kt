@@ -56,6 +56,8 @@ internal fun settingsSectionSearchLabelRes(section: SettingsSection): List<Int> 
         R.string.settings_show_channels,
         R.string.settings_show_topics,
         R.string.settings_show_emoji,
+        R.string.settings_group_reading,
+        R.string.settings_fold_coin_replies,
         R.string.settings_group_search,
         R.string.settings_default_search_order,
         R.string.settings_group_ai_summary,

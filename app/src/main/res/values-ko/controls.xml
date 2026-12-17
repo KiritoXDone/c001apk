@@ -24,6 +24,7 @@
     <string name="action_import">가져오기</string>
     <string name="action_export">내보내기</string>
     <string name="action_collapse">접기</string>
+    <string name="action_expand">펼치기</string>
     <string name="status_loading">불러오는 중…</string>
     <string name="status_sending">보내는 중…</string>
     <string name="status_saving">저장 중…</string>
@@ -244,6 +245,12 @@
     <string name="feed_reply_unpinned">답글 고정을 해제했습니다</string>
     <string name="feed_reply_pin_replace_title">고정된 답글 교체</string>
     <string name="feed_reply_pin_replace_summary">이미 고정된 답글이 있습니다. 이 답글로 교체할까요?</string>
+    <plurals name="feed_coin_replies_folded">
+        <item quantity="other">CoolCoins 전용 답글 %1$d개를 접었습니다</item>
+    </plurals>
+    <plurals name="feed_coin_replies_expanded">
+        <item quantity="other">CoolCoins 전용 답글 %1$d개를 펼쳤습니다</item>
+    </plurals>
     <string name="feed_toggle_position">게시물과 댓글 간 이동</string>
     <string name="feed_all_replies">모든 답글</string>
     <string name="feed_close_replies">모든 답글 닫기</string>

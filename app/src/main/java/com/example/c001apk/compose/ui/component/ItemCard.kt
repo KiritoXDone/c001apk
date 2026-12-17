@@ -99,6 +99,7 @@ fun LazyListScope.ItemCard(
     showLoadingSkeletons: Boolean = true,
     loadingSkeletonCount: Int = 4,
     contentFilter: ContentFilterEngine = ContentFilterEngine.EMPTY,
+    loadMoreTriggerKey: Int = (loadingState as? LoadingState.Success)?.response?.size ?: 0,
 ) {
 
     when (loadingState) {
@@ -141,7 +142,7 @@ fun LazyListScope.ItemCard(
             if (entries.isEmpty()) {
                 if (!isEnd) {
                     item(key = "hiddenLoadMore") {
-                        LaunchedEffect(loadingState.response.size) { loadMore() }
+                        LaunchedEffect(loadMoreTriggerKey) { loadMore() }
                     }
                 }
             } else {
@@ -186,7 +187,7 @@ fun LazyListScope.ItemCard(
                         onToggleProductEntityComparison = onToggleProductEntityComparison,
                     )
                     if (visibleIndex == entries.lastIndex && !isEnd) {
-                        LaunchedEffect(loadingState.response.size) { loadMore() }
+                        LaunchedEffect(loadMoreTriggerKey) { loadMore() }
                     }
                 }
             }

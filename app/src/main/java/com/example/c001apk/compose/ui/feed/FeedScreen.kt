@@ -12,12 +12,17 @@ import android.os.Parcelable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,14 +47,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
+import com.example.c001apk.compose.logic.filter.CoinReplyFilter
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.logic.state.FooterState
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.ReadingLayout
@@ -66,6 +76,7 @@ import com.example.c001apk.compose.ui.component.MiuixMenu as DropdownMenu
 import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuItem
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
 import com.example.c001apk.compose.ui.component.cards.FEED_CONTENT_HORIZONTAL_PADDING
+import com.example.c001apk.compose.ui.component.cards.FEED_REPLY_HORIZONTAL_PADDING
 import com.example.c001apk.compose.ui.component.cards.FeedReplyCard
 import com.example.c001apk.compose.ui.component.cards.FeedReplySortCard
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
@@ -88,6 +99,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Created by bggRGjQaUbCoE on 2024/6/4 */
@@ -261,19 +273,67 @@ fun FeedScreen(
     val currentPreferences = LocalUserPreferences.current
     val feedReady = filterData != null && viewModel.id == id && viewModel.targetReplyId == targetReplyId
     val loadedReplies = (viewModel.loadingState as? LoadingState.Success)?.response.orEmpty()
+    val normalizedTargetReplyId = remember(targetReplyId) {
+        targetReplyId?.trim()?.takeIf { it.isNotEmpty() && it != "0" }
+    }
+    var showCoinReplies by rememberSaveable(id, selected) { mutableStateOf(false) }
+    var coinFoldAutoLoads by remember(id, selected) { mutableIntStateOf(0) }
     var pendingPinReplaceReply by remember(id, currentPreferences.accountRevision) {
         mutableStateOf<HomeFeedResponse.Data?>(null)
     }
+    val foldCoinRepliesEnabled = currentPreferences.foldCoinReplies && filterData?.isVoteFeed != true
     val visibleTopReply = filterData?.topReplyRows?.firstOrNull()
         ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
     val visibleReplyMe = filterData?.replyMeRows?.firstOrNull()
         ?.takeUnless { it.id != null && it.id == viewModel.topId }
         ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
-    val visibleReplies = remember(loadedReplies, contentFilter) {
-        if (contentFilter.shouldHideFiltered) {
-            loadedReplies.filterNot { contentFilter.shouldHide(it) }
+    val (coinReplyCount, displayedLoadedReplies, visibleReplies) = remember(
+        loadedReplies,
+        foldCoinRepliesEnabled,
+        showCoinReplies,
+        viewModel.topId,
+        normalizedTargetReplyId,
+        contentFilter,
+    ) {
+        var coinCount = 0
+        val kept = ArrayList<HomeFeedResponse.Data>(loadedReplies.size)
+        for (reply in loadedReplies) {
+            val isTarget = normalizedTargetReplyId != null &&
+                (reply.id == normalizedTargetReplyId || reply.replyRows.orEmpty().any { it.id == normalizedTargetReplyId })
+            val foldableCoin = foldCoinRepliesEnabled &&
+                reply.id != viewModel.topId &&
+                !isTarget &&
+                !contentFilter.shouldHide(reply, FilterScope.COMMENT) &&
+                CoinReplyFilter.isCoinOnlyReply(reply)
+            if (foldableCoin) {
+                coinCount++
+                if (showCoinReplies) kept.add(reply)
+            } else {
+                kept.add(reply)
+            }
+        }
+        val visible = if (contentFilter.shouldHideFiltered) {
+            kept.filterNot { contentFilter.shouldHide(it, FilterScope.COMMENT) }
         } else {
-            loadedReplies
+            kept
+        }
+        Triple(coinCount, kept, visible)
+    }
+    val displayedLoadingState = when (val listState = viewModel.loadingState) {
+        is LoadingState.Success -> LoadingState.Success(displayedLoadedReplies)
+        else -> listState
+    }
+    val coinFoldHiddenAll =
+        foldCoinRepliesEnabled && !showCoinReplies && coinReplyCount > 0 && visibleReplies.isEmpty()
+    val coinFoldAutoLoadPaused =
+        coinFoldHiddenAll &&
+            coinFoldAutoLoads >= MAX_COIN_FOLD_AUTO_LOADS &&
+            !viewModel.stopAutomaticLoading &&
+            viewModel.footerState == FooterState.Success
+    val coinFoldPausedMessage = stringResource(R.string.filter_batch_paused)
+    LaunchedEffect(visibleReplies.isNotEmpty(), showCoinReplies, foldCoinRepliesEnabled, viewModel.isRefreshing) {
+        if (visibleReplies.isNotEmpty() || showCoinReplies || !foldCoinRepliesEnabled || viewModel.isRefreshing) {
+            coinFoldAutoLoads = 0
         }
     }
     val replyAnchor = remember(
@@ -284,6 +344,7 @@ fun FeedScreen(
         visibleTopReply,
         visibleReplyMe,
         visibleReplies,
+        coinReplyCount,
     ) {
         resolveReplyScrollAnchor(
             itemSize = replyStartIndex,
@@ -293,6 +354,7 @@ fun FeedScreen(
             topReply = visibleTopReply,
             replyMe = visibleReplyMe,
             replies = visibleReplies,
+            leadingHeaderCount = if (coinReplyCount > 0) 1 else 0,
         )
     }
     LaunchedEffect(id, targetReplyId, feedReady, showEntrySkeletons, initialPreview) {
@@ -737,10 +799,24 @@ fun FeedScreen(
                             }
                         }
 
+                        if (coinReplyCount > 0) {
+                            item(key = "coinReplyFoldBar") {
+                                CoinReplyFoldBar(
+                                    count = coinReplyCount,
+                                    expanded = showCoinReplies,
+                                    onToggle = rememberHapticClick { showCoinReplies = !showCoinReplies },
+                                )
+                            }
+                        }
+
                         ItemCard(
-                            loadingState = viewModel.loadingState,
-                            loadMore = viewModel::loadMore,
-                            isEnd = viewModel.stopAutomaticLoading,
+                            loadingState = displayedLoadingState,
+                            loadMore = {
+                                if (coinFoldHiddenAll) coinFoldAutoLoads++
+                                viewModel.loadMore()
+                            },
+                            isEnd = viewModel.stopAutomaticLoading || coinFoldAutoLoadPaused,
+                            loadMoreTriggerKey = loadedReplies.size,
                             isVoteCommentList = response.isVoteFeed,
                             showLoadingSkeletons = showEntrySkeletons,
                             loadingSkeletonCount = replySkeletonCount,
@@ -774,8 +850,16 @@ fun FeedScreen(
                         )
 
                         FooterCard(
-                            footerState = viewModel.footerState,
-                            loadMore = viewModel::loadMore,
+                            footerState =
+                                if (coinFoldAutoLoadPaused) {
+                                    FooterState.Error(coinFoldPausedMessage)
+                                } else {
+                                    viewModel.footerState
+                                },
+                            loadMore = {
+                                coinFoldAutoLoads = 0
+                                viewModel.loadMore()
+                            },
                             isFeed = true,
                         )
                     }
@@ -853,6 +937,51 @@ fun FeedScreen(
     viewModel.toastText?.let {
         viewModel.resetToastText()
         context.makeToast(it)
+    }
+}
+
+private const val MAX_COIN_FOLD_AUTO_LOADS = 3
+
+@Composable
+private fun CoinReplyFoldBar(
+    count: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    val horizontal = LocalDetailReplyHorizontalPadding.current ?: FEED_REPLY_HORIZONTAL_PADDING
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 10.dp)
+            .squircleClip(20.dp)
+            .background(MiuixTheme.colorScheme.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .padding(horizontal = horizontal, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            imageVector = MiuixIconVectors.collapseList,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        Text(
+            text = pluralStringResource(
+                id = if (expanded) R.plurals.feed_coin_replies_expanded else R.plurals.feed_coin_replies_folded,
+                count = count,
+                count,
+            ),
+            modifier = Modifier.weight(1f),
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        Text(
+            text = stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
+            style = MiuixTheme.textStyles.body2,
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.primary,
+        )
     }
 }
 
