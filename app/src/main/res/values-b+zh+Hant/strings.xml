@@ -114,6 +114,8 @@
     <string name="settings_image_quality_adaptive">網路自適應</string>
     <string name="settings_image_quality_original">原圖</string>
     <string name="settings_image_quality_standard">普清</string>
+    <string name="settings_disable_hdr">停用 HDR 圖片顯示</string>
+    <string name="settings_disable_hdr_summary">大圖使用高畫質一般效果，實況播放與原件儲存不受影響</string>
     <string name="settings_group_browse">瀏覽</string>
     <string name="settings_open_in_browser">使用外部瀏覽器開啟連結</string>
     <string name="settings_record_history">記錄本地瀏覽歷史</string>

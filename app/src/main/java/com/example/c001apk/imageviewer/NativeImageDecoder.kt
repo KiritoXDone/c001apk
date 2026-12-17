@@ -36,13 +36,13 @@ internal object NativeImageDecoder {
     private const val MAX_PREVIEW_SIDE = 4096
     private const val MAX_PREVIEW_PIXELS = 4_194_304
 
-    fun decode(resources: Resources, file: File): DecodedNativeImage? {
+    fun decode(resources: Resources, file: File, allowHdr: Boolean = true): DecodedNativeImage? {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, options)
         val orientation by lazy(LazyThreadSafetyMode.NONE) { readOrientation(file) }
         val image = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
-                decodeDrawable(file)
+                decodeDrawable(file, allowHdr)
             } catch (_: IOException) {
                 null
             }
@@ -51,7 +51,7 @@ internal object NativeImageDecoder {
         } ?: decodeLegacy(resources, file, options, orientation) ?: return null
 
         if (image.drawable !is BitmapDrawable ||
-            image.drawable.bitmap.hasUltraHdrGainmap() ||
+            (allowHdr && image.drawable.bitmap.hasUltraHdrGainmap()) ||
             (image.drawable.bitmap.width >= image.width && image.drawable.bitmap.height >= image.height) ||
             options.outWidth <= 0 || options.outHeight <= 0
         ) return image
@@ -71,7 +71,7 @@ internal object NativeImageDecoder {
     }
 
     @RequiresApi(Build.VERSION_CODES.P)
-    private fun decodeDrawable(file: File): DecodedNativeImage {
+    private fun decodeDrawable(file: File, allowHdr: Boolean): DecodedNativeImage {
         var width = 0
         var height = 0
         val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) { decoder, info, _ ->
@@ -82,6 +82,14 @@ internal object NativeImageDecoder {
                 decoder.setTargetSize(max(1, (width * scale).toInt()), max(1, (height * scale).toInt()))
             }
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            if (!allowHdr && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                decoder.isMutableRequired = true
+            }
+        }
+        if (!allowHdr && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && drawable is BitmapDrawable) {
+            if (drawable.bitmap.hasGainmap()) {
+                drawable.bitmap.gainmap = null
+            }
         }
         return DecodedNativeImage(drawable, width, height)
     }

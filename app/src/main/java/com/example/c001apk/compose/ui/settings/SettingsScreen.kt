@@ -497,6 +497,14 @@ fun SettingsScreen(
                                                 },
                                             onSelected = viewModel::setImageQuality,
                                         )
+                                        SwitchListItem(
+                                            value = prefs.disableHdr,
+                                            leadingImageVector = MiuixIconVectors.hd,
+                                            headlineText = stringResource(R.string.settings_disable_hdr),
+                                            supportingText = stringResource(R.string.settings_disable_hdr_summary),
+                                        ) {
+                                            viewModel.setDisableHdr(it)
+                                        }
                                     }
                                 }
                                 item(key = "Privacy_1") {

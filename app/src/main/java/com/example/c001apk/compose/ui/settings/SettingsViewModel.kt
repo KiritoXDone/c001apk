@@ -165,6 +165,12 @@ constructor(
         }
     }
 
+    fun setDisableHdr(value: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setDisableHdr(value)
+        }
+    }
+
     fun setImageFilter(value: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setImageFilter(value)
