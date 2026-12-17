@@ -84,6 +84,12 @@ abstract class BaseViewModel(
         filters: ContentFilterEngine,
     ): (HomeFeedResponse.Data) -> Boolean = { filters.match(it) == null }
 
+    protected open suspend fun filterNestedItems(
+        response: List<HomeFeedResponse.Data>,
+    ): List<HomeFeedResponse.Data> = response
+
+    protected open fun onFetchFinished() = Unit
+
     fun fetchData() {
         if (accountRevision != CookieUtil.accountSession.revision) return
         val generation = ++fetchGeneration
@@ -131,6 +137,7 @@ abstract class BaseViewModel(
                                         !blackListRepo.checkUid(it.fromuid?.takeIf(String::isNotBlank) ?: it.uid.orEmpty()) &&
                                         !blackListRepo.checkTopic(it.tags.orEmpty() + it.ttitle.orEmpty() + it.relationRows?.firstOrNull()?.title.orEmpty())
                                 }
+                                response = filterNestedItems(response)
                                 response = handleResponse(response) ?: response
                                 isEnd = isEnd || rawEnd
                                 val hasVisible = response.any(isItemVisible)
@@ -164,6 +171,7 @@ abstract class BaseViewModel(
                 if (generation == fetchGeneration) {
                     isLoadMore = false
                     isRefreshing = false
+                    onFetchFinished()
                 }
             }
         }
@@ -267,7 +275,7 @@ abstract class BaseViewModel(
         return if (updated == nested) reply else reply.copy(replyRows = updated)
     }
 
-    fun onDelete(id: String, deleteType: LikeType) {
+    fun onDelete(id: String, deleteType: LikeType, parentId: String? = null) {
         val url = if (deleteType == LikeType.FEED) "/v6/feed/deleteFeed" else "/v6/feed/deleteReply"
         viewModelScope.launch(Dispatchers.IO) {
             networkRepo.postDelete(url, id).collect { result ->
@@ -277,7 +285,7 @@ abstract class BaseViewModel(
                         toastText = data.message
                     } else if (data.data?.count == "删除成功") {
                         val currentList = (loadingState as? LoadingState.Success)?.response.orEmpty()
-                        handleDeleteResponse(id, currentList)?.let { updated ->
+                        handleDeleteResponse(id, currentList, parentId)?.let { updated ->
                             if (loadingState is LoadingState.Success) {
                                 loadingState = LoadingState.Success(updated)
                             }
@@ -291,6 +299,12 @@ abstract class BaseViewModel(
             }
         }
     }
+
+    open fun handleDeleteResponse(
+        id: String,
+        response: List<HomeFeedResponse.Data>,
+        parentId: String? = null,
+    ): List<HomeFeedResponse.Data>? = handleDeleteResponse(id, response)
 
     open fun handleDeleteResponse(
         id: String,

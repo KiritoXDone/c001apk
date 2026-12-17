@@ -91,20 +91,28 @@ constructor(
     var showCoinReplies by mutableStateOf(false)
         private set
 
+    @Volatile
+    private var recheckCoinFoldAfterFetch = false
+
     fun toggleCoinReplies() {
         showCoinReplies = !showCoinReplies
-        if (
-            showCoinReplies &&
-            automaticLoadPaused &&
-            !isEnd &&
-            (footerState as? FooterState.Error)?.errMsg == AppLanguage.getString(R.string.filter_batch_paused)
-        ) {
-            automaticLoadPaused = false
-            footerState = FooterState.Success
+        if (showCoinReplies) {
+            recheckCoinFoldAfterFetch = false
+            if (
+                automaticLoadPaused &&
+                !isEnd &&
+                (footerState as? FooterState.Error)?.errMsg == AppLanguage.getString(R.string.filter_batch_paused)
+            ) {
+                automaticLoadPaused = false
+                footerState = FooterState.Success
+            }
+        } else if (isLoadMore || isRefreshing) {
+            recheckCoinFoldAfterFetch = true
         }
     }
 
     fun resetCoinReplies() {
+        recheckCoinFoldAfterFetch = false
         showCoinReplies = false
     }
 
@@ -138,7 +146,9 @@ constructor(
     private var aiSummaryJob: kotlinx.coroutines.Job? = null
     private var replyAnchorJob: kotlinx.coroutines.Job? = null
     private var pinReplyJob: kotlinx.coroutines.Job? = null
+    private var topSyncJob: kotlinx.coroutines.Job? = null
     private var pinRequestSeq = 0L
+    private val deletedReplyIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private var aiSummaryPlanKey: String? = null
     private var isVoteFeed = false
     private var localFavoriteBusy = false
@@ -224,12 +234,16 @@ constructor(
                     return@launch
                 }
                 result.fold(
-                    onSuccess = { receipt ->
-                        applyReplyTopState(targetId = targetId, isCancel = isCancel)
-                        toastText = receipt
-                            ?: AppLanguage.getString(
-                                if (isCancel) R.string.feed_reply_unpinned else R.string.feed_reply_pinned,
-                            )
+                    onSuccess = {
+                        applyReplyTopState(
+                            targetId = targetId,
+                            isCancel = isCancel,
+                            requestedFeedId = requestedFeedId,
+                            accountRevision = account.revision,
+                        )
+                        toastText = AppLanguage.getString(
+                            if (isCancel) R.string.feed_reply_unpinned else R.string.feed_reply_pinned,
+                        )
                     },
                     onFailure = { error ->
                         toastText = (error as? Exception)?.let(ApiFailures::safeMessage)
@@ -246,6 +260,8 @@ constructor(
     private fun applyReplyTopState(
         targetId: String,
         isCancel: Boolean,
+        requestedFeedId: String,
+        accountRevision: Long,
     ) {
         val currentFeedState = feedState as? LoadingState.Success ?: return
         val currentFeed = currentFeedState.response
@@ -287,11 +303,19 @@ constructor(
             return
         }
 
+        // 已删除目标不再回写置顶状态，避免残留无效 topId。
+        if (targetId in deletedReplyIds) return
+
         // 从当前实时状态解析目标评论，避免覆盖并发点赞或复活已删/已屏蔽评论。
         val liveReply = currentFeed.topReplyRows?.firstOrNull()?.takeIf { it.id == targetId }
             ?: (loadingState as? LoadingState.Success)?.response?.firstOrNull { it.id == targetId }
             ?: currentFeed.replyMeRows?.firstOrNull()?.takeIf { it.id == targetId }
-        val pinnedRows = liveReply?.let { listOf(it.copy(username = withTopBadge(it.username))) }
+        if (liveReply == null) {
+            // 排序切换或本地屏蔽导致当前页无目标副本时，从详情接口回拉权威置顶行。
+            syncTopReplyFromServer(requestedFeedId, accountRevision)
+            return
+        }
+        val pinnedRows = listOf(liveReply.copy(username = withTopBadge(liveReply.username)))
         topId = targetId
         feedState = currentFeedState.copy(
             response = currentFeed.copy(topReplyRows = pinnedRows),
@@ -321,7 +345,68 @@ constructor(
                 }
             }
             loadingState = LoadingState.Success(updated)
+        } else if (
+            currentList is LoadingState.Empty &&
+            listType == "lastupdate_desc" &&
+            unpinnedPrevious != null &&
+            unpinnedPrevious.id != targetId &&
+            unpinnedPrevious.id != meId
+        ) {
+            loadingState = LoadingState.Success(listOf(unpinnedPrevious))
         }
+    }
+
+    private fun syncTopReplyFromServer(requestedFeedId: String, revision: Long) {
+        topSyncJob?.cancel()
+        topSyncJob = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val detail = (networkRepo.getFeedContent(feedDetailUrl(requestedFeedId, null))
+                    .first { it !is LoadingState.Loading } as? LoadingState.Success)?.response
+                    ?: return@launch
+                if (requestedFeedId != id || revision != CookieUtil.accountSession.revision) return@launch
+                val currentFeedState = feedState as? LoadingState.Success ?: return@launch
+                val rawTop = detail.topReplyRows?.firstOrNull()
+                val rawTopId = rawTop?.id?.takeIf(String::isNotBlank)
+                if (rawTop == null || rawTopId == null || rawTopId in deletedReplyIds) {
+                    topId = null
+                    feedState = currentFeedState.copy(
+                        response = currentFeedState.response.copy(topReplyRows = null),
+                    )
+                    return@launch
+                }
+                topId = rawTopId
+                val visibleTop = if (blackListRepo.checkUid(rawTop.uid.orEmpty())) {
+                    null
+                } else {
+                    formatTopReplyRow(rawTop)
+                }
+                feedState = currentFeedState.copy(
+                    response = currentFeedState.response.copy(topReplyRows = visibleTop?.let(::listOf)),
+                )
+                val currentList = loadingState
+                if (listType == "lastupdate_desc" && currentList is LoadingState.Success && topId != null) {
+                    val deduped = currentList.response.filterNot { it.id == topId }
+                    if (deduped.size != currentList.response.size) {
+                        loadingState = LoadingState.Success(deduped)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // 详情同步失败时保留现有展示，待下次刷新修正。
+            }
+        }
+    }
+
+    private suspend fun formatTopReplyRow(reply: HomeFeedResponse.Data): HomeFeedResponse.Data {
+        val unameTag = if (reply.uid == feedUid) " [楼主]" else EMPTY_STRING
+        val filteredNested = reply.replyRows
+            ?.filterNot { blackListRepo.checkUid(it.uid.orEmpty()) }
+            ?.map { it.copy(message = generateMess(it, feedUid, reply.uid)) }
+        return reply.copy(
+            username = "${reply.username}$unameTag$TOP_REPLY_BADGE",
+            replyRows = filteredNested,
+        )
     }
 
     private fun stripTopBadge(username: String?): String? =
@@ -497,7 +582,10 @@ constructor(
         replyAnchorJob?.cancel()
         pinRequestSeq++
         pinReplyJob?.cancel()
+        topSyncJob?.cancel()
+        deletedReplyIds.clear()
         updatingReplyTop = false
+        recheckCoinFoldAfterFetch = false
         showCoinReplies = false
         feedJob =
             viewModelScope.launch(Dispatchers.IO) {
@@ -543,22 +631,25 @@ constructor(
                             if (!response.topReplyRows.isNullOrEmpty()) {
                                 response.topReplyRows?.getOrNull(0)?.let { reply ->
                                     topId = reply.id
-                                    val unameTag =
-                                        when (reply.uid) {
-                                            feedUid -> " [楼主]"
-                                            else -> EMPTY_STRING
-                                        }
-                                    reply.username = "${reply.username}$unameTag [置顶]"
-                                    formatNestedReplyRows(reply)
+                                    if (blackListRepo.checkUid(reply.uid.orEmpty())) {
+                                        response.topReplyRows = null
+                                    } else {
+                                        response.topReplyRows = listOf(formatTopReplyRow(reply))
+                                    }
                                 }
                             }
                             if (!response.replyMeRows.isNullOrEmpty()) {
                                 response.replyMeRows?.getOrNull(0)?.let { reply ->
-                                    meId = reply.id
-                                    if (reply.uid == feedUid && reply.username?.endsWith(" [楼主]") != true) {
-                                        reply.username = "${reply.username} [楼主]"
+                                    if (blackListRepo.checkUid(reply.uid.orEmpty())) {
+                                        meId = null
+                                        response.replyMeRows = null
+                                    } else {
+                                        meId = reply.id
+                                        if (reply.uid == feedUid && reply.username?.endsWith(" [楼主]") != true) {
+                                            reply.username = "${reply.username} [楼主]"
+                                        }
+                                        formatNestedReplyRows(reply)
                                     }
-                                    formatNestedReplyRows(reply)
                                 }
                             }
                             guestReplyGate.start(
@@ -590,14 +681,16 @@ constructor(
             }
     }
 
-    private fun formatNestedReplyRows(reply: HomeFeedResponse.Data) {
+    private suspend fun formatNestedReplyRows(reply: HomeFeedResponse.Data) {
         if (!reply.replyRows.isNullOrEmpty()) {
             reply.replyRows =
-                reply.replyRows?.map {
-                    it.copy(
-                        message = generateMess(it, feedUid, reply.uid),
-                    )
-                }
+                reply.replyRows
+                    ?.filterNot { blackListRepo.checkUid(it.uid.orEmpty()) }
+                    ?.map {
+                        it.copy(
+                            message = generateMess(it, feedUid, reply.uid),
+                        )
+                    }
         }
     }
 
@@ -621,13 +714,16 @@ constructor(
                         ?: targetReply
                 } else targetReply
                 if (requestedId != id || requestedReplyId != targetReplyId || revision != CookieUtil.accountSession.revision) return@launch
+                if (blackListRepo.checkUid(rootReply.uid.orEmpty())) return@launch
                 val currentFeedState = feedState as? LoadingState.Success ?: return@launch
                 if (!currentFeedState.response.replyMeRows.isNullOrEmpty()) return@launch
                 val anchorReply = rootReply.copy(
                     username = "${rootReply.username}${if (rootReply.uid == feedUid) " [楼主]" else EMPTY_STRING}",
-                    replyRows = rootReply.replyRows?.map {
-                        it.copy(message = generateMess(it, feedUid, rootReply.uid))
-                    },
+                    replyRows = rootReply.replyRows
+                        ?.filterNot { blackListRepo.checkUid(it.uid.orEmpty()) }
+                        ?.map {
+                            it.copy(message = generateMess(it, feedUid, rootReply.uid))
+                        },
                 )
                 meId = anchorReply.id
                 feedState = currentFeedState.copy(
@@ -661,9 +757,11 @@ constructor(
     override suspend fun createVisibilityPredicate(
         filters: ContentFilterEngine,
     ): (HomeFeedResponse.Data) -> Boolean {
-        val foldCoins = !isVoteFeed && !showCoinReplies && preferences.data.first().foldCoinReplies
+        val foldSettingEnabled = !isVoteFeed && preferences.data.first().foldCoinReplies
         val normalizedTarget = targetReplyId?.trim()?.takeIf { it.isNotEmpty() && it != "0" }
+        // 每页到达时读取实时展开状态，避免翻页中途收起/展开导致漏补页或误暂停。
         return { item ->
+            val foldCoins = foldSettingEnabled && !showCoinReplies
             filters.match(item, FilterScope.COMMENT) == null &&
                 !(
                     foldCoins &&
@@ -671,6 +769,36 @@ constructor(
                         (normalizedTarget == null || !replyContainsTarget(item, normalizedTarget)) &&
                         CoinReplyFilter.isCoinOnlyReply(item)
                     )
+        }
+    }
+
+    override suspend fun filterNestedItems(
+        response: List<HomeFeedResponse.Data>,
+    ): List<HomeFeedResponse.Data> {
+        if (isVoteFeed) return response
+        return response.map { item ->
+            val nested = item.replyRows
+            if (nested.isNullOrEmpty()) item
+            else {
+                val filtered = nested.filterNot { blackListRepo.checkUid(it.uid.orEmpty()) }
+                if (filtered.size == nested.size) item else item.copy(replyRows = filtered)
+            }
+        }
+    }
+
+    override fun onFetchFinished() {
+        if (!recheckCoinFoldAfterFetch) return
+        recheckCoinFoldAfterFetch = false
+        if (showCoinReplies || stopAutomaticLoading) return
+        val loaded = (loadingState as? LoadingState.Success)?.response ?: return
+        val normalizedTarget = targetReplyId?.trim()?.takeIf { it.isNotEmpty() && it != "0" }
+        val hasNonCoin = loaded.any { item ->
+            item.id == topId ||
+                (normalizedTarget != null && replyContainsTarget(item, normalizedTarget)) ||
+                !CoinReplyFilter.isCoinOnlyReply(item)
+        }
+        if (!hasNonCoin) {
+            loadMore()
         }
     }
 
@@ -813,15 +941,27 @@ constructor(
         private set
     var replyFocusId by mutableStateOf<String?>(null)
         private set
+    private var sheetThreadId: String? = null
+    private var sheetThreadUid: String? = null
+    private var sheetThreadFrid: String? = null
+    val sheetHasParent: Boolean get() = !sheetThreadFrid.isNullOrEmpty()
 
     fun openReplyThread(id: String, uid: String, frid: String?, focusReplyId: String? = null) {
         resetReplyState()
-        replyId = id
-        replyUid = uid
-        this.frid = frid
+        sheetThreadId = id
+        sheetThreadUid = uid
+        sheetThreadFrid = frid
         replyFocusId = focusReplyId
         replyThreadId = id
         fetchTotalReply()
+    }
+
+    fun prepareSheetReply(rid: String, uid: String, username: String) {
+        isSheet = true
+        replyId = rid
+        replyUid = uid
+        replyName = username
+        replyType = "reply"
     }
 
     fun closeReplyThread() {
@@ -838,20 +978,23 @@ constructor(
         private set
 
     private fun getReplyTop(): HomeFeedResponse.Data? {
-        val rootId = frid ?: replyId
+        val threadId = sheetThreadId ?: return null
+        val parentFrid = sheetThreadFrid?.takeIf(String::isNotEmpty)
+        val rootId = parentFrid ?: threadId
         val feed = (feedState as? LoadingState.Success)?.response
         val replyTop =
             feed?.topReplyRows?.firstOrNull()?.takeIf { it.id == rootId }
                 ?: feed?.replyMeRows?.firstOrNull()?.takeIf { it.id == rootId }
                 ?: (loadingState as? LoadingState.Success)?.response?.find { it.id == rootId }
-        return if (!frid.isNullOrEmpty()) replyTop?.replyRows?.find { it.id == replyId }
+        return if (parentFrid != null) replyTop?.replyRows?.find { it.id == threadId }
         else replyTop
     }
 
     fun fetchTotalReply() {
+        val targetId = sheetThreadId ?: return
+        val threadUid = sheetThreadUid.orEmpty()
         val generation = ++replyFetchGeneration
         replyFetchJob?.cancel()
-        val targetId = replyId
         val append = isLoadMoreReply
         replyAutomaticPaused = false
         replyFetchJob = viewModelScope.launch(Dispatchers.IO) {
@@ -883,8 +1026,9 @@ constructor(
                                 val raw = state.response
                                 replyLastItem = raw.lastOrNull { !it.id.isNullOrBlank() }?.id ?: replyLastItem
                                 isEndReply = raw.any { it.entityTemplate == "noMoreDataCard" }
-                                var response = raw.filter { it.entityType == "feed_reply" }
-                                    .map { it.copy(username = generateName(it, replyUid)) }
+                                var response = raw.filter {
+                                    it.entityType == "feed_reply" && !blackListRepo.checkUid(it.uid.orEmpty())
+                                }.map { it.copy(username = generateName(it, threadUid)) }
                                 val hasVisible = response.any { filters.match(it, FilterScope.COMMENT) == null }
                                 if (replyPage == 1) getReplyTop()?.let {
                                     replyRootId = it.id
@@ -946,13 +1090,15 @@ constructor(
         replyFetchGeneration++
         replyFetchJob?.cancel()
         replyAutomaticPaused = false
+        sheetThreadId = null
+        sheetThreadUid = null
+        sheetThreadFrid = null
         replyRootId = null
         replyFocusId = null
         replyPage = 1
         isLoadMoreReply = false
         isEndReply = false
         replyLastItem = null
-        frid = null
         replyLoadingState = LoadingState.Loading
         replyFooterState = FooterState.Success
     }
@@ -1140,7 +1286,7 @@ constructor(
     fun onDeleteRely(id: String, deleteType: LikeType) {
         val url = if (deleteType == LikeType.FEED) "/v6/feed/deleteFeed" else "/v6/feed/deleteReply"
         val openedRootId = replyRootId
-        val openedFrid = frid?.takeIf(String::isNotEmpty)
+        val openedFrid = sheetThreadFrid?.takeIf(String::isNotEmpty)
         viewModelScope.launch(Dispatchers.IO) {
             networkRepo.postDelete(url, id).collect { result ->
                 val response = result.getOrNull()
@@ -1148,6 +1294,7 @@ constructor(
                     if (!response.message.isNullOrEmpty()) {
                         toastText = response.message
                     } else if (response.data?.count == "删除成功") {
+                        deletedReplyIds.add(id)
                         toastText = response.data.count
                         if (openedRootId != null && replyRootId == openedRootId) {
                             val currentSheet = replyLoadingState as? LoadingState.Success
@@ -1184,59 +1331,75 @@ constructor(
         }
     }
 
+    private fun appendNestedReplyToMainState(
+        parentId: String,
+        nestedReply: HomeFeedResponse.Data,
+    ) {
+        val currentFeedState = feedState as? LoadingState.Success
+        if (currentFeedState != null) {
+            var feedResponse = currentFeedState.response
+            var changed = false
+            feedResponse.topReplyRows?.getOrNull(0)?.takeIf { it.id == parentId }?.let {
+                changed = true
+                feedResponse = feedResponse.copy(
+                    topReplyRows = listOf(
+                        it.copy(replyRows = (it.replyRows ?: emptyList()) + listOf(nestedReply)),
+                    ),
+                )
+            }
+            feedResponse.replyMeRows?.getOrNull(0)?.takeIf { it.id == parentId }?.let {
+                changed = true
+                feedResponse = feedResponse.copy(
+                    replyMeRows = listOf(
+                        it.copy(replyRows = (it.replyRows ?: emptyList()) + listOf(nestedReply)),
+                    ),
+                )
+            }
+            if (changed) {
+                feedState = currentFeedState.copy(response = feedResponse)
+            }
+        }
+        val currentMain = loadingState as? LoadingState.Success
+        if (currentMain != null && currentMain.response.any { it.id == parentId }) {
+            val updatedMain = currentMain.response.map { item ->
+                if (item.id == parentId) {
+                    item.copy(replyRows = (item.replyRows ?: emptyList()) + listOf(nestedReply))
+                } else item
+            }
+            loadingState = LoadingState.Success(updatedMain)
+        }
+    }
+
     fun updateReply(data: HomeFeedResponse.Data) {
+        val fromSheet = isSheet
+        val targetReplyId = replyId
+        val targetReplyUid = replyUid
+        val targetReplyType = replyType
+        val targetFrid = frid?.takeIf(String::isNotEmpty)
+        val openedSheetRoot = sheetThreadFrid?.takeIf(String::isNotEmpty) ?: sheetThreadId
+        val openedSheetUid = sheetThreadUid ?: targetReplyUid
+        if (fromSheet) isSheet = false
         viewModelScope.launch(Dispatchers.IO) {
-            if (isSheet) {
-                isSheet = false
-                val reply = data.copy(username = generateName(data, replyUid))
+            if (fromSheet) {
+                val sheetReply = data.copy(username = generateName(data, openedSheetUid))
                 var response = (replyLoadingState as? LoadingState.Success)?.response ?: emptyList()
-                val position = response.map { it.id }.indexOf(replyId)
+                val position = response.map { it.id }.indexOf(targetReplyId)
                 response =
                     response.toMutableList().also {
-                        it.add(position + 1, reply)
+                        it.add(position + 1, sheetReply)
                     }
                 replyLoadingState = LoadingState.Success(response)
-            } else {
-                val reply = data.copy(message = generateMess(data, feedUid, replyUid))
-                if (replyType == "feed") {
-                    val response = (loadingState as? LoadingState.Success)?.response ?: emptyList()
-                    loadingState = LoadingState.Success(listOf(data) + response)
-                } else {
-                    val parentId = frid ?: replyId
-                    val currentFeedState = feedState as? LoadingState.Success
-                    if (currentFeedState != null) {
-                        var feedResponse = currentFeedState.response
-                        var changed = false
-                        feedResponse.topReplyRows?.getOrNull(0)?.takeIf { it.id == parentId }?.let {
-                            changed = true
-                            feedResponse = feedResponse.copy(
-                                topReplyRows = listOf(
-                                    it.copy(replyRows = (it.replyRows ?: emptyList()) + listOf(reply)),
-                                ),
-                            )
-                        }
-                        feedResponse.replyMeRows?.getOrNull(0)?.takeIf { it.id == parentId }?.let {
-                            changed = true
-                            feedResponse = feedResponse.copy(
-                                replyMeRows = listOf(
-                                    it.copy(replyRows = (it.replyRows ?: emptyList()) + listOf(reply)),
-                                ),
-                            )
-                        }
-                        if (changed) {
-                            feedState = currentFeedState.copy(response = feedResponse)
-                        }
-                    }
-                    val currentMain = loadingState as? LoadingState.Success
-                    if (currentMain != null && currentMain.response.any { it.id == parentId }) {
-                        val updatedMain = currentMain.response.map { item ->
-                            if (item.id == parentId) {
-                                item.copy(replyRows = (item.replyRows ?: emptyList()) + listOf(reply))
-                            } else item
-                        }
-                        loadingState = LoadingState.Success(updatedMain)
-                    }
+                openedSheetRoot?.let { parentId ->
+                    val nestedReply = data.copy(message = generateMess(data, feedUid, openedSheetUid))
+                    appendNestedReplyToMainState(parentId, nestedReply)
                 }
+            } else if (targetReplyType == "feed") {
+                val response = (loadingState as? LoadingState.Success)?.response ?: emptyList()
+                loadingState = LoadingState.Success(listOf(data) + response)
+            } else {
+                val parentId = targetFrid ?: targetReplyId
+                val nestedReply = data.copy(message = generateMess(data, feedUid, targetReplyUid))
+                appendNestedReplyToMainState(parentId, nestedReply)
             }
         }
     }
@@ -1244,8 +1407,10 @@ constructor(
     override fun handleDeleteResponse(
         id: String,
         response: List<HomeFeedResponse.Data>,
+        parentId: String?,
     ): List<HomeFeedResponse.Data>? {
-        val parentReplyId = frid?.takeIf(String::isNotEmpty)
+        deletedReplyIds.add(id)
+        val parentReplyId = parentId?.takeIf(String::isNotEmpty)
         applyDeletedReplyToFeedHeaders(deletedId = id, parentReplyId = parentReplyId)
         return if (parentReplyId != null) {
             if (response.any { it.id == parentReplyId }) {
@@ -1291,7 +1456,10 @@ constructor(
         replyAnchorJob?.cancel()
         pinRequestSeq++
         pinReplyJob?.cancel()
+        topSyncJob?.cancel()
+        deletedReplyIds.clear()
         updatingReplyTop = false
+        recheckCoinFoldAfterFetch = false
         showCoinReplies = false
         aiSummaryPlanKey = null
         aiSummaryState = FeedAiSummaryState.Hidden

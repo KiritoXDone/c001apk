@@ -528,26 +528,27 @@ class NetworkRepo internal constructor(
             ?.asString
             ?.trim()
             ?.takeIf(String::isNotEmpty)
-        val hasValidData = dataNode != null && (
-            !dataNode.isJsonPrimitive ||
-                dataText != null ||
-                dataBoolean == true ||
-                dataNode.asJsonPrimitive.isNumber
+        if (dataText != null && REPLY_TOP_FAILURE_REGEX.containsMatchIn(dataText)) {
+            throw ApiFailure(
+                ApiFailureKind.BUSINESS,
+                mapServerMessage(dataText),
             )
-        val hasSuccessStatus = statusCode in listOf(0, 1) || responseCode in listOf(0, 1, 200)
-        if (!hasValidData && !hasSuccessStatus) {
+        }
+        val hasSuccessData = dataBoolean == true || (
+            dataText != null &&
+                !dataText.equals("false", ignoreCase = true) &&
+                dataText != "0"
+            )
+        val hasSuccessStatus = statusCode == 1 || responseCode == 200 ||
+            ((statusCode == 0 || responseCode == 0) && hasSuccessData)
+        if (!hasSuccessData && !hasSuccessStatus) {
             throw ApiFailure(
                 ApiFailureKind.INVALID_RESPONSE,
                 "Missing reply top success indicator",
                 userMessageRes = R.string.api_invalid_response,
             )
         }
-        val messageText = root.get("message")
-            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
-            ?.asString
-            ?.trim()
-            ?.takeIf(String::isNotEmpty)
-        Result.success(dataText ?: messageText)
+        Result.success(Unit)
     }
 
     private suspend fun <T> Call<T>.await(): T {
@@ -706,4 +707,9 @@ class NetworkRepo internal constructor(
 
     private fun mapErrorMessage(e: Exception): String =
         com.example.c001apk.compose.logic.network.ApiFailures.safeMessage(e, resolveString)
+
+    private companion object {
+        val REPLY_TOP_FAILURE_REGEX =
+            Regex("失败|无权|错误|异常|禁止|error|fail|denied|invalid", RegexOption.IGNORE_CASE)
+    }
 }

@@ -7,7 +7,7 @@ import com.example.c001apk.compose.util.EmojiUtils
 internal object CoinReplyFilter {
     private val IMG_TAG_REGEX = Regex("<img\\b", RegexOption.IGNORE_CASE)
     private val HTML_TAG_REGEX = Regex("<[^>]*>")
-    private val HTML_ENTITY_REGEX = Regex("&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);")
+    private val HTML_ENTITY_REGEX = Regex("&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);")
 
     // 直接复用表情面板「酷币」分类条目，避免与表情表漂移。
     private val COIN_EMOJI_REGEX: Regex by lazy {

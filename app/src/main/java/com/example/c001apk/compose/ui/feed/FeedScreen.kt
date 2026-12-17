@@ -303,7 +303,7 @@ fun FeedScreen(
         var coinCount = 0
         val visible = ArrayList<HomeFeedResponse.Data>(loadedReplies.size)
         for (reply in loadedReplies) {
-            if (contentFilter.shouldHideFiltered && contentFilter.shouldHide(reply, FilterScope.COMMENT)) {
+            if (contentFilter.shouldHide(reply, FilterScope.COMMENT)) {
                 continue
             }
             val isTarget = normalizedTargetReplyId != null && replyContainsTarget(reply, normalizedTargetReplyId)
@@ -736,8 +736,7 @@ fun FeedScreen(
                                         onReport = onReport,
                                         onLike = viewModel::onLike,
                                         onDelete = { id, deleteType, frid ->
-                                            viewModel.frid = frid
-                                            viewModel.onDelete(id, deleteType)
+                                            viewModel.onDelete(id, deleteType, frid)
                                         },
                                         onBlockUser = { uid, frid ->
                                             viewModel.frid = frid
@@ -768,8 +767,7 @@ fun FeedScreen(
                                         onReport = onReport,
                                         onLike = viewModel::onLike,
                                         onDelete = { id, deleteType, frid ->
-                                            viewModel.frid = frid
-                                            viewModel.onDelete(id, deleteType)
+                                            viewModel.onDelete(id, deleteType, frid)
                                         },
                                         onBlockUser = { uid, frid ->
                                             viewModel.frid = frid
@@ -817,8 +815,7 @@ fun FeedScreen(
                             onReport = onReport,
                             onLike = viewModel::onLike,
                             onDelete = { id, deleteType, frid ->
-                                viewModel.frid = frid
-                                viewModel.onDelete(id, deleteType)
+                                viewModel.onDelete(id, deleteType, frid)
                             },
                             onBlockUser = { uid, frid ->
                                 viewModel.frid = frid
