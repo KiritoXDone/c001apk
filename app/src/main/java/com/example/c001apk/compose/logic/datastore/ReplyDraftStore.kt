@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
 import com.example.c001apk.compose.logic.model.OSSUploadPrepareModel
 import com.example.c001apk.compose.util.OSSUtil.getImageDimensionsAndMD5
 import com.example.c001apk.compose.util.OSSUtil.toHex
+import com.example.c001apk.compose.util.UploadImageConverter
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -86,24 +87,53 @@ internal class ReplyDraftStore(context: Context) {
                 val resolver = app.contentResolver
                 val input = resolver.openInputStream(source) ?: throw IOException("Cannot open image")
                 input.use { stream -> file.outputStream().use { stream.copyTo(it) } }
-                val (dimensions, checksum) = getImageDimensionsAndMD5(resolver, imageUri(file))
-                if (dimensions == null || checksum == null || dimensions.first <= 0 ||
-                    dimensions.second <= 0 || !dimensions.third.startsWith("image/")
-                ) {
-                    throw IOException("Cannot read image")
+                if (UploadImageConverter.isHeifFile(file)) {
+                    convertDraftFileToJpeg(file)
+                } else {
+                    val (dimensions, checksum) = getImageDimensionsAndMD5(resolver, imageUri(file))
+                    if (UploadImageConverter.isHeifMime(dimensions?.third)) {
+                        convertDraftFileToJpeg(file)
+                    } else if (dimensions == null || checksum == null || dimensions.first <= 0 ||
+                        dimensions.second <= 0 || !dimensions.third.startsWith("image/")
+                    ) {
+                        throw IOException("Cannot read image")
+                    } else {
+                        ReplyDraftImage(
+                            fileName = file.name,
+                            width = dimensions.first,
+                            height = dimensions.second,
+                            mimeType = dimensions.third,
+                            checksum = Base64.encodeToString(checksum, Base64.NO_WRAP),
+                        )
+                    }
                 }
-                ReplyDraftImage(
-                    fileName = file.name,
-                    width = dimensions.first,
-                    height = dimensions.second,
-                    mimeType = dimensions.third,
-                    checksum = Base64.encodeToString(checksum, Base64.NO_WRAP),
-                )
             }
             imported = true
             return image
         } finally {
             if (!imported) withContext(NonCancellable + Dispatchers.IO) { file.delete() }
+        }
+    }
+
+    private fun convertDraftFileToJpeg(file: File): ReplyDraftImage {
+        val convertedTemp = File(imageDirectory, "${file.name}.jpg.tmp")
+        try {
+            val converted = UploadImageConverter.convertFileToJpeg(file, convertedTemp)
+            if (file.exists() && !file.delete()) {
+                throw IOException("Cannot replace original HEIF draft image")
+            }
+            if (!convertedTemp.renameTo(file)) {
+                convertedTemp.copyTo(file, overwrite = true)
+            }
+            return ReplyDraftImage(
+                fileName = file.name,
+                width = converted.width,
+                height = converted.height,
+                mimeType = "image/jpeg",
+                checksum = Base64.encodeToString(converted.md5, Base64.NO_WRAP),
+            )
+        } finally {
+            convertedTemp.delete()
         }
     }
 
