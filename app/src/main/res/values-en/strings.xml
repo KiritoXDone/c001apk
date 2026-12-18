@@ -251,7 +251,6 @@
     <string name="language_chinese">简体中文</string>
     <string name="language_english">English</string>
     <string name="settings_mcp_server">MCP server</string>
-    <string name="settings_mcp_server_summary">Local read-only server for external clients</string>
     <string name="settings_mcp_server_running">Running · Port %1$d</string>
     <string name="mcp_enable_title">Enable MCP server</string>
     <string name="mcp_enable_summary">Allow clients with the key to search and read feeds, replies, users, and topics with your current session. Stops when the app exits.</string>
@@ -288,5 +287,5 @@
     <string name="mcp_lan_address_stale">LAN address is no longer active; list refreshed</string>
     <string name="mcp_notification_channel">MCP server</string>
     <string name="mcp_notification_title">c001apk · MCP server running</string>
-    <string name="mcp_notification_text">Turn off in Settings → Agreement and device</string>
+    <string name="mcp_notification_text">Turn off in Settings → MCP server</string>
 </resources>

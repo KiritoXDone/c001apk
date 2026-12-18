@@ -249,7 +249,6 @@
     <string name="language_chinese">簡體中文</string>
     <string name="language_english">English</string>
     <string name="settings_mcp_server">MCP 服務</string>
-    <string name="settings_mcp_server_summary">本地唯讀服務，供外部用戶端查詢</string>
     <string name="settings_mcp_server_running">執行中 · 連接埠 %1$d</string>
     <string name="mcp_enable_title">啟用 MCP 服務</string>
     <string name="mcp_enable_summary">允許持有金鑰的用戶端以目前身分搜尋、讀取動態、評論、使用者與話題。退出應用程式後停止。</string>
@@ -286,5 +285,5 @@
     <string name="mcp_lan_address_stale">區域網路位址已失效，已自動重新整理</string>
     <string name="mcp_notification_channel">MCP 服務</string>
     <string name="mcp_notification_title">c001apk · MCP 服務執行中</string>
-    <string name="mcp_notification_text">可在設定的「協議與裝置」中關閉</string>
+    <string name="mcp_notification_text">可在設定的「MCP 服務」中關閉</string>
 </resources>

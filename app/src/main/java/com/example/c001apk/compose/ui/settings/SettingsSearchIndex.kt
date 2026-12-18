@@ -82,12 +82,26 @@ internal fun settingsSectionSearchLabelRes(section: SettingsSection): List<Int> 
     SettingsSection.Device -> listOf(
         R.string.settings_szlm_id,
         R.string.settings_device_params,
-        R.string.settings_mcp_server,
     )
 }
+
+@StringRes
+internal fun mcpSearchLabelRes(): List<Int> = listOf(
+    R.string.mcp_enable_title,
+    R.string.mcp_port_title,
+    R.string.mcp_allow_lan_title,
+    R.string.mcp_copy_config,
+    R.string.mcp_copy_token,
+    R.string.mcp_reset_token,
+    R.string.mcp_history_title,
+)
 
 @Composable
 internal fun rememberSettingsSectionLabels(): Map<SettingsSection, List<String>> =
     SettingsSection.entries.associateWith { section ->
         settingsSectionSearchLabelRes(section).map { stringResource(it) }
     }
+
+@Composable
+internal fun rememberMcpSearchLabels(): List<String> =
+    mcpSearchLabelRes().map { stringResource(it) }

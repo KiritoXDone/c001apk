@@ -249,7 +249,6 @@
     <string name="language_chinese">简体中文</string>
     <string name="language_english">English</string>
     <string name="settings_mcp_server">MCP 서버</string>
-    <string name="settings_mcp_server_summary">외부 클라이언트용 로컬 읽기 전용 서버</string>
     <string name="settings_mcp_server_running">실행 중 · 포트 %1$d</string>
     <string name="mcp_enable_title">MCP 서버 사용</string>
     <string name="mcp_enable_summary">키를 가진 클라이언트가 현재 세션으로 피드, 댓글, 사용자 및 토픽을 검색하고 읽을 수 있습니다. 앱을 종료하면 중지됩니다.</string>
@@ -286,5 +285,5 @@
     <string name="mcp_lan_address_stale">LAN 주소가 더 이상 유효하지 않아 목록을 새로고침했습니다</string>
     <string name="mcp_notification_channel">MCP 서버</string>
     <string name="mcp_notification_title">c001apk · MCP 서버 실행 중</string>
-    <string name="mcp_notification_text">설정의 ‘프로토콜 및 기기’에서 끌 수 있습니다</string>
+    <string name="mcp_notification_text">설정의 ‘MCP 서버’에서 끌 수 있습니다</string>
 </resources>

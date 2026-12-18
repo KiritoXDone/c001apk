@@ -163,6 +163,8 @@ fun SettingsScreen(
     }
     val sectionTitles = SettingsSection.entries.associateWith { stringResource(it.titleRes) }
     val sectionSearchLabels = rememberSettingsSectionLabels()
+    val mcpLabel = stringResource(R.string.settings_mcp_server)
+    val mcpSearchLabels = rememberMcpSearchLabels()
     val languageLabel = stringResource(R.string.settings_language)
     var language by remember { mutableStateOf(AppLanguage.current(context)) }
     val languageItems =
@@ -282,6 +284,11 @@ fun SettingsScreen(
                             )
                             if (match.isMatched) section to match else null
                         }
+                        val mcpMatch = matchSettingsEntry(
+                            query = searchQuery,
+                            title = mcpLabel,
+                            itemLabels = mcpSearchLabels,
+                        )
                         sectionMatches.forEach { (section, match) ->
                             val matchedSummary = match.matchedLabels.takeIf { isFiltering && it.isNotEmpty() }
                                 ?.joinToString(" · ")
@@ -344,6 +351,26 @@ fun SettingsScreen(
                                 )
                             }
                         }
+                        if (mcpMatch.isMatched) {
+                            item(key = "mcp_server") {
+                                val mcpSummary = when {
+                                    isFiltering && mcpMatch.matchedLabels.isNotEmpty() ->
+                                        mcpMatch.matchedLabels.joinToString(" · ")
+                                    mcpState.running ->
+                                        stringResource(R.string.settings_mcp_server_running, mcpState.port)
+                                    else -> null
+                                }
+                                BasicListItem(
+                                    headlineText = mcpLabel,
+                                    supportingText = mcpSummary,
+                                    leadingImageVector = MiuixIconVectors.link,
+                                    onClick = {
+                                        closeSearch()
+                                        onMcpClick()
+                                    },
+                                )
+                            }
+                        }
                         if (matchesSearch(accountsLabel)) {
                             item(key = "accounts") {
                                 BasicListItem(
@@ -370,6 +397,7 @@ fun SettingsScreen(
                         }
                         if (isFiltering && sectionMatches.isEmpty() &&
                             !matchesSearch(languageLabel) &&
+                            !mcpMatch.isMatched &&
                             !matchesSearch(accountsLabel) && !matchesSearch(aboutLabel)
                         ) {
                             item(key = "no-results") {
@@ -575,15 +603,6 @@ fun SettingsScreen(
                                             headlineText = stringResource(R.string.settings_device_params),
                                         ) {
                                             onParamsClick()
-                                        }
-                                        BasicListItem(
-                                            leadingImageVector = MiuixIconVectors.link,
-                                            headlineText = stringResource(R.string.settings_mcp_server),
-                                            supportingText =
-                                                if (mcpState.running) stringResource(R.string.settings_mcp_server_running, mcpState.port)
-                                                else stringResource(R.string.settings_mcp_server_summary),
-                                        ) {
-                                            onMcpClick()
                                         }
                                     }
                                 }
