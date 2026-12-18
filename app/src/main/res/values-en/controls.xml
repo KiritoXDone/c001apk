@@ -243,6 +243,18 @@
     <string name="feed_delete_summary">Delete this post? This cannot be undone.</string>
     <string name="feed_comment_published">Comment published</string>
     <string name="feed_reply_published">Reply published</string>
+    <string name="feed_reply_pinned">Reply pinned</string>
+    <string name="feed_reply_unpinned">Reply unpinned</string>
+    <string name="feed_reply_pin_replace_title">Replace pinned reply</string>
+    <string name="feed_reply_pin_replace_summary">A reply is already pinned. Replace it with this one?</string>
+    <plurals name="feed_coin_replies_folded">
+        <item quantity="one">Collapsed %1$d CoolCoins-only reply</item>
+        <item quantity="other">Collapsed %1$d CoolCoins-only replies</item>
+    </plurals>
+    <plurals name="feed_coin_replies_expanded">
+        <item quantity="one">Showing %1$d CoolCoins-only reply</item>
+        <item quantity="other">Showing %1$d CoolCoins-only replies</item>
+    </plurals>
     <string name="feed_toggle_position">Switch between post and comments</string>
     <string name="feed_all_replies">All replies</string>
     <string name="feed_close_replies">Close all replies</string>

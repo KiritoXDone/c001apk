@@ -58,6 +58,8 @@ internal fun settingsSectionSearchLabelRes(section: SettingsSection): List<Int> 
         R.string.settings_show_topics,
         R.string.settings_show_emoji,
         R.string.settings_fold_long_feeds,
+        R.string.settings_group_reading,
+        R.string.settings_fold_coin_replies,
         R.string.settings_group_search,
         R.string.settings_default_search_order,
         R.string.settings_group_ai_summary,
@@ -72,6 +74,7 @@ internal fun settingsSectionSearchLabelRes(section: SettingsSection): List<Int> 
     )
     SettingsSection.Privacy -> listOf(
         R.string.settings_image_quality,
+        R.string.settings_disable_hdr,
         R.string.settings_open_in_browser,
         R.string.settings_record_history,
     )

@@ -93,6 +93,9 @@
     <string name="settings_accounts">アカウント管理</string>
     <string name="settings_about">このアプリについて</string>
     <string name="settings_search_empty">一致する設定がありません</string>
+    <string name="settings_group_reading">閲覧とコメント</string>
+    <string name="settings_fold_coin_replies">CoolCoins のみの返信を自動で折りたたむ</string>
+    <string name="settings_fold_coin_replies_summary">CoolCoins 絵文字のみの返信を折りたたみ、いつでも展開できます</string>
     <string name="settings_group_publish">投稿</string>
     <string name="settings_hide_publish_button">ホームの投稿ボタンを隠す</string>
     <string name="settings_hide_publish_button_summary">オフにするとホームから投稿できます</string>
@@ -114,6 +117,8 @@
     <string name="settings_image_quality_adaptive">自動</string>
     <string name="settings_image_quality_original">オリジナル</string>
     <string name="settings_image_quality_standard">標準</string>
+    <string name="settings_disable_hdr">HDR 画像を無効にする</string>
+    <string name="settings_disable_hdr_summary">大きな画像を SDR で表示します。ライブ写真の再生と原本保存には影響しません</string>
     <string name="settings_group_browse">閲覧</string>
     <string name="settings_open_in_browser">リンクを外部ブラウザーで開く</string>
     <string name="settings_record_history">ローカル閲覧履歴を記録</string>

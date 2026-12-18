@@ -33,6 +33,7 @@ class MediaImageFactory(
     private val mediaHint: RichMediaHint = imageUrl.coolApkRichMediaHint(),
     private val playbackSession: MediaPlaybackSession = MediaPlaybackSession(),
     private val pagePosition: Int = 0,
+    private val allowHdr: Boolean = true,
 ) : ImageViewLoadFactory {
 
     private var contentLoader: MediaContentLoader? = null
@@ -87,6 +88,7 @@ class MediaImageFactory(
             videoUrlResolver,
             mediaHint,
             pagePosition,
+            allowHdr,
         ).also {
             contentLoader = it
         }

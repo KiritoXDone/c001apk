@@ -36,6 +36,8 @@ python .codex/skills/app-debug/scripts/run.py prefs.set --key includeBeta --valu
 | `foldLongFeeds`、`autoLoadHomeFeed` | `true`、`false` |
 | `topicSortType` | `""`、`REPLY`、`DATELINE`、`HOT` |
 | `imageQuality` | `1`～`100` |
+| `disableHdr` | `true`、`false` |
+| `foldCoinReplies` | `true`、`false` |
 
 `includeBeta` 通过 `AppUpdates.setIncludeBeta` 保存，其他偏好通过 `UserPreferencesRepository` 写入 DataStore。未知键或非法值返回错误。改过主题、字号等可见项后，用 `screenshot.take` 或 `control.list` 核对界面已按新值渲染，再按需要恢复原值。
 

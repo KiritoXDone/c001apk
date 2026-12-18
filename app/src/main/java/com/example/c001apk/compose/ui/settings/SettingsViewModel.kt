@@ -198,6 +198,12 @@ constructor(
         }
     }
 
+    fun setDisableHdr(value: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setDisableHdr(value)
+        }
+    }
+
     fun setImageFilter(value: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setImageFilter(value)
@@ -251,6 +257,12 @@ constructor(
     fun setShowEmoji(value: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setShowEmoji(value)
+        }
+    }
+
+    fun setFoldCoinReplies(value: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setFoldCoinReplies(value)
         }
     }
 

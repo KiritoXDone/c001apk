@@ -313,6 +313,8 @@ internal class DebugAutomation(
             .put("autoLoadHomeFeed", preferences.autoLoadHomeFeed)
             .put("topicSortType", preferences.topicSortType)
             .put("imageQuality", preferences.imageQuality)
+            .put("disableHdr", preferences.disableHdr)
+            .put("foldCoinReplies", preferences.foldCoinReplies)
     }
 
     private suspend fun applyPreference(
@@ -367,6 +369,8 @@ internal class DebugAutomation(
                 repository.setTopicSortType(normalized)
             }
             "imageQuality" -> repository.setImageQuality(value.toInt("imageQuality").coerceIn(1, 100))
+            "disableHdr" -> repository.setDisableHdr(value.toFlag())
+            "foldCoinReplies" -> repository.setFoldCoinReplies(value.toFlag())
             else -> throw IllegalArgumentException("Unsupported preference '$key'")
         }
     }

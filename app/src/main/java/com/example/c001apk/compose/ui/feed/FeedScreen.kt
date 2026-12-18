@@ -12,12 +12,17 @@ import android.os.Parcelable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,12 +47,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
+import com.example.c001apk.compose.logic.filter.CoinReplyFilter
+import com.example.c001apk.compose.logic.filter.ContentFilterEngine
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
@@ -66,6 +76,7 @@ import com.example.c001apk.compose.ui.component.MiuixMenu as DropdownMenu
 import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuItem
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
 import com.example.c001apk.compose.ui.component.cards.FEED_CONTENT_HORIZONTAL_PADDING
+import com.example.c001apk.compose.ui.component.cards.FEED_REPLY_HORIZONTAL_PADDING
 import com.example.c001apk.compose.ui.component.cards.FeedReplyCard
 import com.example.c001apk.compose.ui.component.cards.FeedReplySortCard
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
@@ -88,6 +99,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Created by bggRGjQaUbCoE on 2024/6/4 */
@@ -173,6 +185,7 @@ fun FeedScreen(
 
     fun setReplyType(index: Int) {
         selected = index
+        viewModel.resetCoinReplies()
         viewModel.listType =
             when (index) {
                 0 -> "lastupdate_desc"
@@ -258,18 +271,58 @@ fun FeedScreen(
         return@BoxWithConstraints
     }
 
+    val currentPreferences = LocalUserPreferences.current
     val feedReady = filterData != null && viewModel.id == id && viewModel.targetReplyId == targetReplyId
     val loadedReplies = (viewModel.loadingState as? LoadingState.Success)?.response.orEmpty()
+    val normalizedTargetReplyId = remember(targetReplyId) {
+        targetReplyId?.trim()?.takeIf { it.isNotEmpty() && it != "0" }
+    }
+    val showCoinReplies = viewModel.showCoinReplies
+    var pendingPinReplaceReply by remember(id, currentPreferences.accountRevision) {
+        mutableStateOf<HomeFeedResponse.Data?>(null)
+    }
+    val foldCoinRepliesEnabled = currentPreferences.foldCoinReplies && filterData?.isVoteFeed != true
     val visibleTopReply = filterData?.topReplyRows?.firstOrNull()
         ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
-    val visibleReplyMe = filterData?.replyMeRows?.firstOrNull()
+    val rawVisibleReplyMe = filterData?.replyMeRows?.firstOrNull()
         ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
-    val visibleReplies = remember(loadedReplies, contentFilter) {
-        if (contentFilter.shouldHideFiltered) {
-            loadedReplies.filterNot { contentFilter.shouldHide(it) }
-        } else {
-            loadedReplies
+    val replyMeMatchesTop = visibleTopReply != null &&
+        rawVisibleReplyMe != null &&
+        rawVisibleReplyMe.id != null &&
+        rawVisibleReplyMe.id == visibleTopReply.id
+    val visibleReplyMe = rawVisibleReplyMe.takeUnless { replyMeMatchesTop }
+    // 单次遍历同时完成内容隐藏与酷币折叠，避免重复执行过滤规则。
+    val (coinReplyCount, visibleReplies) = remember(
+        loadedReplies,
+        foldCoinRepliesEnabled,
+        showCoinReplies,
+        viewModel.topId,
+        normalizedTargetReplyId,
+        contentFilter,
+    ) {
+        var coinCount = 0
+        val visible = ArrayList<HomeFeedResponse.Data>(loadedReplies.size)
+        for (reply in loadedReplies) {
+            if (contentFilter.shouldHide(reply, FilterScope.COMMENT)) {
+                continue
+            }
+            val isTarget = normalizedTargetReplyId != null && replyContainsTarget(reply, normalizedTargetReplyId)
+            val foldableCoin = foldCoinRepliesEnabled &&
+                reply.id != viewModel.topId &&
+                !isTarget &&
+                CoinReplyFilter.isCoinOnlyReply(reply)
+            if (foldableCoin) {
+                coinCount++
+                if (showCoinReplies) visible.add(reply)
+            } else {
+                visible.add(reply)
+            }
         }
+        coinCount to visible
+    }
+    val displayedLoadingState = when (val listState = viewModel.loadingState) {
+        is LoadingState.Success -> LoadingState.Success(visibleReplies)
+        else -> listState
     }
     val replyAnchor = remember(
         replyStartIndex,
@@ -279,6 +332,8 @@ fun FeedScreen(
         visibleTopReply,
         visibleReplyMe,
         visibleReplies,
+        coinReplyCount,
+        replyMeMatchesTop,
     ) {
         resolveReplyScrollAnchor(
             itemSize = replyStartIndex,
@@ -288,6 +343,8 @@ fun FeedScreen(
             topReply = visibleTopReply,
             replyMe = visibleReplyMe,
             replies = visibleReplies,
+            leadingHeaderCount = if (coinReplyCount > 0) 1 else 0,
+            replyMeMatchesTop = replyMeMatchesTop,
         )
     }
     LaunchedEffect(id, targetReplyId, feedReady, showEntrySkeletons, initialPreview) {
@@ -341,7 +398,6 @@ fun FeedScreen(
                 FEED_CONTENT_HORIZONTAL_PADDING
             } else null,
     ) {
-        val currentPreferences = LocalUserPreferences.current
         LaunchedEffect(
             viewModel.feedState,
             currentPreferences.isLogin,
@@ -648,84 +704,109 @@ fun FeedScreen(
                             )
                         }
 
-                        if (viewModel.listType == "lastupdate_desc") {
-                            if (!response.topReplyRows.isNullOrEmpty()) {
-                                response.topReplyRows?.getOrNull(0)
-                                    ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
-                                    ?.let { reply ->
-                                        item(key = "topReplyRows") {
-                                            FeedReplyCard(
-                                                data = reply,
-                                                onViewUser = onViewUser,
-                                                onShowTotalReply = ::onShowTotalReply,
-                                                onOpenLink = onOpenLink,
-                                                onCopyText = onCopyText,
-                                                onReport = onReport,
-                                                onLike = viewModel::onLike,
-                                                onDelete = { id, deleteType, frid ->
-                                                    viewModel.frid = frid
-                                                    viewModel.onDelete(id, deleteType)
-                                                },
-                                                onBlockUser = { uid, frid ->
-                                                    viewModel.frid = frid
-                                                    viewModel.onBlockUser(uid)
-                                                },
-                                                onReply = { rid, uid, username, frid ->
-                                                    viewModel.replyId = rid
-                                                    viewModel.replyUid = uid
-                                                    viewModel.replyName = username
-                                                    viewModel.frid = frid
-                                                    viewModel.replyType = "reply"
-                                                    launchReply()
-                                                },
-                                            )
-                                        }
+                        val canPinReply =
+                            currentPreferences.isLogin &&
+                                !state.isPublic &&
+                                !response.isVoteFeed &&
+                                response.uid == currentPreferences.uid
+                        val onToggleReplyTop: ((HomeFeedResponse.Data) -> Unit)? = if (canPinReply) {
+                            { reply ->
+                                if (!viewModel.updatingReplyTop) {
+                                    if (viewModel.hasOtherPinnedReply(reply.id)) {
+                                        pendingPinReplaceReply = reply
+                                    } else {
+                                        viewModel.toggleReplyTop(reply)
                                     }
+                                }
+                            }
+                        } else {
+                            null
+                        }
+
+                        if (viewModel.listType == "lastupdate_desc") {
+                            visibleTopReply?.let { reply ->
+                                item(key = "topReplyRows") {
+                                    FeedReplyCard(
+                                        data = reply,
+                                        isPinned = reply.id != null && reply.id == viewModel.topId,
+                                        onViewUser = onViewUser,
+                                        onShowTotalReply = ::onShowTotalReply,
+                                        onOpenLink = onOpenLink,
+                                        onCopyText = onCopyText,
+                                        onReport = onReport,
+                                        onLike = viewModel::onLike,
+                                        onDelete = { id, deleteType, frid ->
+                                            viewModel.onDelete(id, deleteType, frid)
+                                        },
+                                        onBlockUser = { uid, frid ->
+                                            viewModel.frid = frid
+                                            viewModel.onBlockUser(uid)
+                                        },
+                                        onReply = { rid, uid, username, frid ->
+                                            viewModel.replyId = rid
+                                            viewModel.replyUid = uid
+                                            viewModel.replyName = username
+                                            viewModel.frid = frid
+                                            viewModel.replyType = "reply"
+                                            launchReply()
+                                        },
+                                        onToggleTop = onToggleReplyTop?.let { toggle -> { toggle(reply) } },
+                                    )
+                                }
                             }
 
-                            if (!response.replyMeRows.isNullOrEmpty()) {
-                                response.replyMeRows?.getOrNull(0)
-                                    ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
-                                    ?.let { reply ->
-                                        item(key = "replyMeRows") {
-                                            FeedReplyCard(
-                                                data = reply,
-                                                onViewUser = onViewUser,
-                                                onShowTotalReply = ::onShowTotalReply,
-                                                onOpenLink = onOpenLink,
-                                                onCopyText = onCopyText,
-                                                onReport = onReport,
-                                                onLike = viewModel::onLike,
-                                                onDelete = { id, deleteType, frid ->
-                                                    viewModel.frid = frid
-                                                    viewModel.onDelete(id, deleteType)
-                                                },
-                                                onBlockUser = { uid, frid ->
-                                                    viewModel.frid = frid
-                                                    viewModel.onBlockUser(uid)
-                                                },
-                                                onReply = { rid, uid, username, frid ->
-                                                    viewModel.replyId = rid
-                                                    viewModel.replyUid = uid
-                                                    viewModel.replyName = username
-                                                    viewModel.frid = frid
-                                                    viewModel.replyType = "reply"
-                                                    launchReply()
-                                                },
-                                            )
-                                        }
-                                    }
+                            visibleReplyMe?.let { reply ->
+                                item(key = "replyMeRows") {
+                                    FeedReplyCard(
+                                        data = reply,
+                                        isPinned = reply.id != null && reply.id == viewModel.topId,
+                                        onViewUser = onViewUser,
+                                        onShowTotalReply = ::onShowTotalReply,
+                                        onOpenLink = onOpenLink,
+                                        onCopyText = onCopyText,
+                                        onReport = onReport,
+                                        onLike = viewModel::onLike,
+                                        onDelete = { id, deleteType, frid ->
+                                            viewModel.onDelete(id, deleteType, frid)
+                                        },
+                                        onBlockUser = { uid, frid ->
+                                            viewModel.frid = frid
+                                            viewModel.onBlockUser(uid)
+                                        },
+                                        onReply = { rid, uid, username, frid ->
+                                            viewModel.replyId = rid
+                                            viewModel.replyUid = uid
+                                            viewModel.replyName = username
+                                            viewModel.frid = frid
+                                            viewModel.replyType = "reply"
+                                            launchReply()
+                                        },
+                                        onToggleTop = onToggleReplyTop?.let { toggle -> { toggle(reply) } },
+                                    )
+                                }
+                            }
+                        }
+
+                        if (coinReplyCount > 0) {
+                            item(key = "coinReplyFoldBar") {
+                                CoinReplyFoldBar(
+                                    count = coinReplyCount,
+                                    expanded = showCoinReplies,
+                                    onToggle = rememberHapticClick { viewModel.toggleCoinReplies() },
+                                )
                             }
                         }
 
                         ItemCard(
-                            loadingState = viewModel.loadingState,
+                            loadingState = displayedLoadingState,
                             loadMore = viewModel::loadMore,
                             isEnd = viewModel.stopAutomaticLoading,
                             isVoteCommentList = response.isVoteFeed,
                             showLoadingSkeletons = showEntrySkeletons,
                             loadingSkeletonCount = replySkeletonCount,
-                            contentFilter = contentFilter,
+                            contentFilter = ContentFilterEngine.EMPTY,
+                            isPinnedReply = { it.id != null && it.id == viewModel.topId },
+                            onToggleReplyTop = onToggleReplyTop,
                             onViewUser = onViewUser,
                             onViewFeed = onViewFeed,
                             onOpenLink = onOpenLink,
@@ -734,8 +815,7 @@ fun FeedScreen(
                             onReport = onReport,
                             onLike = viewModel::onLike,
                             onDelete = { id, deleteType, frid ->
-                                viewModel.frid = frid
-                                viewModel.onDelete(id, deleteType)
+                                viewModel.onDelete(id, deleteType, frid)
                             },
                             onBlockUser = { uid, frid ->
                                 viewModel.frid = frid
@@ -802,9 +882,79 @@ fun FeedScreen(
             },
         )
     }
+    pendingPinReplaceReply?.let { pendingReply ->
+        MiuixAlertDialog(
+            onDismissRequest = { pendingPinReplaceReply = null },
+            dismissEnabled = !viewModel.updatingReplyTop,
+            title = { Text(stringResource(R.string.feed_reply_pin_replace_title)) },
+            text = { Text(stringResource(R.string.feed_reply_pin_replace_summary)) },
+            dismissButton = {
+                MiuixDialogButton(
+                    onClick = { pendingPinReplaceReply = null },
+                    enabled = !viewModel.updatingReplyTop,
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+            confirmButton = {
+                MiuixDialogButton(
+                    onClick = {
+                        pendingPinReplaceReply = null
+                        viewModel.toggleReplyTop(pendingReply)
+                    },
+                    enabled = !viewModel.updatingReplyTop,
+                ) {
+                    Text(stringResource(R.string.action_confirm))
+                }
+            },
+        )
+    }
     viewModel.toastText?.let {
         viewModel.resetToastText()
         context.makeToast(it)
+    }
+}
+
+@Composable
+private fun CoinReplyFoldBar(
+    count: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    val horizontal = LocalDetailReplyHorizontalPadding.current ?: FEED_REPLY_HORIZONTAL_PADDING
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 10.dp)
+            .squircleClip(20.dp)
+            .background(MiuixTheme.colorScheme.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .padding(horizontal = horizontal, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            imageVector = MiuixIconVectors.collapseList,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        Text(
+            text = pluralStringResource(
+                id = if (expanded) R.plurals.feed_coin_replies_expanded else R.plurals.feed_coin_replies_folded,
+                count = count,
+                count,
+            ),
+            modifier = Modifier.weight(1f),
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        Text(
+            text = stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
+            style = MiuixTheme.textStyles.body2,
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.primary,
+        )
     }
 }
 

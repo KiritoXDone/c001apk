@@ -434,6 +434,18 @@ fun SettingsScreen(
                                         onFoldLongFeeds = viewModel::setFoldLongFeeds,
                                     )
                                 }
+                                item(key = "reading_comments") {
+                                    PreferenceGroup(title = stringResource(R.string.settings_group_reading)) {
+                                        SwitchListItem(
+                                            value = prefs.foldCoinReplies,
+                                            leadingImageVector = MiuixIconVectors.collapseList,
+                                            headlineText = stringResource(R.string.settings_fold_coin_replies),
+                                            supportingText = stringResource(R.string.settings_fold_coin_replies_summary),
+                                        ) {
+                                            viewModel.setFoldCoinReplies(it)
+                                        }
+                                    }
+                                }
                                 item(key = "default_search") {
                                     SearchPreferences(prefs.defaultSearchOrder, viewModel::setDefaultSearchOrder)
                                 }
@@ -502,6 +514,14 @@ fun SettingsScreen(
                                                 },
                                             onSelected = viewModel::setImageQuality,
                                         )
+                                        SwitchListItem(
+                                            value = prefs.disableHdr,
+                                            leadingImageVector = MiuixIconVectors.hd,
+                                            headlineText = stringResource(R.string.settings_disable_hdr),
+                                            supportingText = stringResource(R.string.settings_disable_hdr_summary),
+                                        ) {
+                                            viewModel.setDisableHdr(it)
+                                        }
                                     }
                                 }
                                 item(key = "Privacy_1") {

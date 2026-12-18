@@ -124,8 +124,9 @@ object ImageShowUtil {
     ) {
         val mediaUrls = originalUrls ?: previewUrls
         val mediaHints = mediaUrls.map(String::coolApkRichMediaHint)
+        val allowHdr = !CookieUtil.disableHdr
         val playback = MediaPlaybackSession()
-        val defaultFactory = NativeImageLoadFactory()
+        val defaultFactory = NativeImageLoadFactory(allowHdr = allowHdr)
         val mediaFactories = mutableMapOf<Int, MediaImageFactory>()
         ImageViewer.open(
             context,
@@ -154,6 +155,7 @@ object ImageShowUtil {
                                 mediaHint = hint,
                                 playbackSession = playback,
                                 pagePosition = position,
+                                allowHdr = allowHdr,
                             )
                         }
                     }
@@ -161,7 +163,7 @@ object ImageShowUtil {
                 retryLabel = R.string.loading_error_retry,
                 startingPage = startingPage,
                 autoLoadOriginal = autoLoadOriginal,
-                enableHdr = mediaHints.any { it != RichMediaHint.NONE },
+                enableHdr = allowHdr && mediaHints.any { it != RichMediaHint.NONE },
                 thumbnailAt = thumbnailAt,
                 onPageSelected = playback::selectPage,
                 onLongClick = { host, position, anchor, loadOriginal ->

@@ -150,6 +150,11 @@ constructor(
             userPreferences.updateData { it.copy(imageQuality = value) }
         }
 
+    suspend fun setDisableHdr(value: Boolean) =
+        withContext(Dispatchers.IO) {
+            userPreferences.updateData { it.copy(disableHdr = value) }
+        }
+
     suspend fun setAutoClearImageCache(value: Boolean) = userPreferences.updateData {
         it.copy(autoClearImageCache = value)
     }
@@ -193,6 +198,11 @@ constructor(
     suspend fun setShowEmoji(value: Boolean) =
         withContext(Dispatchers.IO) {
             userPreferences.updateData { it.copy(showEmoji = value) }
+        }
+
+    suspend fun setFoldCoinReplies(value: Boolean) =
+        withContext(Dispatchers.IO) {
+            userPreferences.updateData { it.copy(foldCoinReplies = value) }
         }
 
     suspend fun setCheckUpdate(value: Boolean) =

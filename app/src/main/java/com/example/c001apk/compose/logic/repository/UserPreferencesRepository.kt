@@ -113,6 +113,8 @@ constructor(
 
     suspend fun setImageQuality(value: Int) = userPreferencesDataSource.setImageQuality(value)
 
+    suspend fun setDisableHdr(value: Boolean) = userPreferencesDataSource.setDisableHdr(value)
+
     suspend fun setAutoClearImageCache(value: Boolean) = userPreferencesDataSource.setAutoClearImageCache(value)
 
     suspend fun setEnableAiSummary(value: Boolean) = userPreferencesDataSource.setEnableAiSummary(value)
@@ -133,6 +135,8 @@ constructor(
     suspend fun setRecordHistory(value: Boolean) = userPreferencesDataSource.setRecordHistory(value)
 
     suspend fun setShowEmoji(value: Boolean) = userPreferencesDataSource.setShowEmoji(value)
+
+    suspend fun setFoldCoinReplies(value: Boolean) = userPreferencesDataSource.setFoldCoinReplies(value)
 
     suspend fun setCheckUpdate(value: Boolean) = userPreferencesDataSource.setCheckUpdate(value)
 
