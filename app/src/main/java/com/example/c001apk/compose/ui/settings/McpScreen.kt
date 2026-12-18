@@ -36,6 +36,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.mcp.McpServer
+import com.example.c001apk.compose.logic.mcp.isCgnatIpv4
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.LocalDialogClose
 import com.example.c001apk.compose.ui.component.MiuixAlertDialog as AlertDialog
@@ -189,7 +190,10 @@ fun McpScreen(
                                     state.lanAddresses.forEach { host ->
                                         BasicListItem(
                                             leadingImageVector = MiuixIconVectors.link,
-                                            headlineText = stringResource(R.string.mcp_copy_lan_config),
+                                            headlineText = stringResource(
+                                                if (isCgnatIpv4(host)) R.string.mcp_copy_cgnat_config
+                                                else R.string.mcp_copy_lan_config,
+                                            ),
                                             supportingText = state.lanUrl(host),
                                             onClick = { viewModel.copyConfig(host) },
                                         )

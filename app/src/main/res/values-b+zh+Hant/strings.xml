@@ -266,11 +266,12 @@
     <string name="mcp_port_locked_summary">停止服務後可修改</string>
     <string name="mcp_port_validation_error">請輸入 1024 至 65535 之間的整數</string>
     <string name="mcp_allow_lan_title">允許區域網路連線</string>
-    <string name="mcp_allow_lan_summary">僅在受信任網路開啟。HTTP 明文傳輸金鑰與內容，切換網路後請重新確認位址。</string>
+    <string name="mcp_allow_lan_summary">僅在受信任網路開啟（含 Tailscale 等 100.64.0.0/10 網段）。HTTP 明文傳輸金鑰與內容，切換網路後請重新確認位址。</string>
     <string name="mcp_group_connection">連線與金鑰</string>
     <string name="mcp_copy_config">複製連線設定</string>
     <string name="mcp_copy_local_summary">本機 · Streamable HTTP · 包含金鑰</string>
     <string name="mcp_copy_lan_config">複製區域網路設定</string>
+    <string name="mcp_copy_cgnat_config">複製虛擬組網設定</string>
     <string name="mcp_lan_unavailable">未偵測到區域網路位址</string>
     <string name="mcp_lan_refresh_hint">連線區域網路後輕觸重新整理</string>
     <string name="mcp_copy_token">複製金鑰</string>

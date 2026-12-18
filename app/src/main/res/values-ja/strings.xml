@@ -266,11 +266,12 @@
     <string name="mcp_port_locked_summary">サーバー停止後に変更可能</string>
     <string name="mcp_port_validation_error">1024 から 65535 の整数を入力してください</string>
     <string name="mcp_allow_lan_title">LAN 接続を許可</string>
-    <string name="mcp_allow_lan_summary">信頼できるネットワークでのみ有効にしてください。HTTP はキーと内容を平文で送信します。ネットワーク切替後はアドレスを再確認してください。</string>
+    <string name="mcp_allow_lan_summary">信頼できるネットワークでのみ有効にしてください（Tailscale などの 100.64.0.0/10 を含む）。HTTP はキーと内容を平文で送信します。ネットワーク切替後はアドレスを再確認してください。</string>
     <string name="mcp_group_connection">接続とキー</string>
     <string name="mcp_copy_config">接続設定をコピー</string>
     <string name="mcp_copy_local_summary">ローカル · Streamable HTTP · キーを含む</string>
     <string name="mcp_copy_lan_config">LAN 設定をコピー</string>
+    <string name="mcp_copy_cgnat_config">仮想 LAN 設定をコピー</string>
     <string name="mcp_lan_unavailable">LAN アドレスが検出されません</string>
     <string name="mcp_lan_refresh_hint">ローカルネットワーク接続後にタップして更新</string>
     <string name="mcp_copy_token">キーをコピー</string>

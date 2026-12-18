@@ -53,6 +53,21 @@ data class McpToolResult(
 
 typealias McpToolReader = suspend (name: String, args: JsonObject) -> McpToolResult
 
+private fun parseIpv4Bytes(ip: String): ByteArray? {
+    val parts = ip.split('.')
+    if (parts.size != 4) return null
+    val octets = ByteArray(4)
+    for (index in 0 until 4) {
+        val part = parts[index]
+        if (part.isEmpty() || part.length > 3 || !part.all { it in '0'..'9' }) return null
+        if (part.length > 1 && part[0] == '0') return null
+        val value = part.toIntOrNull() ?: return null
+        if (value !in 0..255) return null
+        octets[index] = value.toByte()
+    }
+    return octets
+}
+
 internal fun isPrivateIpv4Bytes(bytes: ByteArray): Boolean {
     if (bytes.size != 4) return false
     val first = bytes[0].toInt() and 0xFF
@@ -62,30 +77,35 @@ internal fun isPrivateIpv4Bytes(bytes: ByteArray): Boolean {
         (first == 172 && second in 16..31)
 }
 
+// RFC 6598 共享地址空间（100.64.0.0/10），供 Tailscale 等虚拟组网在开启局域网访问时默认放行。
+internal fun isCgnatIpv4Bytes(bytes: ByteArray): Boolean {
+    if (bytes.size != 4) return false
+    val first = bytes[0].toInt() and 0xFF
+    val second = bytes[1].toInt() and 0xFF
+    return first == 100 && second in 64..127
+}
+
 fun isPrivateIpv4(address: InetAddress): Boolean =
     extractIpv4Bytes(address)?.let(::isPrivateIpv4Bytes) == true
 
-fun isPrivateIpv4(ip: String): Boolean {
-    val parts = ip.split('.')
-    if (parts.size != 4) return false
-    val octets = ByteArray(4)
-    for (index in 0 until 4) {
-        val part = parts[index]
-        if (part.isEmpty() || part.length > 3 || !part.all { it in '0'..'9' }) return false
-        if (part.length > 1 && part[0] == '0') return false
-        val value = part.toIntOrNull() ?: return false
-        if (value !in 0..255) return false
-        octets[index] = value.toByte()
-    }
-    return isPrivateIpv4Bytes(octets)
-}
+fun isPrivateIpv4(ip: String): Boolean =
+    parseIpv4Bytes(ip)?.let(::isPrivateIpv4Bytes) == true
+
+fun isCgnatIpv4(address: InetAddress): Boolean =
+    extractIpv4Bytes(address)?.let(::isCgnatIpv4Bytes) == true
+
+fun isCgnatIpv4(ip: String): Boolean =
+    parseIpv4Bytes(ip)?.let(::isCgnatIpv4Bytes) == true
+
+internal fun isLanOrCgnatIpv4(address: InetAddress): Boolean =
+    extractIpv4Bytes(address)?.let { isPrivateIpv4Bytes(it) || isCgnatIpv4Bytes(it) } == true
 
 internal fun isAllowedRemoteAddress(address: InetAddress?, allowLan: Boolean): Boolean {
     if (address == null) return false
     if (address.isLoopbackAddress) return true
     val ipv4 = extractIpv4Bytes(address) ?: return false
     if ((ipv4[0].toInt() and 0xFF) == 127) return true
-    return allowLan && isPrivateIpv4Bytes(ipv4)
+    return allowLan && (isPrivateIpv4Bytes(ipv4) || isCgnatIpv4Bytes(ipv4))
 }
 
 private fun extractIpv4Bytes(address: InetAddress): ByteArray? = when (address) {

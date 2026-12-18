@@ -268,11 +268,12 @@
     <string name="mcp_port_locked_summary">Stop the server to change</string>
     <string name="mcp_port_validation_error">Enter an integer between 1024 and 65535</string>
     <string name="mcp_allow_lan_title">Allow LAN connections</string>
-    <string name="mcp_allow_lan_summary">Enable only on trusted networks. HTTP sends keys and content in plaintext; recheck addresses after switching networks.</string>
+    <string name="mcp_allow_lan_summary">Enable only on trusted networks (includes Tailscale / 100.64.0.0/10). HTTP sends keys and content in plaintext; recheck addresses after switching networks.</string>
     <string name="mcp_group_connection">Connection and key</string>
     <string name="mcp_copy_config">Copy connection config</string>
     <string name="mcp_copy_local_summary">Local · Streamable HTTP · Includes key</string>
     <string name="mcp_copy_lan_config">Copy LAN config</string>
+    <string name="mcp_copy_cgnat_config">Copy virtual LAN config</string>
     <string name="mcp_lan_unavailable">No LAN address detected</string>
     <string name="mcp_lan_refresh_hint">Tap to refresh after joining a local network</string>
     <string name="mcp_copy_token">Copy key</string>

@@ -271,11 +271,12 @@
     <string name="mcp_port_locked_summary">停止服务后可修改</string>
     <string name="mcp_port_validation_error">请输入 1024 至 65535 之间的整数</string>
     <string name="mcp_allow_lan_title">允许局域网连接</string>
-    <string name="mcp_allow_lan_summary">仅在可信网络开启。HTTP 明文传输密钥和内容，网络切换后请重新检查地址。</string>
+    <string name="mcp_allow_lan_summary">仅在可信网络开启（含 Tailscale 等 100.64.0.0/10 网段）。HTTP 明文传输密钥和内容，网络切换后请重新检查地址。</string>
     <string name="mcp_group_connection">连接与密钥</string>
     <string name="mcp_copy_config">复制连接配置</string>
     <string name="mcp_copy_local_summary">本机 · Streamable HTTP · 包含密钥</string>
     <string name="mcp_copy_lan_config">复制局域网配置</string>
+    <string name="mcp_copy_cgnat_config">复制虚拟组网配置</string>
     <string name="mcp_lan_unavailable">未检测到局域网地址</string>
     <string name="mcp_lan_refresh_hint">连接局域网后轻触刷新</string>
     <string name="mcp_copy_token">复制密钥</string>

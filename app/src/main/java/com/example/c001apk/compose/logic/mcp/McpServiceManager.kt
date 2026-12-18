@@ -585,12 +585,12 @@ class McpServiceManager @Inject constructor(
             val addresses = networkInterface.inetAddresses
             while (addresses.hasMoreElements()) {
                 val address = addresses.nextElement()
-                if (address is Inet4Address && isPrivateIpv4(address)) {
+                if (address is Inet4Address && isLanOrCgnatIpv4(address)) {
                     address.hostAddress?.let(result::add)
                 }
             }
         }
-        result.sorted()
+        result.sortedWith(compareBy<String>({ isCgnatIpv4(it) }, { it }))
     }.getOrDefault(emptyList())
 
     override fun toString(): String = "McpServiceManager(running=${server != null}, port=$cachedPort)"
