@@ -79,8 +79,8 @@ internal fun HomeFeedResponse.Data.toFavoriteReplyEntity(
         .filter(String::isNotBlank)
         .ifEmpty { listOfNotNull(pic?.takeIf(String::isNotBlank)) }
     val previewSource = feed?.messageTitle?.takeIf(String::isNotBlank)
-        ?: feed?.title?.takeIf(String::isNotBlank)
-        ?: feed?.message
+        ?: feed?.message?.takeIf(String::isNotBlank)
+        ?: feed?.title
     val previewText = Jsoup.parseBodyFragment(previewSource.orEmpty()).text().trim().take(200)
     val resolvedFeedAuthor = feed?.userInfo?.username?.takeIf(String::isNotBlank)
         ?: feed?.username?.takeIf(String::isNotBlank)
