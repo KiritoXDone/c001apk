@@ -10,6 +10,8 @@ import com.example.c001apk.compose.logic.settings.AppLanguage
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ThemeMode
 import com.example.c001apk.compose.ThemeType
+import com.example.c001apk.compose.logic.mcp.McpServiceManager
+import com.example.c001apk.compose.logic.mcp.McpUiState
 import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.model.HapticStrength
 import com.example.c001apk.compose.logic.model.TopBarStyle
@@ -21,6 +23,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /** Created by bggRGjQaUbCoE on 2024/5/31 */
@@ -30,8 +33,11 @@ class SettingsViewModel
 constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val digitalUnion: DigitalUnionRepository,
+    mcpServiceManager: McpServiceManager,
     @ApplicationContext private val context: Context,
 ) : PrefsViewModel(userPreferencesRepository) {
+
+    val mcpState: StateFlow<McpUiState> = mcpServiceManager.uiState
 
     fun setPredictiveBack(value: Boolean) {
         viewModelScope.launch { userPreferencesRepository.setPredictiveBack(value) }

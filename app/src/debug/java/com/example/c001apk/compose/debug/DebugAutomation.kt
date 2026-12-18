@@ -667,6 +667,7 @@ internal class DebugAutomation(
             AppDestination.NavigationOrder -> "navigation-order"
             AppDestination.DeviceImport -> "device-import"
             AppDestination.Params -> "params"
+            AppDestination.McpServer -> "mcp-server"
             AppDestination.About -> "about"
             AppDestination.License -> "license"
             AppDestination.Login -> "login"
@@ -689,6 +690,7 @@ internal class DebugAutomation(
             "tab-editor" -> AppDestination.TabEditor
             "navigation-order" -> AppDestination.NavigationOrder
             "params" -> AppDestination.Params
+            "mcp-server" -> AppDestination.McpServer
             "content-filters" -> AppDestination.ContentFilters
             "twilight-rules" -> AppDestination.TwilightRules
             "device-import" -> AppDestination.DeviceImport
@@ -696,7 +698,7 @@ internal class DebugAutomation(
             else -> throw IllegalArgumentException(
                 "Unsupported destination '$name'; use one of " +
                     "main, settings, about, license, accounts, local-follows, tab-editor, " +
-                    "navigation-order, params, content-filters, twilight-rules, " +
+                    "navigation-order, params, mcp-server, content-filters, twilight-rules, " +
                     "device-import, login",
             )
         }

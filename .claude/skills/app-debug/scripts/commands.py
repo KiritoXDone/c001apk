@@ -126,7 +126,7 @@ def configure_page_open(parser: argparse.ArgumentParser) -> None:
         required=True,
         choices=(
             "main", "settings", "about", "license", "accounts", "local-follows",
-            "tab-editor", "navigation-order", "params", "content-filters",
+            "tab-editor", "navigation-order", "params", "mcp-server", "content-filters",
             "twilight-rules", "device-import", "login",
         ),
         help="Implemented navigation destination.",

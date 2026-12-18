@@ -51,6 +51,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.HapticStrength
 import com.example.c001apk.compose.logic.settings.AppLanguage
@@ -109,12 +110,14 @@ fun SettingsScreen(
     onAccountsClick: () -> Unit,
     onLocalFollowsClick: () -> Unit,
     onParamsClick: () -> Unit,
+    onMcpClick: () -> Unit,
     onDeviceImport: () -> Unit,
     onAboutClick: () -> Unit,
     onViewBlackList: (String) -> Unit,
 ) {
 
     val prefs = LocalUserPreferences.current
+    val mcpState by viewModel.mcpState.collectAsStateWithLifecycle()
     val layoutDirection = LocalLayoutDirection.current
     val context = LocalContext.current
     val wide = currentWindowSize().width >= 840.dp
@@ -161,6 +164,8 @@ fun SettingsScreen(
     }
     val sectionTitles = SettingsSection.entries.associateWith { stringResource(it.titleRes) }
     val sectionSearchLabels = rememberSettingsSectionLabels()
+    val mcpLabel = stringResource(R.string.settings_mcp_server)
+    val mcpSearchLabels = rememberMcpSearchLabels()
     val languageLabel = stringResource(R.string.settings_language)
     var language by remember { mutableStateOf(AppLanguage.current(context)) }
     val languageItems =
@@ -280,6 +285,11 @@ fun SettingsScreen(
                             )
                             if (match.isMatched) section to match else null
                         }
+                        val mcpMatch = matchSettingsEntry(
+                            query = searchQuery,
+                            title = mcpLabel,
+                            itemLabels = mcpSearchLabels,
+                        )
                         sectionMatches.forEach { (section, match) ->
                             val matchedSummary = match.matchedLabels.takeIf { isFiltering && it.isNotEmpty() }
                                 ?.joinToString(" · ")
@@ -342,6 +352,26 @@ fun SettingsScreen(
                                 )
                             }
                         }
+                        if (mcpMatch.isMatched) {
+                            item(key = "mcp_server") {
+                                val mcpSummary = when {
+                                    isFiltering && mcpMatch.matchedLabels.isNotEmpty() ->
+                                        mcpMatch.matchedLabels.joinToString(" · ")
+                                    mcpState.running ->
+                                        stringResource(R.string.settings_mcp_server_running, mcpState.port)
+                                    else -> null
+                                }
+                                BasicListItem(
+                                    headlineText = mcpLabel,
+                                    supportingText = mcpSummary,
+                                    leadingImageVector = MiuixIconVectors.link,
+                                    onClick = {
+                                        closeSearch()
+                                        onMcpClick()
+                                    },
+                                )
+                            }
+                        }
                         if (matchesSearch(accountsLabel)) {
                             item(key = "accounts") {
                                 BasicListItem(
@@ -368,6 +398,7 @@ fun SettingsScreen(
                         }
                         if (isFiltering && sectionMatches.isEmpty() &&
                             !matchesSearch(languageLabel) &&
+                            !mcpMatch.isMatched &&
                             !matchesSearch(accountsLabel) && !matchesSearch(aboutLabel)
                         ) {
                             item(key = "no-results") {

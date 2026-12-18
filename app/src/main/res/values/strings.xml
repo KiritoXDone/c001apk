@@ -262,4 +262,42 @@
     <string name="language_chinese_traditional" translatable="false">繁體中文</string>
     <string name="language_japanese" translatable="false">日本語</string>
     <string name="language_korean" translatable="false">한국어</string>
+    <string name="settings_mcp_server">MCP 服务</string>
+    <string name="settings_mcp_server_running">运行中 · 端口 %1$d</string>
+    <string name="mcp_enable_title">启用 MCP 服务</string>
+    <string name="mcp_enable_summary">允许持有密钥的客户端以当前身份搜索、读取动态、评论、用户和话题。退出应用后停止。</string>
+    <string name="mcp_status_running">运行中 · %1$s</string>
+    <string name="mcp_port_title">监听端口</string>
+    <string name="mcp_port_locked_summary">停止服务后可修改</string>
+    <string name="mcp_port_validation_error">请输入 1024 至 65535 之间的整数</string>
+    <string name="mcp_allow_lan_title">允许局域网连接</string>
+    <string name="mcp_allow_lan_summary">仅在可信网络开启。HTTP 明文传输密钥和内容，网络切换后请重新检查地址。</string>
+    <string name="mcp_group_connection">连接与密钥</string>
+    <string name="mcp_copy_config">复制连接配置</string>
+    <string name="mcp_copy_local_summary">本机 · Streamable HTTP · 包含密钥</string>
+    <string name="mcp_copy_lan_config">复制局域网配置</string>
+    <string name="mcp_lan_unavailable">未检测到局域网地址</string>
+    <string name="mcp_lan_refresh_hint">连接局域网后轻触刷新</string>
+    <string name="mcp_copy_token">复制密钥</string>
+    <string name="mcp_copy_token_summary">用于 Bearer 认证，请勿分享</string>
+    <string name="mcp_reset_token">重置密钥</string>
+    <string name="mcp_reset_token_confirm_title">重置密钥？</string>
+    <string name="mcp_reset_token_confirm_body">原密钥立即失效，所有客户端都需要重新配置。</string>
+    <string name="mcp_token_rotated">密钥已重置</string>
+    <string name="mcp_copied_secret_warning">已复制，内容含密钥，请勿分享</string>
+    <string name="mcp_copy_failed">复制失败</string>
+    <string name="mcp_history_title">调用记录</string>
+    <string name="mcp_history_empty">暂无记录</string>
+    <string name="mcp_history_hint">仅保留本次运行的最近 30 条，不保存查询内容</string>
+    <string name="mcp_history_clear">清空调用记录</string>
+    <string name="mcp_call_success">成功</string>
+    <string name="mcp_call_failed">失败</string>
+    <string name="mcp_error_port_unavailable">无法监听端口，请更换端口后重试</string>
+    <string name="mcp_error_setup_failed">服务设置失败，请重新打开应用后重试</string>
+    <string name="mcp_error_disable_persist_failed">服务已停止，但关闭状态未保存。请重试关闭，以免下次启动自动开启。</string>
+    <string name="mcp_retry_save_disable">重试保存关闭状态</string>
+    <string name="mcp_lan_address_stale">局域网地址已失效，已自动刷新</string>
+    <string name="mcp_notification_channel">MCP 服务</string>
+    <string name="mcp_notification_title">c001apk · MCP 服务运行中</string>
+    <string name="mcp_notification_text">可在设置的“MCP 服务”中关闭</string>
 </resources>

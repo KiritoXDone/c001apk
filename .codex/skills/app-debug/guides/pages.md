@@ -23,6 +23,7 @@ python .codex/skills/app-debug/scripts/run.py page.back --wait settled
 | `tab-editor` | 首页板块编辑 |
 | `navigation-order` | 导航顺序 |
 | `params` | 接口参数 |
+| `mcp-server` | MCP 服务 |
 | `content-filters` | 内容屏蔽 |
 | `twilight-rules` | 暮色规则 |
 | `device-import` | 数盟设备导入 |

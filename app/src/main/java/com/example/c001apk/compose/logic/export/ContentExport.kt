@@ -74,6 +74,7 @@ object ContentExport {
         article: List<FeedArticleContentBean>?,
         comments: List<HomeFeedResponse.Data>,
         note: String?,
+        includeComments: Boolean = true,
     ): String = buildString {
         appendLine(
             "# ${escape(text(feed.messageTitle ?: feed.title).ifBlank { "动态 ${feed.id.orEmpty()}" })}\n",
@@ -107,16 +108,18 @@ object ContentExport {
             if (MarkdownContent.allowsUrl(it.url.orEmpty()))
                 appendLine("\n原文：${resolve(it.url.orEmpty())}")
         }
-        appendLine("\n---\n\n## 评论（最多三条）\n")
-        note?.let { appendLine("> ${escape(it)}\n") }
-        comments.take(3).forEach {
-            appendLine("### ${escape(text(it.username))}\n")
-            appendLine("${time(it.dateline)}\n")
-            appendLine(body(it.message.orEmpty()))
-            it.picArr.orEmpty().forEach { url -> appendLine(image(url)) }
-            appendLine()
+        if (includeComments) {
+            appendLine("\n---\n\n## 评论（最多三条）\n")
+            note?.let { appendLine("> ${escape(it)}\n") }
+            comments.take(3).forEach {
+                appendLine("### ${escape(text(it.username))}\n")
+                appendLine("${time(it.dateline)}\n")
+                appendLine(body(it.message.orEmpty()))
+                it.picArr.orEmpty().forEach { url -> appendLine(image(url)) }
+                appendLine()
+            }
+            if (comments.isEmpty() && note == null) appendLine("暂无可导出的评论。")
         }
-        if (comments.isEmpty() && note == null) appendLine("暂无可导出的评论。")
     }
 
     fun offlineHtml(markdown: String, images: Map<String, String>, note: String?): String {
