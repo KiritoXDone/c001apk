@@ -232,4 +232,76 @@ class CoolapkLinkTest {
         assertEquals(CoolapkLinkTarget.Unsupported, CoolapkLink.resolve("content://com.example/a"))
         assertEquals(CoolapkLinkTarget.Unsupported, CoolapkLink.resolve("intent://scan/#Intent;end"))
     }
+
+    @Test
+    fun resolvesFeedWriterAndAuxiliaryFeedRoutesWithoutWeb404Fallback() {
+        val ratingUrls =
+            listOf(
+                "/feed/writer?type=rating&targetType=product&targetId=258415",
+                "https://www.coolapk.com/feed/writer?type=rating&targetType=product&targetId=258415",
+                "coolmarket://feed/writer?type=rating&targetType=product&targetId=258415",
+                "#/feed/writer?type=rating&targetType=product&targetId=258415",
+                "/v6/feed/writer?type=rating&targetId=258415",
+                "/feed/writer?type=rating&targetType=product&id=258415&title=点击点评",
+            )
+        for (url in ratingUrls) {
+            assertEquals(
+                url,
+                CoolapkLinkTarget.FeedWriter(
+                    targetType = "product_phone",
+                    targetId = "258415",
+                    tag = null,
+                    message = null,
+                ),
+                CoolapkLink.resolve(url),
+            )
+        }
+
+        assertEquals(
+            CoolapkLinkTarget.FeedWriter(
+                targetType = "tag",
+                targetId = null,
+                tag = "Redmi K70",
+                message = "晒亮屏时长",
+            ),
+            CoolapkLink.resolve("/feed/writer?type=topic&tag=%23Redmi+K70%23&message=晒亮屏时长"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.FeedWriter(
+                targetType = "apk",
+                targetId = "1000004599",
+                tag = null,
+                message = null,
+            ),
+            CoolapkLink.resolve("/feed/writer?type=feed&targetType=apk&targetId=4599"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.App("com.coolapk.market"),
+            CoolapkLink.resolve("/feed/writer?type=feed&targetType=apk&targetId=com.coolapk.market"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.FeedWriter(targetType = null, targetId = null, tag = null, message = null),
+            CoolapkLink.resolve("/feed/writer"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.Topic(tag = null, id = "258415"),
+            CoolapkLink.resolve("/feed/writer?type=question&targetType=product&targetId=258415"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.Topic(tag = "数码", id = null),
+            CoolapkLink.resolve("/feed/writer?type=goods&tag=数码"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.Unsupported,
+            CoolapkLink.resolve("/feed/writer?type=qrcode"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.Carousel("/feed/multiTagFeedList?tag=数码&title=数码", "数码"),
+            CoolapkLink.resolve("/feed/multiTagFeedList?tag=数码&title=数码"),
+        )
+        assertEquals(
+            CoolapkLinkTarget.User("1001"),
+            CoolapkLink.resolve("/feed/nodeRatingList?uid=1001"),
+        )
+    }
 }

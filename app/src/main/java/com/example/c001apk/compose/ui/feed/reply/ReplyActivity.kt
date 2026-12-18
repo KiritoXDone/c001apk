@@ -122,7 +122,23 @@ class ReplyActivity :
     private val targetType: String? by lazy { intent.getStringExtra("targetType") }
     private val targetId: String? by lazy { intent.getStringExtra("targetId") }
     private val prefilledTopic by lazy {
-        intent.getStringExtra("title")?.let { "#$it#" }.orEmpty()
+        intent.getStringExtra("title")
+            ?.trim()
+            ?.trim('#')
+            ?.takeIf(String::isNotEmpty)
+            ?.let { "#$it#" }
+            .orEmpty()
+    }
+    private val prefilledMessage by lazy {
+        intent.getStringExtra("message")?.trim().orEmpty()
+    }
+    private val prefilledText by lazy {
+        when {
+            prefilledTopic.isEmpty() -> prefilledMessage
+            prefilledMessage.isEmpty() -> "$prefilledTopic "
+            prefilledMessage.contains(prefilledTopic) -> prefilledMessage
+            else -> "$prefilledTopic $prefilledMessage"
+        }
     }
     private val draftStore by lazy { ReplyDraftStore(this) }
     private val draftKey by lazy {
@@ -506,7 +522,7 @@ class ReplyActivity :
         val key = draftKey ?: return
         if (viewModel.postFinished.value) return
         val text = binding.editText.text.toString()
-        val hasText = text.isNotBlank() && text.trim() != prefilledTopic
+        val hasText = text.isNotBlank() && text.trim() != prefilledText.trim()
         val draft = if (hasText || attachments.isNotEmpty()) {
             ReplyEditorDraft(text, binding.checkBox.isChecked, attachments.toList())
         } else {
@@ -745,8 +761,9 @@ class ReplyActivity :
         binding.publish.actionLabel = getString(if (type == "createFeed") R.string.feed_publish else R.string.editor_publish_reply)
         if (type != "createFeed" && !username.isNullOrEmpty())
             binding.editText.hint = getString(R.string.editor_reply_hint, username)
-        if (prefilledTopic.isNotEmpty()) {
-            binding.editText.editableText.append(prefilledTopic).append(' ')
+        if (prefilledText.isNotEmpty()) {
+            binding.editText.editableText.append(prefilledText)
+            binding.editText.setSelection(binding.editText.length())
         }
         updateEditorState()
     }

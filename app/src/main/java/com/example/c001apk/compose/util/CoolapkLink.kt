@@ -30,6 +30,13 @@ sealed interface CoolapkLinkTarget {
 
     data class Search(val keyword: String) : CoolapkLinkTarget
 
+    data class FeedWriter(
+        val targetType: String?,
+        val targetId: String?,
+        val tag: String?,
+        val message: String?,
+    ) : CoolapkLinkTarget
+
     data class ExternalWeb(val url: String) : CoolapkLinkTarget
 
     data class ExternalApp(val url: String) : CoolapkLinkTarget
@@ -116,6 +123,10 @@ data class CoolapkLink(
         private val detailPlaceholders = setOf("detail", "share", "index", "info", "view", "show")
         private val topicQueryActions = setOf("detail", "newtagdetail", "tagfeedlist")
         private val userQueryActions = setOf("space", "profile", "detail")
+        private val supportedWriterTypes = setOf("", "feed", "rating", "topic", "article", "comment")
+        private val writerProductTypes = setOf("product", "product_phone", "phone")
+        private val writerTopicTypes = setOf("topic", "tag")
+        private val writerApkTypes = setOf("apk", "game")
 
         fun isCoolapkHost(host: String): Boolean {
             val lower = host.trim().lowercase()
@@ -221,6 +232,26 @@ data class CoolapkLink(
                     if (remainingRedirects > 0 && !targetUrl.isNullOrEmpty()) {
                         resolveInternal(targetUrl, title, remainingRedirects - 1)
                     } else null
+                }
+
+                route == "feed" && second.equals("writer", ignoreCase = true) ->
+                    resolveFeedWriter(link)
+
+                route == "feed" && second.equals("multiTagFeedList", ignoreCase = true) -> {
+                    val carouselPath = stripLeadingV6(link.path.removePrefix("#"))
+                    val resolvedTitle = title?.takeIf(String::isNotBlank) ?: link.query["title"].orEmpty()
+                    CoolapkLinkTarget.Carousel(carouselPath, resolvedTitle)
+                }
+
+                route == "feed" && second.equals("nodeRatingList", ignoreCase = true) -> {
+                    val uid = link.query["uid"]?.trim()?.takeIf { numericIdRegex.matches(it) && it != "0" }
+                    if (uid != null) {
+                        CoolapkLinkTarget.User(uid)
+                    } else {
+                        val carouselPath = stripLeadingV6(link.path.removePrefix("#"))
+                        val resolvedTitle = title?.takeIf(String::isNotBlank) ?: link.query["title"].orEmpty()
+                        CoolapkLinkTarget.Carousel(carouselPath, resolvedTitle)
+                    }
                 }
 
                 route in feedRoutes -> {
@@ -602,6 +633,111 @@ data class CoolapkLink(
             if (link.segments.firstOrNull()?.equals("v6", ignoreCase = true) == true)
                 link.segments.drop(1)
             else link.segments
+
+        private fun stripLeadingV6(path: String): String =
+            if (path.startsWith("/v6/", ignoreCase = true)) path.drop(3) else path
+
+        // /feed/writer 是酷安客户端内置发布器深链，不能回退网页端避免 404 JSON。
+        private fun resolveFeedWriter(link: CoolapkLink): CoolapkLinkTarget {
+            val query = link.query
+            val writerType = query["type"]?.trim()?.lowercase().orEmpty()
+            val rawTargetType = (query["targetType"] ?: query["target_type"])
+                ?.trim()
+                ?.lowercase()
+                .orEmpty()
+            val rawTargetId =
+                (query["targetId"]
+                    ?: query["target_id"]
+                    ?: query["productId"]
+                    ?: query["product_id"]
+                    ?: query["id"])
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() && it != "0" }
+            val explicitTag = (query["tag"] ?: query["topic"])
+                ?.trim()
+                ?.trim('#')
+                ?.takeIf(String::isNotEmpty)
+            val topicTitle = if (rawTargetType in writerTopicTypes || writerType == "topic") {
+                query["title"]?.trim()?.trim('#')?.takeIf(String::isNotEmpty)
+            } else {
+                null
+            }
+            val tag = explicitTag ?: topicTitle
+            val message = (query["message"] ?: query["text"])
+                ?.trim()
+                ?.takeIf(String::isNotEmpty)
+            val hasProductHint =
+                rawTargetType in writerProductTypes ||
+                    query.containsKey("productId") ||
+                    query.containsKey("product_id") ||
+                    (writerType == "rating" && rawTargetType.isEmpty() && rawTargetId != null)
+
+            if (writerType !in supportedWriterTypes) {
+                if (hasProductHint && rawTargetId != null && numericIdRegex.matches(rawTargetId)) {
+                    return CoolapkLinkTarget.Topic(tag = null, id = rawTargetId)
+                }
+                if (tag != null) {
+                    return CoolapkLinkTarget.Topic(tag = tag, id = null)
+                }
+                return CoolapkLinkTarget.Unsupported
+            }
+
+            if (hasProductHint) {
+                return if (rawTargetId != null && numericIdRegex.matches(rawTargetId)) {
+                    CoolapkLinkTarget.FeedWriter(
+                        targetType = "product_phone",
+                        targetId = rawTargetId,
+                        tag = tag,
+                        message = message,
+                    )
+                } else {
+                    CoolapkLinkTarget.FeedWriter(
+                        targetType = if (tag != null) "tag" else null,
+                        targetId = null,
+                        tag = tag,
+                        message = message,
+                    )
+                }
+            }
+
+            if (rawTargetType in writerApkTypes) {
+                if (rawTargetId != null && numericIdRegex.matches(rawTargetId)) {
+                    val numeric = rawTargetId.toLongOrNull()
+                    val normalizedId = if (numeric != null && numeric in 1L until 1_000_000_000L) {
+                        (1_000_000_000L + numeric).toString()
+                    } else {
+                        rawTargetId
+                    }
+                    return CoolapkLinkTarget.FeedWriter(
+                        targetType = "apk",
+                        targetId = normalizedId,
+                        tag = tag,
+                        message = message,
+                    )
+                }
+                if (rawTargetId != null) {
+                    return CoolapkLinkTarget.App(rawTargetId)
+                }
+            }
+
+            if (rawTargetType in writerTopicTypes || writerType == "topic") {
+                val numericId = rawTargetId?.takeIf { numericIdRegex.matches(it) }
+                val resolvedTag = tag ?: rawTargetId?.takeIf { !numericIdRegex.matches(it) }
+                return CoolapkLinkTarget.FeedWriter(
+                    targetType = "tag",
+                    targetId = numericId,
+                    tag = resolvedTag,
+                    message = message,
+                )
+            }
+
+            return CoolapkLinkTarget.FeedWriter(
+                targetType = if (tag != null) "tag" else null,
+                targetId = null,
+                tag = tag,
+                message = message,
+            )
+        }
 
         private fun extractNumericId(
             segment: String,

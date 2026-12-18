@@ -1,7 +1,11 @@
 package com.example.c001apk.compose.ui.main
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import androidx.core.app.ActivityOptionsCompat
 import com.example.c001apk.compose.R
+import com.example.c001apk.compose.ui.feed.reply.ReplyActivity
 import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.CookieUtil.openInBrowser
@@ -39,6 +43,34 @@ fun AppNavigator.onOpenLink(
             else {
                 onSearch?.invoke(target.keyword)
                 navigateToSearchResult(target.keyword, null, null, null)
+            }
+        }
+
+        is CoolapkLinkTarget.FeedWriter -> {
+            when {
+                CookieUtil.isLogin -> {
+                    val intent = Intent(context, ReplyActivity::class.java).apply {
+                        if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        putExtra("type", "createFeed")
+                        target.targetType?.let { putExtra("targetType", it) }
+                        target.targetId?.let { putExtra("targetId", it) }
+                        target.tag?.let { putExtra("title", it) }
+                        target.message?.let { putExtra("message", it) }
+                    }
+                    val animationBundle =
+                        ActivityOptionsCompat.makeCustomAnimation(
+                            context,
+                            R.anim.anim_bottom_sheet_slide_up,
+                            R.anim.anim_bottom_sheet_slide_down,
+                        ).toBundle()
+                    context.startActivity(intent, animationBundle)
+                }
+
+                target.targetType == "product_phone" && !target.targetId.isNullOrBlank() ->
+                    navigateToTopic(tag = null, id = target.targetId)
+
+                !target.tag.isNullOrBlank() -> navigateToTopic(tag = target.tag, id = null)
+                else -> navigate(AppDestination.Login)
             }
         }
 
