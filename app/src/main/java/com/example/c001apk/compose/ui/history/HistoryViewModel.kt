@@ -31,15 +31,26 @@ class HistoryViewModel @AssistedInject constructor(
         HistoryType.HISTORY -> historyFavoriteRepo.loadAllHistoryListFlow()
     }
 
+    val favoriteReplyList = historyFavoriteRepo.loadAllFavoriteReplyListFlow()
+
     fun blockUser(uid: String) {
         viewModelScope.launch(Dispatchers.IO) {
             if (!blackListRepo.checkUid(uid)) {
                 blackListRepo.saveUid(uid)
             }
             when (type) {
-                HistoryType.FAV -> historyFavoriteRepo.deleteFavByUid(uid)
+                HistoryType.FAV -> {
+                    historyFavoriteRepo.deleteFavByUid(uid)
+                    historyFavoriteRepo.deleteFavoriteRepliesByUid(uid)
+                }
                 HistoryType.HISTORY -> historyFavoriteRepo.deleteHistoryByUid(uid)
             }
+        }
+    }
+
+    fun deleteFavoriteReply(id: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            historyFavoriteRepo.deleteFavoriteReply(id)
         }
     }
 
@@ -55,7 +66,10 @@ class HistoryViewModel @AssistedInject constructor(
     fun clearAll() {
         viewModelScope.launch(Dispatchers.IO) {
             when (type) {
-                HistoryType.FAV -> historyFavoriteRepo.deleteAllFavorite()
+                HistoryType.FAV -> {
+                    historyFavoriteRepo.deleteAllFavorite()
+                    historyFavoriteRepo.deleteAllFavoriteReplies()
+                }
                 HistoryType.HISTORY -> historyFavoriteRepo.deleteAllHistory()
             }
         }

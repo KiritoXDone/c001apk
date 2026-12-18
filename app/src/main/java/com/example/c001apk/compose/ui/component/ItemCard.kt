@@ -88,6 +88,8 @@ fun LazyListScope.ItemCard(
     onReply: ((String, String, String, String?) -> Unit)? = null,
     isPinnedReply: (HomeFeedResponse.Data) -> Boolean = { false },
     onToggleReplyTop: ((HomeFeedResponse.Data) -> Unit)? = null,
+    isFavoriteReply: (HomeFeedResponse.Data) -> Boolean = { false },
+    onToggleReplyFavorite: ((HomeFeedResponse.Data) -> Unit)? = null,
     productConfigRows: List<HomeFeedResponse.ProductConfig> = emptyList(),
     selectedProductConfigIds: Set<String> = emptySet(),
     onViewProductConfig: ((HomeFeedResponse.ProductConfig) -> Unit)? = null,
@@ -177,6 +179,8 @@ fun LazyListScope.ItemCard(
                         onReply = onReply,
                         isPinnedReply = isPinnedReply,
                         onToggleReplyTop = onToggleReplyTop,
+                        isFavoriteReply = isFavoriteReply,
+                        onToggleReplyFavorite = onToggleReplyFavorite,
                         productConfigRows = productConfigRows,
                         selectedProductConfigIds = selectedProductConfigIds,
                         onViewProductConfig = onViewProductConfig,
@@ -222,6 +226,8 @@ fun FeedListEntry(
     onReply: ((String, String, String, String?) -> Unit)? = null,
     isPinnedReply: (HomeFeedResponse.Data) -> Boolean = { false },
     onToggleReplyTop: ((HomeFeedResponse.Data) -> Unit)? = null,
+    isFavoriteReply: (HomeFeedResponse.Data) -> Boolean = { false },
+    onToggleReplyFavorite: ((HomeFeedResponse.Data) -> Unit)? = null,
     productConfigRows: List<HomeFeedResponse.ProductConfig> = emptyList(),
     selectedProductConfigIds: Set<String> = emptySet(),
     onViewProductConfig: ((HomeFeedResponse.ProductConfig) -> Unit)? = null,
@@ -434,6 +440,8 @@ fun FeedListEntry(
                 isReply2Reply = if (index == 0) isReply2Reply else false,
                 onReply = onReply,
                 onToggleTop = onToggleReplyTop?.let { toggle -> { toggle(item) } },
+                isFavoriteReply = isFavoriteReply,
+                onToggleReplyFavorite = onToggleReplyFavorite,
             )
             if (
                 item.fetchType == "feed_reply" &&

@@ -10,8 +10,10 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -23,16 +25,20 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.R
+import com.example.c001apk.compose.logic.model.FavoriteReplyEntity
+import com.example.c001apk.compose.logic.model.FeedEntity
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.AdaptiveCardColumn
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.MiuixActionButton
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.MiuixPagerTabRow
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
 import com.example.c001apk.compose.ui.component.MiuixTopBar
 import com.example.c001apk.compose.ui.component.TopBarScrollPage
+import com.example.c001apk.compose.ui.component.cards.FavoriteReplyCard
 import com.example.c001apk.compose.ui.component.cards.HistoryCard
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
 import com.example.c001apk.compose.ui.ffflist.FFFContentScreen
@@ -40,8 +46,25 @@ import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.util.ReportType
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private sealed interface LocalFavoriteEntry {
+    val key: String
+    val contentType: String
+    val savedTimeMs: Long
+
+    data class Feed(val data: FeedEntity) : LocalFavoriteEntry {
+        override val key: String = "feed:${data.id}"
+        override val contentType: String = "feed"
+        override val savedTimeMs: Long = data.time.toLongOrNull() ?: 0L
+    }
+
+    data class Reply(val data: FavoriteReplyEntity) : LocalFavoriteEntry {
+        override val key: String = "reply:${data.id}"
+        override val contentType: String = "reply"
+        override val savedTimeMs: Long = data.savedTime
+    }
+}
 
 @Composable
 internal fun MyCollectionsScreen(
@@ -49,6 +72,7 @@ internal fun MyCollectionsScreen(
     onLogin: () -> Unit,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
+    onViewReply: (String, String) -> Unit,
     onOpenLink: (String, String?) -> Unit,
     onCopyText: (String?) -> Unit,
     onReport: (String, ReportType) -> Unit,
@@ -65,7 +89,15 @@ internal fun MyCollectionsScreen(
             it.create(HistoryType.FAV)
         }
     val localFavorites by localViewModel.dataList.collectAsStateWithLifecycle(initialValue = emptyList())
+    val favoriteReplies by localViewModel.favoriteReplyList.collectAsStateWithLifecycle(initialValue = emptyList())
+    val localEntries = remember(localFavorites, favoriteReplies) {
+        (localFavorites.map(LocalFavoriteEntry::Feed) + favoriteReplies.map(LocalFavoriteEntry::Reply))
+            .sortedByDescending(LocalFavoriteEntry::savedTimeMs)
+    }
     var showClearDialog by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(pagerState.currentPage) {
+        showClearDialog = false
+    }
 
     MiuixScaffold(
         modifier = Modifier.fillMaxSize(),
@@ -75,7 +107,7 @@ internal fun MyCollectionsScreen(
                     title = stringResource(R.string.profile_collections),
                     navigationIcon = { BackButton(onBack) },
                     actions = {
-                        if (pagerState.currentPage == 0 && localFavorites.isNotEmpty()) {
+                        if (pagerState.currentPage == 0 && localEntries.isNotEmpty()) {
                             MiuixToolbarIconButton(onClick = { showClearDialog = true }) {
                                 Icon(MiuixIconVectors.delete, contentDescription = stringResource(R.string.history_clear))
                             }
@@ -89,7 +121,7 @@ internal fun MyCollectionsScreen(
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             TopBarScrollPage(active = pagerState.currentPage == page) {
                 if (page == 0) {
-                    if (localFavorites.isEmpty()) {
+                    if (localEntries.isEmpty()) {
                         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                             LoadingCard(state = LoadingState.Empty)
                         }
@@ -105,17 +137,35 @@ internal fun MyCollectionsScreen(
                             ),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            items(localFavorites, key = { it.id }) { favorite ->
-                                HistoryCard(
-                                    data = favorite,
-                                    onViewUser = onViewUser,
-                                    onReport = onReport,
-                                    onDelete = localViewModel::delete,
-                                    onBlockUser = localViewModel::blockUser,
-                                    onOpenLink = onOpenLink,
-                                    onViewFeed = onViewFeed,
-                                    onCopyText = onCopyText,
-                                )
+                            items(
+                                items = localEntries,
+                                key = { it.key },
+                                contentType = { it.contentType },
+                            ) { entry ->
+                                when (entry) {
+                                    is LocalFavoriteEntry.Feed -> HistoryCard(
+                                        data = entry.data,
+                                        onViewUser = onViewUser,
+                                        onReport = onReport,
+                                        onDelete = localViewModel::delete,
+                                        onBlockUser = localViewModel::blockUser,
+                                        onOpenLink = onOpenLink,
+                                        onViewFeed = onViewFeed,
+                                        onCopyText = onCopyText,
+                                    )
+
+                                    is LocalFavoriteEntry.Reply -> FavoriteReplyCard(
+                                        data = entry.data,
+                                        onViewUser = onViewUser,
+                                        onViewFeed = onViewFeed,
+                                        onViewReply = onViewReply,
+                                        onOpenLink = onOpenLink,
+                                        onCopyText = onCopyText,
+                                        onReport = onReport,
+                                        onBlockUser = localViewModel::blockUser,
+                                        onRemoveFavorite = localViewModel::deleteFavoriteReply,
+                                    )
+                                }
                             }
                         }
                     }

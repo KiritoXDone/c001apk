@@ -239,6 +239,8 @@
     <string name="feed_uncollecting">取消收藏中…</string>
     <string name="feed_save_local">收藏到本地</string>
     <string name="feed_remove_local">取消本地收藏</string>
+    <string name="action_favorite_reply">收藏評論</string>
+    <string name="action_unfavorite_reply">取消收藏評論</string>
     <string name="feed_delete_title">刪除動態</string>
     <string name="feed_delete_summary">確定刪除這條動態嗎？刪除後無法恢復。</string>
     <string name="feed_comment_published">評論已釋出</string>
