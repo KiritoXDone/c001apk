@@ -1,0 +1,41 @@
+name: Build Beta
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.codex/**'
+      - '.claude/**'
+      - '.pi/**'
+      - '.github/CHANGELOG.md'
+      - '.github/workflows/**'
+      - '.github/scripts/**'
+      - '.gitignore'
+      - 'LICENSE'
+      - 'renovate.json'
+  workflow_dispatch:
+    inputs:
+      build_only:
+        description: Build Beta APK artifacts without publishing a GitHub pre-release
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  beta:
+    if: >-
+      github.ref == 'refs/heads/main' && github.event.deleted != true &&
+      ((github.event_name == 'push' && github.event.commits[0].id &&
+        !startsWith(github.event.head_commit.message, 'chore(release): prepare v')) ||
+       github.event_name == 'workflow_dispatch')
+    uses: ./.github/workflows/package-release.yml
+    with:
+      channel: beta
+      build_only: ${{ inputs.build_only == true }}
+    secrets: inherit

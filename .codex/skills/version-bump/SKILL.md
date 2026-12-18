@@ -16,8 +16,8 @@ description: 更新 c001apk 应用版本、整理发布日志并创建版本提�
 - 版本使用三个非负整数，以点分隔；发布标签采用 `vMAJOR.MINOR.PATCH`，各段不带前导零。用户指定版本时沿用；未指定时递增补丁号，主版本提升需要明确授权。
 - 工作流直接读取源码默认版本，不另存版本默认值；有效版本通过 `--app-version` 传入构建与 APK 校验。
 - 更新日志保存在 `.github/CHANGELOG.md`，使用简体中文，在顶部追加 `## <version> — <date>` 小节并保留历史；发布预检查按基础版本精确提取唯一且非空的章节。
-- 推送与源码默认版本一致的 `vMAJOR.MINOR.PATCH` 标签会触发正式发布。手动在 `main` 运行 `Build Release` 且选择 `release` 渠道时，仅生成正式版构建产物。
-- 同一工作流仅在 `main` 分支每次推送新提交时发布一份 GitHub pre-release，非 `main` 分支不触发 Beta 构建。正式发版时以 `chore(release): prepare v<version>` 版本提交作为 `main` 分支推送的末尾提交，工作流会跳过 Beta。基础版本已正式发布时预览下一补丁，尚未发布时预览基础版本；每个基础版本从 `beta1` 开始，按已有最大 Beta 序号加 1，同一提交复用已分配的标签。Beta 的更新说明来自提交，可在 Actions 中选择 `main` 分支与 `beta` 渠道手动构建 Beta。
+- 推送与源码默认版本一致的 `vMAJOR.MINOR.PATCH` 标签会触发 `Build Release` 正式发布。手动在 `main` 运行 `Build Release` 仅生成正式版构建产物。
+- `Build Beta` 仅在 `main` 分支推送涉及应用构建的新提交时发布一份 GitHub pre-release，纯文档/技能/工作流修改通过 `paths-ignore` 跳过，非 `main` 分支不触发 Beta 构建。正式发版时以 `chore(release): prepare v<version>` 版本提交作为 `main` 分支推送的末尾提交，工作流会跳过 Beta；连续推送会取消仍在构建中的旧 Beta，且不阻塞正式版发布。基础版本已有正式版 Release 或标签时预览下一补丁，尚未发布时预览基础版本；每个基础版本从 `beta1` 开始，按已有最大 Beta 序号加 1，同一基础版本下的同一提交复用已分配的标签。Beta 的更新说明基于上一个版本标签到当前提交的 Git 历史生成，可在 Actions 中手动运行 `Build Beta`（支持 `build_only`）。发布完成后自动清理已被正式版覆盖的旧 Beta，当前待发布系列最多保留最近 3 个 Beta。
 - 发布计划固定本次 SHA、版本和日志，正式版沿用推送的标签，Beta 可创建自己的标签。附件全部上传到草稿并校验后公开。已公开同 SHA 的 Release 保持不变；同名标签指向其他 SHA 时失败，不移动标签。
 - 重跑失败作业会复用已保存的计划。计划过期或原定 Beta 序号已被其他提交占用时，重跑全部作业，重新规划并构建。
 - 依赖版本沿用现有配置；版本整理不自动升级依赖，也不运行项目不存在的依赖更新或格式化任务。

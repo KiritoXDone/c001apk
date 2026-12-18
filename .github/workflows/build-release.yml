@@ -2,50 +2,19 @@ name: Build Release
 
 on:
   push:
-    branches:
-      - main
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
-    inputs:
-      channel:
-        description: Release channel to run on main (release manual runs are always build-only)
-        type: choice
-        default: release
-        options:
-          - release
-          - beta
-      build_only:
-        description: Build artifacts only (release manual runs are always build-only)
-        type: boolean
-        default: false
-
-concurrency:
-  group: build-release
-  cancel-in-progress: false
-  queue: max
 
 permissions:
   actions: read
   contents: write
 
 jobs:
-  beta:
-    if: >-
-      github.ref == 'refs/heads/main' && github.event.deleted != true &&
-      ((github.event_name == 'push' && github.event.commits[0].id &&
-        !startsWith(github.event.head_commit.message, 'chore(release): prepare v')) ||
-       (github.event_name == 'workflow_dispatch' && inputs.channel == 'beta'))
-    uses: ./.github/workflows/package-release.yml
-    with:
-      channel: beta
-      build_only: ${{ inputs.build_only == true }}
-    secrets: inherit
-
   release:
     if: >-
       (github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted) ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.channel == 'release')
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     uses: ./.github/workflows/package-release.yml
     with:
       channel: release

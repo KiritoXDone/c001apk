@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CI = ROOT / "build" / "ci"
 PLAN = CI / "plan"
 BASE_VERSION = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+KEEP_BETA_RELEASES = 3
+MAX_BETA_NOTE_COMMITS = 50
 
 
 def run(*args, stdin=None):
@@ -46,18 +48,29 @@ def update_release(repository, release_id, payload):
     ))
 
 
+def parse_version_tuple(version):
+    return tuple(int(part) for part in version.split("."))
+
+
 def remote_state(repository):
     tags = {
         item["name"]: item["commit"]["sha"]
         for page in pages(f"repos/{repository}/tags?per_page=100")
         for item in page
     }
-    releases = {
-        item["tag_name"]: item
-        for page in pages(f"repos/{repository}/releases?per_page=100")
-        for item in page
-    }
-    return tags, releases
+    releases = {}
+    all_releases = []
+    for page in pages(f"repos/{repository}/releases?per_page=100"):
+        for item in page:
+            all_releases.append(item)
+            tag_name = item.get("tag_name")
+            if not tag_name:
+                continue
+            previous = releases.get(tag_name)
+            # 同名标签同时存在草稿与已发布记录时，优先保留已发布 Release。
+            if previous is None or (previous.get("draft") and not item.get("draft")):
+                releases[tag_name] = item
+    return tags, releases, all_releases
 
 
 def output(**values):
@@ -133,36 +146,153 @@ def release_notes(mode, version):
     return result + "\n"
 
 
+def previous_release_tag(sha):
+    # 基于 Git 历史查找当前提交之前最近的版本标签，不受 Webhook 提交数量截断影响。
+    proc = subprocess.run(
+        ["git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", f"{sha}^"],
+        cwd=ROOT, text=True, encoding="utf-8",
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    )
+    if proc.returncode != 0:
+        return None
+    tag = proc.stdout.strip()
+    if re.fullmatch(rf"v{BASE_VERSION}(?:-beta[1-9][0-9]*)?", tag) is None:
+        return None
+    return tag
+
+
 def beta_notes(repository, sha):
-    if os.environ["GITHUB_EVENT_NAME"] == "push":
-        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
-        commits = event.get("commits", [])
-        if commits:
-            lines = []
-            for commit in commits[-30:]:
-                subject = commit["message"].partition("\n")[0][:256]
-                lines.append(f"- `{commit['id'][:7]}` {subject}")
-            return "\n".join(lines) + f"\n\n[查看本次推送]({event['compare']})\n"
-    subject = run("git", "show", "-s", "--format=%s", sha).strip()
+    prev_tag = previous_release_tag(sha)
+    if prev_tag:
+        raw = run("git", "log", "--first-parent", "--reverse", "--format=%H%x1f%s", f"{prev_tag}..{sha}")
+        entries = [line.split("\x1f", 1) for line in raw.splitlines() if "\x1f" in line]
+        if entries:
+            shown = entries[-MAX_BETA_NOTE_COMMITS:]
+            omitted = len(entries) - len(shown)
+            lines = [
+                f"- [`{commit_sha[:7]}`](https://github.com/{repository}/commit/{commit_sha}) {subject[:256]}"
+                for commit_sha, subject in shown
+            ]
+            if omitted > 0:
+                lines.insert(0, f"- … 已省略更早的 {omitted} 条提交")
+            compare_url = f"https://github.com/{repository}/compare/{prev_tag}...{sha[:12]}"
+            return "\n".join(lines) + f"\n\n[查看完整变更 ({prev_tag}...{sha[:7]})]({compare_url})\n"
+
+    subject = run("git", "show", "-s", "--format=%s", sha).strip()[:256]
     return f"- [`{sha[:7]}`](https://github.com/{repository}/commit/{sha}) {subject}\n"
 
 
+def is_stable_released(base_version, tags, releases):
+    tag = f"v{base_version}"
+    stable = releases.get(tag)
+    if stable and not stable.get("draft") and not stable.get("prerelease"):
+        return True
+    # 正式版标签已存在但 Release 尚未公开时，同样切入下一补丁 Beta，避免版本倒挂。
+    return tag in tags
+
+
 def beta_tag(base_version, sha, tags, releases):
-    stable = releases.get(f"v{base_version}")
-    if stable and not stable["draft"] and not stable["prerelease"]:
+    if is_stable_released(base_version, tags, releases):
         series, patch = base_version.rsplit(".", 1)
         base_version = f"{series}.{int(patch) + 1}"
 
+    matching_sha_numbers = []
     last_number = 0
     for tag in tags.keys() | releases.keys():
         match = re.fullmatch(rf"v({BASE_VERSION})-beta([1-9][0-9]*)", tag)
+        if not match or match[1] != base_version:
+            continue
+        number = int(match[2])
+        last_number = max(last_number, number)
+        if tags.get(tag) == sha:
+            matching_sha_numbers.append(number)
+    if matching_sha_numbers:
+        return f"v{base_version}-beta{max(matching_sha_numbers)}"
+    return f"v{base_version}-beta{last_number + 1}"
+
+
+def select_obsolete_betas(all_releases, current_tag=None, current_channel=None, keep_count=KEEP_BETA_RELEASES):
+    stable_versions = []
+    for rel in all_releases:
+        if rel.get("draft") or rel.get("prerelease"):
+            continue
+        tag = rel.get("tag_name") or ""
+        match = re.fullmatch(rf"v({BASE_VERSION})", tag)
+        if match:
+            stable_versions.append(parse_version_tuple(match[1]))
+    if current_channel == "release" and current_tag:
+        match = re.fullmatch(rf"v({BASE_VERSION})", current_tag)
+        if match:
+            stable_versions.append(parse_version_tuple(match[1]))
+    latest_stable = max(stable_versions) if stable_versions else None
+
+    by_series = {}
+    obsolete = []
+    for rel in all_releases:
+        if rel.get("draft") or not rel.get("prerelease"):
+            continue
+        tag = rel.get("tag_name") or ""
+        if tag == current_tag:
+            continue
+        match = re.fullmatch(rf"v({BASE_VERSION})-beta([1-9][0-9]*)", tag)
         if not match:
             continue
-        if tags.get(tag) == sha:
-            return tag
-        if match[1] == base_version:
-            last_number = max(last_number, int(match[2]))
-    return f"v{base_version}-beta{last_number + 1}"
+        base_tuple = parse_version_tuple(match[1])
+        beta_num = int(match[2])
+        if latest_stable is not None and base_tuple <= latest_stable:
+            obsolete.append((rel["id"], tag))
+        else:
+            by_series.setdefault(base_tuple, []).append((beta_num, rel["id"], tag))
+
+    for base_tuple, items in by_series.items():
+        limit = keep_count
+        if current_channel == "beta" and current_tag:
+            cur_match = re.fullmatch(rf"v({BASE_VERSION})-beta([1-9][0-9]*)", current_tag)
+            if cur_match and parse_version_tuple(cur_match[1]) == base_tuple:
+                limit = max(0, keep_count - 1)
+        items.sort(key=lambda entry: (entry[0], entry[1]), reverse=True)
+        for _, release_id, tag in items[limit:]:
+            obsolete.append((release_id, tag))
+    return obsolete
+
+
+def cleanup_old_betas(
+    repository, tags, all_releases, current_tag=None, current_channel=None,
+    keep_count=KEEP_BETA_RELEASES, dry_run=False,
+):
+    obsolete = select_obsolete_betas(
+        all_releases, current_tag=current_tag, current_channel=current_channel, keep_count=keep_count,
+    )
+    if not obsolete:
+        print("No obsolete beta releases to clean up.")
+        return
+
+    obsolete_ids = {release_id for release_id, _ in obsolete}
+    remaining_tags = {
+        rel.get("tag_name")
+        for rel in all_releases
+        if rel.get("id") not in obsolete_ids and rel.get("tag_name")
+    }
+    if current_tag:
+        remaining_tags.add(current_tag)
+
+    for release_id, tag in obsolete:
+        if dry_run:
+            tag_action = " + tag" if tag in tags and tag not in remaining_tags else ""
+            print(f"[dry-run] Would delete obsolete beta release{tag_action}: {tag} (id={release_id})")
+            continue
+        try:
+            run("gh", "api", "--method", "DELETE", f"repos/{repository}/releases/{release_id}")
+            print(f"Deleted obsolete beta release: {tag} (id={release_id})")
+        except subprocess.CalledProcessError as error:
+            print(f"::warning::Failed to delete obsolete beta release {tag} (id={release_id}): exit {error.returncode}")
+            continue
+        if tag in tags and tag not in remaining_tags:
+            try:
+                run("gh", "api", "--method", "DELETE", f"repos/{repository}/git/refs/tags/{tag}")
+                print(f"Deleted obsolete beta tag: {tag}")
+            except subprocess.CalledProcessError as error:
+                print(f"::warning::Failed to delete obsolete beta tag {tag}: exit {error.returncode}")
 
 
 def check_tag(tags, plan):
@@ -193,7 +323,9 @@ def prepare(args):
         beta_notes(repository, sha) if args.channel == "beta"
         else release_notes(args.changelog_mode, source["version"])
     )
-    tags, releases = remote_state(repository) if args.channel == "beta" or not args.build_only else ({}, {})
+    tags, releases, _ = (
+        remote_state(repository) if args.channel == "beta" or not args.build_only else ({}, {}, [])
+    )
     tag = f"v{source['version']}"
     if args.channel == "beta":
         tag = beta_tag(source["version"], sha, tags, releases)
@@ -296,7 +428,12 @@ def publish(_args):
         raise ValueError("A build-only plan cannot create tags or publish a Release.")
     files = collect_packages(plan)
     repository = plan["repository"]
-    tags, releases = remote_state(repository)
+    tags, releases, all_releases = remote_state(repository)
+    if plan["channel"] == "beta":
+        planned_base = plan["version"].split("-beta", 1)[0]
+        if is_stable_released(planned_base, tags, releases):
+            print(f"Skipping obsolete beta {plan['tag']}: stable release v{planned_base} already exists.")
+            return
     check_tag(tags, plan)
     release = releases.get(plan["tag"])
     if release and not release["draft"]:
@@ -339,6 +476,21 @@ def publish(_args):
         "make_latest": "true" if plan["channel"] == "release" else "false",
     })
     print(f"Published release: {release['html_url']}")
+    cleanup_old_betas(
+        repository, tags, all_releases,
+        current_tag=plan["tag"], current_channel=plan["channel"],
+    )
+
+
+def cleanup_command(args):
+    if args.keep_betas < 1:
+        raise ValueError("Expected --keep-betas to be at least 1.")
+    repository = args.repository or os.environ["GITHUB_REPOSITORY"]
+    tags, _, all_releases = remote_state(repository)
+    cleanup_old_betas(
+        repository, tags, all_releases,
+        keep_count=args.keep_betas, dry_run=args.dry_run,
+    )
 
 
 def main():
@@ -351,6 +503,11 @@ def main():
     prepare_parser.set_defaults(action=prepare)
     publish_parser = commands.add_parser("publish", help="Publish the complete release through a draft.")
     publish_parser.set_defaults(action=publish)
+    cleanup_parser = commands.add_parser("cleanup", help="Delete superseded or excess beta releases and tags.")
+    cleanup_parser.add_argument("--repository", help="GitHub repository in owner/name format.")
+    cleanup_parser.add_argument("--keep-betas", type=int, default=KEEP_BETA_RELEASES)
+    cleanup_parser.add_argument("--dry-run", action="store_true")
+    cleanup_parser.set_defaults(action=cleanup_command)
     args = parser.parse_args()
     if args.command is None:
         parser.print_help()
