@@ -15,6 +15,7 @@
 <a href="https://github.com/KiritoXDone/c001apk/actions/workflows/beta-release.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/KiritoXDone/c001apk/beta-release.yml?branch=main&style=flat-square&color=607D8B&label=Build&logo=githubactions&logoColor=white"></a>
 <a href="#安装"><img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-607D8B?style=flat-square&logo=android&logoColor=white"></a>
 <a href="LICENSE"><img alt="License AGPL-3.0" src="https://img.shields.io/badge/License-AGPL--3.0-607D8B?style=flat-square"></a>
+<a href="https://github.com/YuKongA/awesome-miuix"><img alt="Awesome Miuix" src="https://img.shields.io/badge/Awesome-Miuix-607D8B?style=flat-square&logo=awesomelists&logoColor=white"></a>
 </p>
 
 <p align="center">
