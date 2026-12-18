@@ -77,6 +77,7 @@ import com.example.c001apk.compose.ui.component.settings.SwitchListItem
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
 import com.example.c001apk.compose.util.CacheDataManager.clearAllCache
 import com.example.c001apk.compose.util.CacheDataManager.getTotalCacheSize
+import com.example.c001apk.compose.util.makeToast
 import java.util.Formatter
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.basic.Icon
@@ -449,16 +450,32 @@ fun SettingsScreen(
                             SettingsSection.Content -> {
                                 item(key = "Content_0") {
                                     HomeContentPreferences(
+                                        autoLoadHomeFeed = prefs.autoLoadHomeFeed,
                                         showCarousel = prefs.showHomeCarousel,
                                         showChannels = prefs.showHomeChannels,
                                         showTopics = prefs.showSquare,
                                         showEmoji = prefs.showEmoji,
+                                        foldLongFeeds = prefs.foldLongFeeds,
                                         onHomeTabsClick = onHomeTabsClick,
+                                        onAutoLoadHomeFeed = viewModel::setAutoLoadHomeFeed,
                                         onShowCarousel = viewModel::setShowHomeCarousel,
                                         onShowChannels = viewModel::setShowHomeChannels,
                                         onShowTopics = viewModel::setShowSquare,
                                         onShowEmoji = viewModel::setShowEmoji,
+                                        onFoldLongFeeds = viewModel::setFoldLongFeeds,
                                     )
+                                }
+                                item(key = "reading_comments") {
+                                    PreferenceGroup(title = stringResource(R.string.settings_group_reading)) {
+                                        SwitchListItem(
+                                            value = prefs.foldCoinReplies,
+                                            leadingImageVector = MiuixIconVectors.collapseList,
+                                            headlineText = stringResource(R.string.settings_fold_coin_replies),
+                                            supportingText = stringResource(R.string.settings_fold_coin_replies_summary),
+                                        ) {
+                                            viewModel.setFoldCoinReplies(it)
+                                        }
+                                    }
                                 }
                                 item(key = "default_search") {
                                     SearchPreferences(prefs.defaultSearchOrder, viewModel::setDefaultSearchOrder)
@@ -528,6 +545,14 @@ fun SettingsScreen(
                                                 },
                                             onSelected = viewModel::setImageQuality,
                                         )
+                                        SwitchListItem(
+                                            value = prefs.disableHdr,
+                                            leadingImageVector = MiuixIconVectors.hd,
+                                            headlineText = stringResource(R.string.settings_disable_hdr),
+                                            supportingText = stringResource(R.string.settings_disable_hdr_summary),
+                                        ) {
+                                            viewModel.setDisableHdr(it)
+                                        }
                                     }
                                 }
                                 item(key = "Privacy_1") {
@@ -699,6 +724,12 @@ fun SettingsScreen(
                         viewModel.setHapticStrength(HapticStrength.options[it])
                     },
                 )
+            }
+        }
+        LaunchedEffect(viewModel.toastText) {
+            viewModel.toastText?.let {
+                viewModel.consumeToast()
+                context.makeToast(it)
             }
         }
     }

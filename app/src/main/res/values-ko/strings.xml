@@ -93,6 +93,9 @@
     <string name="settings_accounts">계정 관리</string>
     <string name="settings_about">앱 정보</string>
     <string name="settings_search_empty">일치하는 설정 없음</string>
+    <string name="settings_group_reading">읽기 및 댓글</string>
+    <string name="settings_fold_coin_replies">CoolCoins 전용 답글 자동 접기</string>
+    <string name="settings_fold_coin_replies_summary">CoolCoins 이모지만 포함된 답글을 접고 언제든 펼쳐 볼 수 있습니다</string>
     <string name="settings_group_publish">게시</string>
     <string name="settings_hide_publish_button">홈 게시 버튼 숨기기</string>
     <string name="settings_hide_publish_button_summary">끄면 홈 피드에서 게시할 수 있습니다</string>
@@ -114,6 +117,8 @@
     <string name="settings_image_quality_adaptive">자동</string>
     <string name="settings_image_quality_original">원본</string>
     <string name="settings_image_quality_standard">표준</string>
+    <string name="settings_disable_hdr">HDR 이미지 사용 안 함</string>
+    <string name="settings_disable_hdr_summary">큰 이미지를 SDR로 표시하며 라이브 포토 재생과 원본 저장은 유지됩니다</string>
     <string name="settings_group_browse">탐색</string>
     <string name="settings_open_in_browser">외부 브라우저로 링크 열기</string>
     <string name="settings_record_history">로컬 탐색 기록 저장</string>
@@ -166,6 +171,8 @@
     <string name="settings_group_home_content">홈 콘텐츠</string>
     <string name="settings_home_tabs">홈 탭</string>
     <string name="settings_home_tabs_summary">표시할 홈 탭 및 순서 선택</string>
+    <string name="settings_auto_load_home_feed">실행 시 홈 피드 자동 불러오기</string>
+    <string name="settings_auto_load_home_feed_summary">끄면 앱을 열 때 홈 피드를 자동으로 불러오지 않고 탭하거나 새로고침할 때 불러옵니다</string>
     <string name="settings_show_carousel">배너 표시</string>
     <string name="settings_show_carousel_summary">피드 상단의 추천 이미지 및 이벤트</string>
     <string name="settings_show_channels">채널 바로가기 표시</string>
@@ -174,6 +181,8 @@
     <string name="settings_show_topics_summary">피드에 기기 및 주제 바로가기 표시</string>
     <string name="settings_show_emoji">Coolapk 이모티콘 표시</string>
     <string name="settings_show_emoji_summary">[doge] 등의 코드를 이미지로 표시</string>
+    <string name="settings_fold_long_feeds">긴 게시물 접기</string>
+    <string name="settings_fold_long_feeds_summary">피드의 긴 본문을 접고 탭하여 전체 내용을 봅니다</string>
     <string name="settings_top_bar_style">상단 바 스타일</string>
     <string name="settings_bottom_bar_style">하단 바 스타일</string>
     <string name="settings_bar_classic">클래식</string>

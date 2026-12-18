@@ -15,6 +15,7 @@ import com.example.c001apk.compose.logic.model.VOTE_COMMENT_TYPE
 import com.example.c001apk.compose.logic.model.configSections
 import com.example.c001apk.compose.logic.network.ApiFailure
 import com.example.c001apk.compose.logic.network.ApiFailureKind
+import com.example.c001apk.compose.logic.network.ApiFailures
 import com.example.c001apk.compose.logic.network.ApiService
 import com.example.c001apk.compose.logic.network.feedSearchScope
 import com.example.c001apk.compose.logic.state.LoadingState
@@ -555,6 +556,61 @@ class NetworkRepo internal constructor(
         Result.success(apiService.postDelete(url, data).await())
     }
 
+    suspend fun postReplyTop(feedId: String, replyId: String?) = fire {
+        val normalizedReplyId = replyId?.takeIf(String::isNotBlank)
+        val url = if (normalizedReplyId != null) "/v6/feed/addReplyTopToFeed" else "/v6/feed/cancelReplyTopFromFeed"
+        val fields = buildMap {
+            if (normalizedReplyId != null) put("replyId", normalizedReplyId)
+            put("feedId", feedId)
+        }
+        val raw = apiService.postReplyTop(url, fields).await().use { it.string() }
+        val element = runCatching { com.google.gson.JsonParser.parseString(raw) }.getOrNull()
+        val root = element?.takeIf { it.isJsonObject }?.asJsonObject
+            ?: throw ApiFailure(
+                ApiFailureKind.INVALID_RESPONSE,
+                "Invalid reply top response",
+                userMessageRes = R.string.api_invalid_response,
+            )
+        ApiFailures.fromBody(root)?.let { throw it }
+        val dataNode = root.get("data")?.takeUnless { it.isJsonNull }
+        val dataBoolean = dataNode?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
+        if (dataBoolean == false) {
+            throw ApiFailure(
+                ApiFailureKind.INVALID_RESPONSE,
+                "Rejected reply top response",
+                userMessageRes = R.string.api_invalid_response,
+            )
+        }
+        val statusCode = root.get("status")?.takeIf { it.isJsonPrimitive }?.asString?.toIntOrNull()
+        val responseCode = root.get("code")?.takeIf { it.isJsonPrimitive }?.asString?.toIntOrNull()
+        val dataText = dataNode
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+            ?.asString
+            ?.trim()
+            ?.takeIf(String::isNotEmpty)
+        if (dataText != null && REPLY_TOP_FAILURE_REGEX.containsMatchIn(dataText)) {
+            throw ApiFailure(
+                ApiFailureKind.BUSINESS,
+                mapServerMessage(dataText),
+            )
+        }
+        val hasSuccessData = dataBoolean == true || (
+            dataText != null &&
+                !dataText.equals("false", ignoreCase = true) &&
+                dataText != "0"
+            )
+        val hasSuccessStatus = statusCode == 1 || responseCode == 200 ||
+            ((statusCode == 0 || responseCode == 0) && hasSuccessData)
+        if (!hasSuccessData && !hasSuccessStatus) {
+            throw ApiFailure(
+                ApiFailureKind.INVALID_RESPONSE,
+                "Missing reply top success indicator",
+                userMessageRes = R.string.api_invalid_response,
+            )
+        }
+        Result.success(Unit)
+    }
+
     private suspend fun <T> Call<T>.await(expectedAccountRevision: Long? = null): T {
         val revision = expectedAccountRevision ?: CookieUtil.accountSession.revision
         if (revision != CookieUtil.accountSession.revision) {
@@ -718,4 +774,9 @@ class NetworkRepo internal constructor(
 
     private fun mapErrorMessage(e: Exception): String =
         com.example.c001apk.compose.logic.network.ApiFailures.safeMessage(e, resolveString)
+
+    private companion object {
+        val REPLY_TOP_FAILURE_REGEX =
+            Regex("失败|无权|错误|异常|禁止|error|fail|denied|invalid", RegexOption.IGNORE_CASE)
+    }
 }

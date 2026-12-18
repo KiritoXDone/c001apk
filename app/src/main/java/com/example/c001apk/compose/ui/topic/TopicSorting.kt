@@ -54,6 +54,19 @@ internal fun topicSortOptions(url: String): List<TopicSortOption> {
     )
 }
 
+internal fun isDiscussionSortOptions(options: List<TopicSortOption>): Boolean =
+    options.size == 3 &&
+        options[0].value == ProductSortType.REPLY &&
+        options[1].value == ProductSortType.DATELINE &&
+        options[2].value == ProductSortType.HOT
+
+internal fun parseDiscussionSortType(stored: String?): ProductSortType =
+    when (stored?.trim()?.uppercase()) {
+        "DATELINE" -> ProductSortType.DATELINE
+        "HOT" -> ProductSortType.HOT
+        else -> ProductSortType.REPLY
+    }
+
 internal fun sortedTopicUrl(original: String, sort: ProductSortType): String {
     if (sort == ProductSortType.REPLY) return original
     val target = parseTopicFeedUrl(original) ?: return original

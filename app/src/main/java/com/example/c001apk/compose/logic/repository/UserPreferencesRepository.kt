@@ -51,6 +51,15 @@ constructor(
     suspend fun setUseLargeFeedDetailImages(value: Boolean) =
         userPreferencesDataSource.setUseLargeFeedDetailImages(value)
 
+    suspend fun setFoldLongFeeds(value: Boolean) =
+        userPreferencesDataSource.setFoldLongFeeds(value)
+
+    suspend fun setAutoLoadHomeFeed(value: Boolean) =
+        userPreferencesDataSource.setAutoLoadHomeFeed(value)
+
+    suspend fun setTopicSortType(value: String) =
+        userPreferencesDataSource.setTopicSortType(value)
+
     suspend fun setHideTradeLinkHint(value: Boolean) =
         userPreferencesDataSource.setHideTradeLinkHint(value)
 
@@ -104,6 +113,8 @@ constructor(
 
     suspend fun setImageQuality(value: Int) = userPreferencesDataSource.setImageQuality(value)
 
+    suspend fun setDisableHdr(value: Boolean) = userPreferencesDataSource.setDisableHdr(value)
+
     suspend fun setAutoClearImageCache(value: Boolean) = userPreferencesDataSource.setAutoClearImageCache(value)
 
     suspend fun setEnableAiSummary(value: Boolean) = userPreferencesDataSource.setEnableAiSummary(value)
@@ -124,6 +135,8 @@ constructor(
     suspend fun setRecordHistory(value: Boolean) = userPreferencesDataSource.setRecordHistory(value)
 
     suspend fun setShowEmoji(value: Boolean) = userPreferencesDataSource.setShowEmoji(value)
+
+    suspend fun setFoldCoinReplies(value: Boolean) = userPreferencesDataSource.setFoldCoinReplies(value)
 
     suspend fun setCheckUpdate(value: Boolean) = userPreferencesDataSource.setCheckUpdate(value)
 

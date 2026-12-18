@@ -88,6 +88,12 @@ message UserPreferences {
   bool useLargeFeedDetailImages = 77;
   repeated IgnoredAppUpdateRecord ignoredAppUpdates = 78;
   bool autoOpenDownloadedApk = 79;
+  bool disableHdr = 80;
+  bool foldCoinReplies = 81;
+  bool foldLongFeeds = 82;
+  // 负向开关，保证升级后默认保持启动自动加载首页动态。
+  bool disableAutoLoadHomeFeed = 83;
+  string topicSortType = 84;
 }
 
 enum ThemeType{

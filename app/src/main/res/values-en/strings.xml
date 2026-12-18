@@ -10,6 +10,9 @@
     <string name="settings_accounts">Accounts</string>
     <string name="settings_about">About</string>
     <string name="settings_search_empty">No matching settings</string>
+    <string name="settings_group_reading">Reading and comments</string>
+    <string name="settings_fold_coin_replies">Collapse CoolCoins-only replies</string>
+    <string name="settings_fold_coin_replies_summary">Hide replies that contain only CoolCoins emoji behind an expandable bar</string>
     <string name="settings_group_publish">Publishing</string>
     <string name="settings_hide_publish_button">Hide the publish button on Home</string>
     <string name="settings_hide_publish_button_summary">Publish from the Home feed when disabled</string>
@@ -31,6 +34,8 @@
     <string name="settings_image_quality_adaptive">Adaptive</string>
     <string name="settings_image_quality_original">Original</string>
     <string name="settings_image_quality_standard">Standard</string>
+    <string name="settings_disable_hdr">Disable HDR images</string>
+    <string name="settings_disable_hdr_summary">Show full-size images in SDR; Live Photo playback and original saving remain unaffected</string>
     <string name="settings_group_browse">Browsing</string>
     <string name="settings_open_in_browser">Open links in an external browser</string>
     <string name="settings_record_history">Record local browsing history</string>
@@ -84,6 +89,8 @@
     <string name="settings_group_home_content">Home content</string>
     <string name="settings_home_tabs">Home tabs</string>
     <string name="settings_home_tabs_summary">Choose and reorder the tabs shown on Home</string>
+    <string name="settings_auto_load_home_feed">Auto-load Home feed on launch</string>
+    <string name="settings_auto_load_home_feed_summary">When off, the Home feed loads only after you tap or pull to refresh</string>
     <string name="settings_show_carousel">Show carousel banner</string>
     <string name="settings_show_carousel_summary">Featured images and events at the top of the feed</string>
     <string name="settings_show_channels">Show channel shortcuts</string>
@@ -92,6 +99,8 @@
     <string name="settings_show_topics_summary">Device and topic entries in the feed</string>
     <string name="settings_show_emoji">Show Coolapk emoji</string>
     <string name="settings_show_emoji_summary">Render codes such as [doge] as images</string>
+    <string name="settings_fold_long_feeds">Collapse long posts</string>
+    <string name="settings_fold_long_feeds_summary">Clamp long post bodies in feeds with an expand toggle</string>
     <string name="settings_top_bar_style">Top bar style</string>
     <string name="settings_bottom_bar_style">Bottom bar style</string>
     <string name="settings_bar_classic">Classic</string>

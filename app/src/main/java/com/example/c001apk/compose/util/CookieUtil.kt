@@ -92,6 +92,7 @@ object CookieUtil {
     var versionCode = VERSION_CODE
     var apiVersion = API_VERSION
     var imageQuality = 0
+    var disableHdr = false
     var showEmoji = true
     var imageFilter = true
     var isDarkMode = false

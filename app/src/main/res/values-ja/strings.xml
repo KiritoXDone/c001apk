@@ -93,6 +93,9 @@
     <string name="settings_accounts">アカウント管理</string>
     <string name="settings_about">このアプリについて</string>
     <string name="settings_search_empty">一致する設定がありません</string>
+    <string name="settings_group_reading">閲覧とコメント</string>
+    <string name="settings_fold_coin_replies">CoolCoins のみの返信を自動で折りたたむ</string>
+    <string name="settings_fold_coin_replies_summary">CoolCoins 絵文字のみの返信を折りたたみ、いつでも展開できます</string>
     <string name="settings_group_publish">投稿</string>
     <string name="settings_hide_publish_button">ホームの投稿ボタンを隠す</string>
     <string name="settings_hide_publish_button_summary">オフにするとホームから投稿できます</string>
@@ -114,6 +117,8 @@
     <string name="settings_image_quality_adaptive">自動</string>
     <string name="settings_image_quality_original">オリジナル</string>
     <string name="settings_image_quality_standard">標準</string>
+    <string name="settings_disable_hdr">HDR 画像を無効にする</string>
+    <string name="settings_disable_hdr_summary">大きな画像を SDR で表示します。ライブ写真の再生と原本保存には影響しません</string>
     <string name="settings_group_browse">閲覧</string>
     <string name="settings_open_in_browser">リンクを外部ブラウザーで開く</string>
     <string name="settings_record_history">ローカル閲覧履歴を記録</string>
@@ -166,6 +171,8 @@
     <string name="settings_group_home_content">ホームの表示内容</string>
     <string name="settings_home_tabs">ホームのタブ</string>
     <string name="settings_home_tabs_summary">表示するタブと順序を設定</string>
+    <string name="settings_auto_load_home_feed">起動時にホーム投稿を自動読み込み</string>
+    <string name="settings_auto_load_home_feed_summary">オフにすると起動時にホーム投稿を自動取得せず、タップ後に読み込みます</string>
     <string name="settings_show_carousel">カルーセルを表示</string>
     <string name="settings_show_carousel_summary">フィード上部の注目画像とイベント</string>
     <string name="settings_show_channels">チャンネルのショートカットを表示</string>
@@ -174,6 +181,8 @@
     <string name="settings_show_topics_summary">フィード内の端末・トピックへの入口</string>
     <string name="settings_show_emoji">Coolapk の絵文字を表示</string>
     <string name="settings_show_emoji_summary">[doge] などのコードを画像で表示</string>
+    <string name="settings_fold_long_feeds">長い投稿を折りたたむ</string>
+    <string name="settings_fold_long_feeds_summary">フィード内の長い本文を折りたたみ、タップして全文を表示します</string>
     <string name="settings_top_bar_style">上部バーのスタイル</string>
     <string name="settings_bottom_bar_style">下部バーのスタイル</string>
     <string name="settings_bar_classic">クラシック</string>

@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
@@ -26,16 +27,16 @@ object OSSUtil {
                     inJustDecodeBounds = true
                 }
                 BitmapFactory.decodeStream(inputStream, null, options)
+                val mime = options.outMimeType ?: return@use null
                 var width = options.outWidth
                 var height = options.outHeight
-                with(getRotation(contentResolver, uri)) {
-                    if (this == 90 || this == 270) {
-                        width = height.apply {
-                            height = width
-                        }
-                    }
+                val rotation = getRotation(contentResolver, uri)
+                if (rotation == 90 || rotation == 270) {
+                    val swapped = width
+                    width = height
+                    height = swapped
                 }
-                Triple(width, height, options.outMimeType)
+                Triple(width, height, mime)
             }
             md5Hash = contentResolver.openInputStream(uri)?.use { inputStream ->
                 calculateMD5(inputStream)
@@ -46,27 +47,56 @@ object OSSUtil {
         return Pair(dimensions, md5Hash)
     }
 
+    fun getImageDimensionsAndMD5(file: File): Pair<Triple<Int, Int, String>?, ByteArray?> {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, options)
+        val mime = options.outMimeType ?: return Pair(null, null)
+        var width = options.outWidth
+        var height = options.outHeight
+        val rotation = getRotation(file)
+        if (rotation == 90 || rotation == 270) {
+            val swapped = width
+            width = height
+            height = swapped
+        }
+        val md5Hash = file.inputStream().use(::calculateMD5)
+        return Pair(Triple(width, height, mime), md5Hash)
+    }
+
+    private fun getRotation(file: File): Int = try {
+        rotationFromOrientation(
+            ExifInterface(file.path).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL,
+            ),
+        )
+    } catch (_: IOException) {
+        0
+    }
+
     private fun getRotation(
         contentResolver: ContentResolver,
         uri: Uri
     ): Int {
-        var rotation = 0
-        try {
-            val exif = contentResolver.openInputStream(uri)?.let { ExifInterface(it) }
-            val orientation = exif?.getAttributeInt(
-                ExifInterface.TAG_ORIENTATION,
-                ExifInterface.ORIENTATION_NORMAL
-            )
-            rotation = when (orientation) {
-                ExifInterface.ORIENTATION_ROTATE_90 -> 90
-                ExifInterface.ORIENTATION_ROTATE_180 -> 180
-                ExifInterface.ORIENTATION_ROTATE_270 -> 270
-                else -> 0
-            }
-        } catch (e: IOException) {
-            e.printStackTrace()
+        return try {
+            contentResolver.openInputStream(uri)?.use { stream ->
+                rotationFromOrientation(
+                    ExifInterface(stream).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION,
+                        ExifInterface.ORIENTATION_NORMAL,
+                    ),
+                )
+            } ?: 0
+        } catch (_: IOException) {
+            0
         }
-        return rotation
+    }
+
+    private fun rotationFromOrientation(orientation: Int): Int = when (orientation) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> 90
+        ExifInterface.ORIENTATION_ROTATE_180 -> 180
+        ExifInterface.ORIENTATION_ROTATE_270 -> 270
+        else -> 0
     }
 
     private fun calculateMD5(input: InputStream): ByteArray {

@@ -93,6 +93,9 @@
     <string name="settings_accounts">账号管理</string>
     <string name="settings_about">关于</string>
     <string name="settings_search_empty">没有匹配的设置</string>
+    <string name="settings_group_reading">阅读与评论</string>
+    <string name="settings_fold_coin_replies">自动折叠酷币评论</string>
+    <string name="settings_fold_coin_replies_summary">折叠仅包含酷币表情的评论，可随时展开查看</string>
     <string name="settings_group_publish">发布</string>
     <string name="settings_hide_publish_button">隐藏首页发布按钮</string>
     <string name="settings_hide_publish_button_summary">关闭后可在首页动态页发布</string>
@@ -114,6 +117,8 @@
     <string name="settings_image_quality_adaptive">网络自适应</string>
     <string name="settings_image_quality_original">原图</string>
     <string name="settings_image_quality_standard">普清</string>
+    <string name="settings_disable_hdr">禁用 HDR 图片显示</string>
+    <string name="settings_disable_hdr_summary">以 SDR 显示大图，实况播放和原件保存不受影响</string>
     <string name="settings_group_browse">浏览</string>
     <string name="settings_open_in_browser">使用外部浏览器打开链接</string>
     <string name="settings_record_history">记录本地浏览历史</string>
@@ -166,6 +171,8 @@
     <string name="settings_group_home_content">首页内容</string>
     <string name="settings_home_tabs">首页板块</string>
     <string name="settings_home_tabs_summary">选择并排序首页显示的标签页</string>
+    <string name="settings_auto_load_home_feed">启动时自动加载首页动态</string>
+    <string name="settings_auto_load_home_feed_summary">关闭后打开应用不自动拉取首页推荐，点击后再加载</string>
     <string name="settings_show_carousel">显示轮播横幅</string>
     <string name="settings_show_carousel_summary">首页动态顶部的大图推荐和活动横幅</string>
     <string name="settings_show_channels">显示频道快捷入口</string>
@@ -174,6 +181,8 @@
     <string name="settings_show_topics_summary">首页动态中的机型、话题等横向或网格入口</string>
     <string name="settings_show_emoji">显示酷安表情</string>
     <string name="settings_show_emoji_summary">将普通文本中的 [doge] 等表情代码显示为图片</string>
+    <string name="settings_fold_long_feeds">折叠过长动态</string>
+    <string name="settings_fold_long_feeds_summary">在信息流中折叠较长的正文，点击展开查看全部</string>
     <string name="settings_top_bar_style">顶栏样式</string>
     <string name="settings_bottom_bar_style">底栏样式</string>
     <string name="settings_bar_classic">经典</string>

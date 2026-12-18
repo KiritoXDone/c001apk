@@ -426,6 +426,13 @@ interface ApiService {
         @FieldMap data: Map<String, String>?,
     ): Call<LikeResponse>
 
+    @POST
+    @FormUrlEncoded
+    fun postReplyTop(
+        @Url url: String,
+        @FieldMap data: Map<String, String>,
+    ): Call<ResponseBody>
+
     @GET("/v6/ai/feedAskHistoryList")
     @Headers("Accept: application/json")
     suspend fun getFeedAiHistory(

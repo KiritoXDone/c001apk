@@ -46,6 +46,7 @@ import com.example.c001apk.compose.ui.component.MiuixMenuItem as DropdownMenuIte
 import com.example.c001apk.compose.ui.component.MiuixMoreMenu
 import com.example.c001apk.compose.ui.component.NineImageView
 import com.example.c001apk.compose.ui.component.rememberHapticClick
+import com.example.c001apk.compose.ui.feed.isTopLevelReply
 import com.example.c001apk.compose.ui.feed.resolveReplyCardLink
 import com.example.c001apk.compose.ui.theme.cardBg
 import com.example.c001apk.compose.util.CookieUtil
@@ -84,11 +85,13 @@ fun FeedReplyCard(
     onReport: ((String, ReportType) -> Unit)? = null,
     isTotalReply: Boolean = false,
     isTopReply: Boolean = false,
+    isPinned: Boolean = false,
     isReply2Reply: Boolean = false,
     onLike: ((String, Int, LikeType) -> Unit)? = null,
     onDelete: ((String, LikeType, String?) -> Unit)? = null,
     onBlockUser: (String, String?) -> Unit,
     onReply: ((String, String, String, String?) -> Unit)? = null, // rid, uid/fuid, uname, frid?
+    onToggleTop: (() -> Unit)? = null,
 ) {
 
     if (FilteredContentNotice(data, FilterScope.COMMENT, modifier)) return
@@ -490,6 +493,21 @@ fun FeedReplyCard(
                                         )
                                     }
                             }
+                        },
+                    )
+                }
+                if (isFeedReply && !isReply2Reply && !isTotalReply && data.isTopLevelReply() && onToggleTop != null) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(
+                                    if (isPinned) R.string.action_unpin else R.string.action_pin,
+                                ),
+                            )
+                        },
+                        onClick = {
+                            dropdownMenuExpanded = false
+                            onToggleTop()
                         },
                     )
                 }

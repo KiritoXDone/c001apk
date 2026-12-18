@@ -94,6 +94,11 @@ data class UserPreferencesCompat(
     val useLargeFeedDetailImages: Boolean = false,
     val ignoredAppUpdates: List<IgnoredAppUpdate> = emptyList(),
     val autoOpenDownloadedApk: Boolean = false,
+    val disableHdr: Boolean = false,
+    val foldCoinReplies: Boolean = false,
+    val foldLongFeeds: Boolean = false,
+    val autoLoadHomeFeed: Boolean = true,
+    val topicSortType: String = "",
 ) {
     val hasLocalFollows: Boolean get() = localFollows.isNotEmpty() || localFollowTargets.isNotEmpty()
 
@@ -178,6 +183,11 @@ data class UserPreferencesCompat(
         ignoredAppUpdates =
             IgnoredAppUpdate.normalize(original.ignoredAppUpdatesList.map(IgnoredAppUpdate::fromProto)),
         autoOpenDownloadedApk = original.autoOpenDownloadedApk,
+        disableHdr = original.disableHdr,
+        foldCoinReplies = original.foldCoinReplies,
+        foldLongFeeds = original.foldLongFeeds,
+        autoLoadHomeFeed = !original.disableAutoLoadHomeFeed,
+        topicSortType = original.topicSortType,
         followSelection =
             if (original.followSelectionConfigured) original.followSelection.coerceIn(0, 5)
             else original.followTypeValue.takeIf { it in FollowType.ALL_VALUE..FollowType.APP_VALUE } ?: FollowType.ALL_VALUE,
@@ -284,6 +294,11 @@ data class UserPreferencesCompat(
                 IgnoredAppUpdate.normalize(ignoredAppUpdates).map(IgnoredAppUpdate::toProto),
             )
             .setAutoOpenDownloadedApk(autoOpenDownloadedApk)
+            .setDisableHdr(disableHdr)
+            .setFoldCoinReplies(foldCoinReplies)
+            .setFoldLongFeeds(foldLongFeeds)
+            .setDisableAutoLoadHomeFeed(!autoLoadHomeFeed)
+            .setTopicSortType(topicSortType)
             .build()
 
     companion object {

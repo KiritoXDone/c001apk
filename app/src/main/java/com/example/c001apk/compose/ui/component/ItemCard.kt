@@ -86,6 +86,8 @@ fun LazyListScope.ItemCard(
     onViewChat: ((String, String, String) -> Unit)? = null,
     onDeleteNotice: ((String) -> Unit)? = null,
     onReply: ((String, String, String, String?) -> Unit)? = null,
+    isPinnedReply: (HomeFeedResponse.Data) -> Boolean = { false },
+    onToggleReplyTop: ((HomeFeedResponse.Data) -> Unit)? = null,
     productConfigRows: List<HomeFeedResponse.ProductConfig> = emptyList(),
     selectedProductConfigIds: Set<String> = emptySet(),
     onViewProductConfig: ((HomeFeedResponse.ProductConfig) -> Unit)? = null,
@@ -139,7 +141,7 @@ fun LazyListScope.ItemCard(
             if (entries.isEmpty()) {
                 if (!isEnd) {
                     item(key = "hiddenLoadMore") {
-                        LaunchedEffect(loadingState.response.size) { loadMore() }
+                        LaunchedEffect(entries.size) { loadMore() }
                     }
                 }
             } else {
@@ -173,6 +175,8 @@ fun LazyListScope.ItemCard(
                         onViewChat = onViewChat,
                         onDeleteNotice = onDeleteNotice,
                         onReply = onReply,
+                        isPinnedReply = isPinnedReply,
+                        onToggleReplyTop = onToggleReplyTop,
                         productConfigRows = productConfigRows,
                         selectedProductConfigIds = selectedProductConfigIds,
                         onViewProductConfig = onViewProductConfig,
@@ -182,7 +186,7 @@ fun LazyListScope.ItemCard(
                         onToggleProductEntityComparison = onToggleProductEntityComparison,
                     )
                     if (visibleIndex == entries.lastIndex && !isEnd) {
-                        LaunchedEffect(loadingState.response.size) { loadMore() }
+                        LaunchedEffect(entries.size) { loadMore() }
                     }
                 }
             }
@@ -216,6 +220,8 @@ fun FeedListEntry(
     onViewChat: ((String, String, String) -> Unit)? = null,
     onDeleteNotice: ((String) -> Unit)? = null,
     onReply: ((String, String, String, String?) -> Unit)? = null,
+    isPinnedReply: (HomeFeedResponse.Data) -> Boolean = { false },
+    onToggleReplyTop: ((HomeFeedResponse.Data) -> Unit)? = null,
     productConfigRows: List<HomeFeedResponse.ProductConfig> = emptyList(),
     selectedProductConfigIds: Set<String> = emptySet(),
     onViewProductConfig: ((HomeFeedResponse.ProductConfig) -> Unit)? = null,
@@ -421,11 +427,13 @@ fun FeedListEntry(
                 onReport = onReport,
                 isTotalReply = isTotalReply,
                 isTopReply = isTotalReply && index == 0,
+                isPinned = isPinnedReply(item),
                 onLike = onLike,
                 onDelete = onDelete,
                 onBlockUser = onBlockUser,
                 isReply2Reply = if (index == 0) isReply2Reply else false,
                 onReply = onReply,
+                onToggleTop = onToggleReplyTop?.let { toggle -> { toggle(item) } },
             )
             if (
                 item.fetchType == "feed_reply" &&

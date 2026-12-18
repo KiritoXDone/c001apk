@@ -93,6 +93,9 @@
     <string name="settings_accounts">賬號管理</string>
     <string name="settings_about">關於</string>
     <string name="settings_search_empty">沒有匹配的設定</string>
+    <string name="settings_group_reading">閱讀與評論</string>
+    <string name="settings_fold_coin_replies">自動折疊酷幣評論</string>
+    <string name="settings_fold_coin_replies_summary">折疊僅包含酷幣表情的評論，可隨時展開檢視</string>
     <string name="settings_group_publish">釋出</string>
     <string name="settings_hide_publish_button">隱藏首頁釋出按鈕</string>
     <string name="settings_hide_publish_button_summary">關閉後可在首頁動態頁釋出</string>
@@ -114,6 +117,8 @@
     <string name="settings_image_quality_adaptive">網路自適應</string>
     <string name="settings_image_quality_original">原圖</string>
     <string name="settings_image_quality_standard">普清</string>
+    <string name="settings_disable_hdr">停用 HDR 圖片顯示</string>
+    <string name="settings_disable_hdr_summary">以 SDR 顯示大圖，實況播放與原件儲存不受影響</string>
     <string name="settings_group_browse">瀏覽</string>
     <string name="settings_open_in_browser">使用外部瀏覽器開啟連結</string>
     <string name="settings_record_history">記錄本地瀏覽歷史</string>
@@ -166,6 +171,8 @@
     <string name="settings_group_home_content">首頁內容</string>
     <string name="settings_home_tabs">首頁板塊</string>
     <string name="settings_home_tabs_summary">選擇並排序首頁顯示的標籤頁</string>
+    <string name="settings_auto_load_home_feed">啟動時自動載入首頁動態</string>
+    <string name="settings_auto_load_home_feed_summary">關閉後開啟應用不自動抓取首頁推薦，點選後再載入</string>
     <string name="settings_show_carousel">顯示輪播橫幅</string>
     <string name="settings_show_carousel_summary">首頁動態頂部的大圖推薦和活動橫幅</string>
     <string name="settings_show_channels">顯示頻道快捷入口</string>
@@ -174,6 +181,8 @@
     <string name="settings_show_topics_summary">首頁動態中的機型、話題等橫向或網格入口</string>
     <string name="settings_show_emoji">顯示酷安表情</string>
     <string name="settings_show_emoji_summary">將普通文字中的 [doge] 等表情程式碼顯示為圖片</string>
+    <string name="settings_fold_long_feeds">折疊過長動態</string>
+    <string name="settings_fold_long_feeds_summary">在資訊流中折疊較長的正文，點選展開檢視全部</string>
     <string name="settings_top_bar_style">頂欄樣式</string>
     <string name="settings_bottom_bar_style">底欄樣式</string>
     <string name="settings_bar_classic">經典</string>

@@ -8,8 +8,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.FollowType
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
@@ -84,10 +86,22 @@ fun HomeFeedScreen(
                         else -> EMPTY_STRING
                     },
                 installTime = prefs.installTime,
+                autoLoadHomeFeed = prefs.autoLoadHomeFeed,
             )
         }
 
-    val sourceState = viewModel.loadingState
+    LaunchedEffect(prefs.autoLoadHomeFeed) {
+        if (type == TabType.FEED && prefs.autoLoadHomeFeed && viewModel.deferredInitialLoad) {
+            viewModel.loadMore()
+        }
+    }
+
+    val tapToLoadLabel = stringResource(R.string.home_feed_tap_to_load)
+    val sourceState = if (viewModel.deferredInitialLoad) {
+        LoadingState.Error(tapToLoadLabel)
+    } else {
+        viewModel.loadingState
+    }
     val displayState = remember(
         sourceState, type, prefs.showHomeCarousel, prefs.showHomeChannels, prefs.showSquare,
     ) {
