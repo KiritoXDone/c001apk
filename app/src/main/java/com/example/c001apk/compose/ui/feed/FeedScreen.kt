@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.logic.filter.CoinReplyFilter
@@ -164,6 +165,7 @@ fun FeedScreen(
         dropdownMenuExpanded = false
         viewModel.toggleLocalFavorite()
     }
+    val favoriteReplyIds by viewModel.favoriteReplyIds.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel.deletedFeedId) {
         if (viewModel.deletedFeedId == id) {
             confirmDelete = false
@@ -704,6 +706,10 @@ fun FeedScreen(
                             )
                         }
 
+                        val isFavoriteReply: (HomeFeedResponse.Data) -> Boolean = { reply ->
+                            !reply.id.isNullOrBlank() && reply.id in favoriteReplyIds
+                        }
+
                         val canPinReply =
                             currentPreferences.isLogin &&
                                 !state.isPublic &&
@@ -751,6 +757,8 @@ fun FeedScreen(
                                             launchReply()
                                         },
                                         onToggleTop = onToggleReplyTop?.let { toggle -> { toggle(reply) } },
+                                        isFavoriteReply = isFavoriteReply,
+                                        onToggleReplyFavorite = viewModel::toggleReplyFavorite,
                                     )
                                 }
                             }
@@ -782,6 +790,8 @@ fun FeedScreen(
                                             launchReply()
                                         },
                                         onToggleTop = onToggleReplyTop?.let { toggle -> { toggle(reply) } },
+                                        isFavoriteReply = isFavoriteReply,
+                                        onToggleReplyFavorite = viewModel::toggleReplyFavorite,
                                     )
                                 }
                             }
@@ -807,6 +817,8 @@ fun FeedScreen(
                             contentFilter = ContentFilterEngine.EMPTY,
                             isPinnedReply = { it.id != null && it.id == viewModel.topId },
                             onToggleReplyTop = onToggleReplyTop,
+                            isFavoriteReply = isFavoriteReply,
+                            onToggleReplyFavorite = viewModel::toggleReplyFavorite,
                             onViewUser = onViewUser,
                             onViewFeed = onViewFeed,
                             onOpenLink = onOpenLink,

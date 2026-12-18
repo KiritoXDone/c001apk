@@ -146,6 +146,7 @@
     <string name="profile_notifications_summary">贊、評論與 @我的</string>
     <string name="profile_messages_summary">聊天與私訊會話</string>
     <string name="profile_local_favorites">本地收藏</string>
+    <string name="profile_reply_favorites">評論收藏</string>
     <string name="profile_cloud_favorites">雲端收藏</string>
     <string name="profile_cloud_favorites_login">登入後可檢視雲端收藏</string>
     <string name="profile_history">瀏覽歷史</string>
@@ -239,6 +240,8 @@
     <string name="feed_uncollecting">取消收藏中…</string>
     <string name="feed_save_local">收藏到本地</string>
     <string name="feed_remove_local">取消本地收藏</string>
+    <string name="action_favorite_reply">收藏評論</string>
+    <string name="action_unfavorite_reply">取消收藏評論</string>
     <string name="feed_delete_title">刪除動態</string>
     <string name="feed_delete_summary">確定刪除這條動態嗎？刪除後無法恢復。</string>
     <string name="feed_comment_published">評論已釋出</string>

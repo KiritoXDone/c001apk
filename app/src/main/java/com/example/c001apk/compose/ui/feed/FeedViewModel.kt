@@ -5,8 +5,11 @@ import com.example.c001apk.compose.logic.filter.loadFilteredPages
 import com.example.c001apk.compose.logic.filter.FilterScope
 import com.example.c001apk.compose.logic.filter.ContentFilterStore
 import com.example.c001apk.compose.logic.filter.ContentFilterEngine
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +24,7 @@ import com.example.c001apk.compose.logic.model.FeedAiSummaryUpdate
 import com.example.c001apk.compose.logic.model.FeedArticleContentBean
 import com.example.c001apk.compose.logic.model.FeedEntity
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.logic.model.toFavoriteReplyEntity
 import com.example.c001apk.compose.logic.network.ApiFailures
 import com.example.c001apk.compose.logic.network.FeedAiSummaryProtocol
 import com.example.c001apk.compose.logic.repository.BlackListRepo
@@ -149,9 +153,15 @@ constructor(
     private var topSyncJob: kotlinx.coroutines.Job? = null
     private var pinRequestSeq = 0L
     private val deletedReplyIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val togglingFavoriteReplyIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private var aiSummaryPlanKey: String? = null
     private var isVoteFeed = false
     private var localFavoriteBusy = false
+
+    val favoriteReplyIds: StateFlow<Set<String>> =
+        historyFavoriteRepo.loadAllFavoriteReplyIdsFlow()
+            .map { it.toSet() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
     private val guestReplyGate = GuestReplyGate(
         viewModelScope,
         preferences.data.map { hasRequestDeviceIdentity(it.xAppDevice) },
@@ -1165,6 +1175,35 @@ constructor(
                 toastText = AppLanguage.getString(R.string.error_local_favorite)
             } finally {
                 localFavoriteBusy = false
+            }
+        }
+    }
+
+    fun toggleReplyFavorite(reply: HomeFeedResponse.Data) {
+        val replyId = reply.id?.takeIf { it.isNotBlank() && it != "0" } ?: return
+        if (!togglingFavoriteReplyIds.add(replyId)) return
+        val currentFeed = (feedState as? LoadingState.Success)?.response
+        val requestedFeedId = id
+        viewModelScope.launch {
+            try {
+                val existed = historyFavoriteRepo.checkFavoriteReply(replyId)
+                if (existed) {
+                    historyFavoriteRepo.deleteFavoriteReply(replyId)
+                    toastText = AppLanguage.getString(R.string.reply_favorite_removed)
+                } else {
+                    val entity = reply.toFavoriteReplyEntity(
+                        fallbackFeedId = requestedFeedId,
+                        feed = currentFeed,
+                    ) ?: return@launch
+                    historyFavoriteRepo.insertFavoriteReply(entity)
+                    toastText = AppLanguage.getString(R.string.reply_favorite_saved)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                toastText = AppLanguage.getString(R.string.error_local_favorite)
+            } finally {
+                togglingFavoriteReplyIds.remove(replyId)
             }
         }
     }

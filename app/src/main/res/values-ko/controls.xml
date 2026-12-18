@@ -146,6 +146,7 @@
     <string name="profile_notifications_summary">좋아요, 답글 및 멘션</string>
     <string name="profile_messages_summary">채팅 및 쪽지</string>
     <string name="profile_local_favorites">로컬 즐겨찾기</string>
+    <string name="profile_reply_favorites">댓글 즐겨찾기</string>
     <string name="profile_cloud_favorites">클라우드 즐겨찾기</string>
     <string name="profile_cloud_favorites_login">로그인하여 클라우드 즐겨찾기 보기</string>
     <string name="profile_history">탐색 기록</string>
@@ -239,6 +240,8 @@
     <string name="feed_uncollecting">제거 중…</string>
     <string name="feed_save_local">로컬 즐겨찾기에 저장</string>
     <string name="feed_remove_local">로컬 즐겨찾기에서 제거</string>
+    <string name="action_favorite_reply">댓글 저장</string>
+    <string name="action_unfavorite_reply">댓글 저장 취소</string>
     <string name="feed_delete_title">게시물 삭제</string>
     <string name="feed_delete_summary">이 게시물을 삭제할까요? 되돌릴 수 없습니다.</string>
     <string name="feed_comment_published">댓글이 게시되었습니다</string>

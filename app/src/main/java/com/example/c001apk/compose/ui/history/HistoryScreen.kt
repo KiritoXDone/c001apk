@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.history
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -113,8 +114,15 @@ fun HistoryScreen(
 }
 
 @Composable
-internal fun HistoryClearDialog(type: HistoryType, onDismiss: () -> Unit, onClear: () -> Unit) {
-    val isHistory = type == HistoryType.HISTORY
+internal fun HistoryClearDialog(
+    type: HistoryType,
+    onDismiss: () -> Unit,
+    onClear: () -> Unit,
+    @StringRes titleRes: Int =
+        if (type == HistoryType.HISTORY) R.string.history_clear_title else R.string.favorites_clear_title,
+    @StringRes summaryRes: Int =
+        if (type == HistoryType.HISTORY) R.string.history_clear_summary else R.string.favorites_clear_summary,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -129,7 +137,7 @@ internal fun HistoryClearDialog(type: HistoryType, onDismiss: () -> Unit, onClea
         dismissButton = {
             MiuixDialogButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
         },
-        title = { Text(stringResource(if (isHistory) R.string.history_clear_title else R.string.favorites_clear_title)) },
-        text = { Text(stringResource(if (isHistory) R.string.history_clear_summary else R.string.favorites_clear_summary)) },
+        title = { Text(stringResource(titleRes)) },
+        text = { Text(stringResource(summaryRes)) },
     )
 }

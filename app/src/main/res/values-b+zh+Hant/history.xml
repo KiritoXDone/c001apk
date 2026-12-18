@@ -8,6 +8,8 @@
     <string name="favorites_clear_title">清除全部本地收藏？</string>
     <string name="history_clear_summary">僅清除本機儲存的瀏覽記錄，不影響雲端歷史。</string>
     <string name="favorites_clear_summary">僅清除本地收藏，不影響賬號收藏夾。</string>
+    <string name="reply_favorites_clear_title">清除全部評論收藏？</string>
+    <string name="reply_favorites_clear_summary">僅清除本機儲存的評論收藏，不影響其他收藏內容。</string>
     <string name="history_post_title">%1$s 的動態</string>
     <string name="history_delete">刪除記錄</string>
     <string name="blocklist_exported">黑名單已匯出</string>

@@ -92,6 +92,8 @@ fun FeedReplyCard(
     onBlockUser: (String, String?) -> Unit,
     onReply: ((String, String, String, String?) -> Unit)? = null, // rid, uid/fuid, uname, frid?
     onToggleTop: (() -> Unit)? = null,
+    isFavoriteReply: (HomeFeedResponse.Data) -> Boolean = { false },
+    onToggleReplyFavorite: ((HomeFeedResponse.Data) -> Unit)? = null,
 ) {
 
     if (FilteredContentNotice(data, FilterScope.COMMENT, modifier)) return
@@ -496,6 +498,23 @@ fun FeedReplyCard(
                         },
                     )
                 }
+                if (onToggleReplyFavorite != null && !data.id.isNullOrBlank()) {
+                    val isFavorited = isFavoriteReply(data)
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(
+                                    if (isFavorited) R.string.action_unfavorite_reply
+                                    else R.string.action_favorite_reply,
+                                ),
+                            )
+                        },
+                        onClick = {
+                            dropdownMenuExpanded = false
+                            onToggleReplyFavorite(data)
+                        },
+                    )
+                }
                 if (isFeedReply && !isReply2Reply && !isTotalReply && data.isTopLevelReply() && onToggleTop != null) {
                     DropdownMenuItem(
                         text = {
@@ -588,6 +607,8 @@ fun FeedReplyCard(
                             it(rid, data.uid.orEmpty(), runame, data.id.orEmpty())
                         }
                     },
+                    isFavoriteReply = isFavoriteReply,
+                    onToggleReplyFavorite = onToggleReplyFavorite,
                 )
             }
         }
@@ -608,6 +629,8 @@ fun ReplyRows(
     onBlockUser: (String) -> Unit,
     onDelete: ((String, LikeType) -> Unit)? = null,
     onReply: (String, String) -> Unit,
+    isFavoriteReply: (HomeFeedResponse.Data) -> Boolean = { false },
+    onToggleReplyFavorite: ((HomeFeedResponse.Data) -> Unit)? = null,
 ) {
 
     var dropdownMenuExpanded by remember { mutableIntStateOf(-1) }
@@ -673,6 +696,23 @@ fun ReplyRows(
                                 },
                             )
                         }
+                    if (onToggleReplyFavorite != null && !reply.id.isNullOrBlank()) {
+                        val isFavorited = isFavoriteReply(reply)
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(
+                                        if (isFavorited) R.string.action_unfavorite_reply
+                                        else R.string.action_favorite_reply,
+                                    ),
+                                )
+                            },
+                            onClick = {
+                                dropdownMenuExpanded = -1
+                                onToggleReplyFavorite(reply)
+                            },
+                        )
+                    }
                     if (isLogin) {
                         DropdownMenuItem(
                             text = { Text(stringResource(id = R.string.menu_report)) },

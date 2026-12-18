@@ -7,6 +7,8 @@
     <string name="favorites_clear_title">清除全部本地收藏？</string>
     <string name="history_clear_summary">仅清除本机保存的浏览记录，不影响云端历史。</string>
     <string name="favorites_clear_summary">仅清除本地收藏，不影响账号收藏夹。</string>
+    <string name="reply_favorites_clear_title">清除全部评论收藏？</string>
+    <string name="reply_favorites_clear_summary">仅清除本机保存的评论收藏，不影响其他收藏内容。</string>
     <string name="history_post_title">%1$s 的动态</string>
     <string name="history_delete">删除记录</string>
     <string name="blocklist_exported">黑名单已导出</string>

@@ -1,7 +1,9 @@
 package com.example.c001apk.compose.ui.feed
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.ui.component.FeedListEntry
 import com.example.c001apk.compose.ui.component.MiuixNavigationSheet
 import com.example.c001apk.compose.ui.component.cards.LocalDetailReplyHorizontalPadding
@@ -23,6 +25,7 @@ internal fun FeedReplySheet(
 ) {
     val context = LocalContext.current
     val horizontalPadding = LocalDetailReplyHorizontalPadding.current
+    val favoriteReplyIds by viewModel.favoriteReplyIds.collectAsStateWithLifecycle()
     MiuixNavigationSheet(onDismissRequest = onDismiss) { dismiss ->
         ReplyThreadContent(
             state = viewModel.replyLoadingState,
@@ -68,6 +71,8 @@ internal fun FeedReplySheet(
                     viewModel.prepareSheetReply(rid, uid, username)
                     onLaunchReply()
                 },
+                isFavoriteReply = { !it.id.isNullOrBlank() && it.id in favoriteReplyIds },
+                onToggleReplyFavorite = viewModel::toggleReplyFavorite,
             )
         }
     }

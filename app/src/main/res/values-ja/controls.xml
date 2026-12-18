@@ -146,6 +146,7 @@
     <string name="profile_notifications_summary">いいね・返信・メンション</string>
     <string name="profile_messages_summary">チャットとダイレクトメッセージ</string>
     <string name="profile_local_favorites">ローカルのお気に入り</string>
+    <string name="profile_reply_favorites">コメントのお気に入り</string>
     <string name="profile_cloud_favorites">クラウドのお気に入り</string>
     <string name="profile_cloud_favorites_login">ログインしてクラウドのお気に入りを表示</string>
     <string name="profile_history">閲覧履歴</string>
@@ -239,6 +240,8 @@
     <string name="feed_uncollecting">削除中…</string>
     <string name="feed_save_local">ローカルのお気に入りに保存</string>
     <string name="feed_remove_local">ローカルのお気に入りから削除</string>
+    <string name="action_favorite_reply">コメントを保存</string>
+    <string name="action_unfavorite_reply">コメントの保存を解除</string>
     <string name="feed_delete_title">投稿を削除</string>
     <string name="feed_delete_summary">この投稿を削除しますか？元に戻せません。</string>
     <string name="feed_comment_published">コメントを投稿しました</string>

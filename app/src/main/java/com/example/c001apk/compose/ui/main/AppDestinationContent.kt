@@ -472,6 +472,9 @@ internal fun AppDestinationContent(
                     onLogin = { navigator.navigate(AppDestination.Login) },
                     onViewUser = navigator::navigateToUser,
                     onViewFeed = onViewFeed,
+                    onViewReply = { feedId, replyId ->
+                        navigator.navigateToFeed(feedId, isViewReply = true, replyId = replyId)
+                    },
                     onOpenLink = onOpenLink,
                     onCopyText = navigator::navigateToCopyText,
                     onReport = onReport,

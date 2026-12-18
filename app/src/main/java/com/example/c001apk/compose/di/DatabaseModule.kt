@@ -2,10 +2,12 @@ package com.example.c001apk.compose.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.c001apk.compose.logic.dao.FavoriteReplyDao
 import com.example.c001apk.compose.logic.dao.HistoryFavoriteDao
 import com.example.c001apk.compose.logic.dao.HomeMenuDao
 import com.example.c001apk.compose.logic.dao.RecentAtUserDao
 import com.example.c001apk.compose.logic.dao.StringEntityDao
+import com.example.c001apk.compose.logic.database.FavoriteReplyDatabase
 import com.example.c001apk.compose.logic.database.HistoryFavoriteDatabase
 import com.example.c001apk.compose.logic.database.HomeMenuDatabase
 import com.example.c001apk.compose.logic.database.RecentAtUserDatabase
@@ -182,6 +184,22 @@ object DatabaseModule {
         return Room.databaseBuilder(
             context.applicationContext,
             RecentAtUserDatabase::class.java, "recent_at_user"
+        )
+            .build()
+    }
+
+    @Singleton
+    @Provides
+    fun provideFavoriteReplyDao(favoriteReplyDatabase: FavoriteReplyDatabase): FavoriteReplyDao {
+        return favoriteReplyDatabase.favoriteReplyDao()
+    }
+
+    @Singleton
+    @Provides
+    fun provideFavoriteReplyDatabase(@ApplicationContext context: Context): FavoriteReplyDatabase {
+        return Room.databaseBuilder(
+            context.applicationContext,
+            FavoriteReplyDatabase::class.java, "reply_favorite"
         )
             .build()
     }
