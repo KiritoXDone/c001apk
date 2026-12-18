@@ -138,6 +138,11 @@ constructor(
             userPreferences.updateData { it.copy(imageQuality = value) }
         }
 
+    suspend fun setDisableHdr(value: Boolean) =
+        withContext(Dispatchers.IO) {
+            userPreferences.updateData { it.copy(disableHdr = value) }
+        }
+
     suspend fun setAutoClearImageCache(value: Boolean) = userPreferences.updateData {
         it.copy(autoClearImageCache = value)
     }

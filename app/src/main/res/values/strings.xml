@@ -117,6 +117,8 @@
     <string name="settings_image_quality_adaptive">网络自适应</string>
     <string name="settings_image_quality_original">原图</string>
     <string name="settings_image_quality_standard">普清</string>
+    <string name="settings_disable_hdr">禁用 HDR 图片显示</string>
+    <string name="settings_disable_hdr_summary">以 SDR 显示大图，实况播放和原件保存不受影响</string>
     <string name="settings_group_browse">浏览</string>
     <string name="settings_open_in_browser">使用外部浏览器打开链接</string>
     <string name="settings_record_history">记录本地浏览历史</string>

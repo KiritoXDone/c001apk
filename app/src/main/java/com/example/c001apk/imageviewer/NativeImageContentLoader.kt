@@ -3,13 +3,18 @@ package com.example.c001apk.imageviewer
 import android.content.Context
 import android.graphics.RectF
 
-class NativeImageContentLoader : ContentLoader {
+class NativeImageContentLoader(
+    private val allowHdr: Boolean = true,
+) : ContentLoader {
     private lateinit var view: NativeImageView
 
     override val displayRect: RectF get() = view.displayRect
 
     override fun init(context: Context, originUrl: String, targetUrl: String?) {
-        view = NativeImageView(context).apply { setPageVisible(false) }
+        view = NativeImageView(context).apply {
+            this.allowHdr = this@NativeImageContentLoader.allowHdr
+            setPageVisible(false)
+        }
     }
 
     override fun providerView(): NativeImageView = view

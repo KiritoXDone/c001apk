@@ -19,6 +19,7 @@ import kotlin.math.floor
 internal class NativeImageTiles(
     private val decoder: BitmapRegionDecoder,
     private val rawToImage: Matrix,
+    private val allowHdr: Boolean = true,
 ) {
     private data class TileRequest(val region: Rect, val sample: Int)
 
@@ -159,7 +160,13 @@ internal class NativeImageTiles(
                     decoder.decodeRegion(request.region, BitmapFactory.Options().apply {
                         inSampleSize = request.sample
                         inPreferredConfig = Bitmap.Config.ARGB_8888
-                    })
+                    })?.also { tile ->
+                        if (!allowHdr && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                            tile.hasGainmap()
+                        ) {
+                            tile.gainmap = null
+                        }
+                    }
                 } catch (_: RuntimeException) {
                     null
                 }

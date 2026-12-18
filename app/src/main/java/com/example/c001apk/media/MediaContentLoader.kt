@@ -47,6 +47,7 @@ internal class MediaContentLoader(
     private val videoUrlResolver: LivePhotoVideoUrlResolver?,
     private val mediaHint: RichMediaHint,
     override val pagePosition: Int,
+    private val allowHdr: Boolean = true,
 ) : ContentLoader, DefaultLifecycleObserver, PlaybackTarget {
 
     private lateinit var context: Context
@@ -285,7 +286,7 @@ internal class MediaContentLoader(
         boundImage = file
         boundMediaInfo = info
         val isLivePhoto = mediaHint == RichMediaHint.LIVE_PHOTO
-        hasUltraHdr = mediaHint == RichMediaHint.ULTRA_HDR
+        hasUltraHdr = allowHdr && mediaHint == RichMediaHint.ULTRA_HDR
         setControlsVisible(isLivePhoto)
         positionControls()
         if (!isLivePhoto) return
@@ -708,7 +709,7 @@ internal class MediaContentLoader(
 
     private fun applyMediaHint() {
         val isLivePhoto = mediaHint == RichMediaHint.LIVE_PHOTO
-        hasUltraHdr = mediaHint == RichMediaHint.ULTRA_HDR
+        hasUltraHdr = allowHdr && mediaHint == RichMediaHint.ULTRA_HDR
         hdrBadge.visibility = if (hasUltraHdr && !isLivePhoto) View.INVISIBLE else View.GONE
         setControlsVisible(isLivePhoto)
         positionControls()

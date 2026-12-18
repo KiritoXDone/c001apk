@@ -43,6 +43,7 @@ class NativeImageView(context: Context) : View(context) {
     private var zoomAnimation: ValueAnimator? = null
     private var isPageVisible = true
     private var isTilingEnabled = false
+    internal var allowHdr = true
     private var hasAggregateVisibility = false
     private var disposed = false
     private var closing = false
@@ -204,7 +205,7 @@ class NativeImageView(context: Context) : View(context) {
         if (isPreview) previewTask?.cancel(true) else originalTask?.cancel(true)
         val task = imageExecutor.submit {
             val result = try {
-                NativeImageDecoder.decode(resources, file)
+                NativeImageDecoder.decode(resources, file, allowHdr)
             } catch (error: RuntimeException) {
                 Log.w(TAG, "图片解码失败", error)
                 null

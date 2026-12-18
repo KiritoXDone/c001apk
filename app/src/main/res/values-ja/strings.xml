@@ -117,6 +117,8 @@
     <string name="settings_image_quality_adaptive">自動</string>
     <string name="settings_image_quality_original">オリジナル</string>
     <string name="settings_image_quality_standard">標準</string>
+    <string name="settings_disable_hdr">HDR 画像を無効にする</string>
+    <string name="settings_disable_hdr_summary">大きな画像を SDR で表示します。ライブ写真の再生と原本保存には影響しません</string>
     <string name="settings_group_browse">閲覧</string>
     <string name="settings_open_in_browser">リンクを外部ブラウザーで開く</string>
     <string name="settings_record_history">ローカル閲覧履歴を記録</string>

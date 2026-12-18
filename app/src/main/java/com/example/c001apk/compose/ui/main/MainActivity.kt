@@ -36,6 +36,7 @@ import com.example.c001apk.compose.util.CookieUtil.fontScale
 import com.example.c001apk.compose.util.CookieUtil.hapticFeedback
 import com.example.c001apk.compose.util.CookieUtil.hapticStrength
 import com.example.c001apk.compose.util.CookieUtil.imageFilter
+import com.example.c001apk.compose.util.CookieUtil.disableHdr
 import com.example.c001apk.compose.util.CookieUtil.imageQuality
 import com.example.c001apk.compose.util.CookieUtil.isDarkMode
 import com.example.c001apk.compose.util.CookieUtil.materialYou
@@ -175,6 +176,7 @@ class MainActivity : ComponentActivity() {
                 versionCode = preferences.versionCode
                 apiVersion = preferences.apiVersion
                 imageQuality = preferences.imageQuality
+                disableHdr = preferences.disableHdr
                 showEmoji = preferences.showEmoji
                 showSquare = preferences.showSquare
                 openInBrowser = preferences.openInBrowser

@@ -72,6 +72,7 @@ internal fun settingsSectionSearchLabelRes(section: SettingsSection): List<Int> 
     )
     SettingsSection.Privacy -> listOf(
         R.string.settings_image_quality,
+        R.string.settings_disable_hdr,
         R.string.settings_open_in_browser,
         R.string.settings_record_history,
     )

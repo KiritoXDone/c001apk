@@ -7,13 +7,17 @@ import androidx.core.content.FileProvider
 import com.example.c001apk.compose.logic.model.OSSUploadPrepareModel
 import com.example.c001apk.compose.util.OSSUtil.getImageDimensionsAndMD5
 import com.example.c001apk.compose.util.OSSUtil.toHex
+import com.example.c001apk.compose.util.UploadImageConverter
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -85,25 +89,136 @@ internal class ReplyDraftStore(context: Context) {
                 imageDirectory.mkdirs()
                 val resolver = app.contentResolver
                 val input = resolver.openInputStream(source) ?: throw IOException("Cannot open image")
-                input.use { stream -> file.outputStream().use { stream.copyTo(it) } }
-                val (dimensions, checksum) = getImageDimensionsAndMD5(resolver, imageUri(file))
-                if (dimensions == null || checksum == null || dimensions.first <= 0 ||
-                    dimensions.second <= 0 || !dimensions.third.startsWith("image/")
-                ) {
-                    throw IOException("Cannot read image")
+                input.use { stream ->
+                    file.outputStream().use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val read = stream.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                        }
+                        output.flush()
+                    }
                 }
-                ReplyDraftImage(
-                    fileName = file.name,
-                    width = dimensions.first,
-                    height = dimensions.second,
-                    mimeType = dimensions.third,
-                    checksum = Base64.encodeToString(checksum, Base64.NO_WRAP),
-                )
+                currentCoroutineContext().ensureActive()
+                if (UploadImageConverter.isHeifFile(file)) {
+                    convertDraftFileToJpeg(file)
+                } else {
+                    val (dimensions, checksum) = getImageDimensionsAndMD5(resolver, imageUri(file))
+                    if (UploadImageConverter.isHeifMime(dimensions?.third)) {
+                        convertDraftFileToJpeg(file)
+                    } else if (dimensions == null || checksum == null || dimensions.first <= 0 ||
+                        dimensions.second <= 0 || !dimensions.third.startsWith("image/")
+                    ) {
+                        throw IOException("Cannot read image")
+                    } else {
+                        ReplyDraftImage(
+                            fileName = file.name,
+                            width = dimensions.first,
+                            height = dimensions.second,
+                            mimeType = dimensions.third,
+                            checksum = Base64.encodeToString(checksum, Base64.NO_WRAP),
+                        )
+                    }
+                }
             }
             imported = true
             return image
         } finally {
             if (!imported) withContext(NonCancellable + Dispatchers.IO) { file.delete() }
+        }
+    }
+
+    private data class MigrationResult(
+        val images: List<ReplyDraftImage>,
+        val replaced: List<ReplyDraftImage>,
+    )
+
+    // 兼容旧版本已保存的 HEIF/AVIF 草稿：先同步持久化新索引，再删除旧原图，失败或取消时不损坏原草稿也不遗留新文件。
+    suspend fun prepareAttachmentsForUpload(
+        key: String?,
+        text: String,
+        checked: Boolean,
+        images: List<ReplyDraftImage>,
+    ): List<ReplyDraftImage> {
+        val createdFiles = mutableListOf<File>()
+        val persistedInPrefs = AtomicBoolean(false)
+        var returnedToCaller = false
+        try {
+            val result = withContext(Dispatchers.IO) {
+                val prepared = ArrayList<ReplyDraftImage>(images.size)
+                val replaced = mutableListOf<ReplyDraftImage>()
+                for (image in images) {
+                    currentCoroutineContext().ensureActive()
+                    val source = File(imageDirectory, image.fileName)
+                    if (!source.isFile ||
+                        (!UploadImageConverter.isHeifMime(image.mimeType) && !UploadImageConverter.isHeifFile(source))
+                    ) {
+                        prepared.add(image)
+                        continue
+                    }
+                    imageDirectory.mkdirs()
+                    val target = File(imageDirectory, UUID.randomUUID().toString())
+                    createdFiles.add(target)
+                    val converted = UploadImageConverter.convertFileToJpeg(source, target)
+                    prepared.add(
+                        ReplyDraftImage(
+                            fileName = target.name,
+                            width = converted.width,
+                            height = converted.height,
+                            mimeType = "image/jpeg",
+                            checksum = Base64.encodeToString(converted.md5, Base64.NO_WRAP),
+                        ),
+                    )
+                    replaced.add(image)
+                }
+                if (replaced.isEmpty()) return@withContext MigrationResult(prepared, emptyList())
+                currentCoroutineContext().ensureActive()
+                if (key != null) {
+                    val saved = preferences.edit()
+                        .putString(key, Json.encodeToString(ReplyEditorDraft(text, checked, prepared)))
+                        .commit()
+                    if (!saved) throw IOException("Failed to persist migrated reply draft")
+                    persistedInPrefs.set(true)
+                    deleteImages(replaced)
+                    return@withContext MigrationResult(prepared, emptyList())
+                }
+                MigrationResult(prepared, replaced)
+            }
+            returnedToCaller = true
+            if (result.replaced.isNotEmpty()) {
+                deleteImages(result.replaced)
+            }
+            return result.images
+        } finally {
+            if (!persistedInPrefs.get() && !returnedToCaller && createdFiles.isNotEmpty()) {
+                withContext(NonCancellable + Dispatchers.IO) {
+                    createdFiles.forEach(File::delete)
+                }
+            }
+        }
+    }
+
+    private suspend fun convertDraftFileToJpeg(file: File): ReplyDraftImage {
+        val convertedTemp = File(imageDirectory, "${file.name}.jpg.tmp")
+        try {
+            val converted = UploadImageConverter.convertFileToJpeg(file, convertedTemp)
+            if (file.exists() && !file.delete()) {
+                throw IOException("Cannot replace original HEIF draft image")
+            }
+            if (!convertedTemp.renameTo(file)) {
+                convertedTemp.copyTo(file, overwrite = true)
+            }
+            return ReplyDraftImage(
+                fileName = file.name,
+                width = converted.width,
+                height = converted.height,
+                mimeType = "image/jpeg",
+                checksum = Base64.encodeToString(converted.md5, Base64.NO_WRAP),
+            )
+        } finally {
+            convertedTemp.delete()
         }
     }
 

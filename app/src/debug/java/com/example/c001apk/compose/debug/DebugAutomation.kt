@@ -308,6 +308,7 @@ internal class DebugAutomation(
             .put("collapseTabsOnScroll", preferences.collapseTabsOnScroll)
             .put("useLargeFeedDetailImages", preferences.useLargeFeedDetailImages)
             .put("imageQuality", preferences.imageQuality)
+            .put("disableHdr", preferences.disableHdr)
             .put("foldCoinReplies", preferences.foldCoinReplies)
     }
 
@@ -354,6 +355,7 @@ internal class DebugAutomation(
             "collapseTabsOnScroll" -> repository.setCollapseTabsOnScroll(value.toFlag())
             "useLargeFeedDetailImages" -> repository.setUseLargeFeedDetailImages(value.toFlag())
             "imageQuality" -> repository.setImageQuality(value.toInt("imageQuality").coerceIn(1, 100))
+            "disableHdr" -> repository.setDisableHdr(value.toFlag())
             "foldCoinReplies" -> repository.setFoldCoinReplies(value.toFlag())
             else -> throw IllegalArgumentException("Unsupported preference '$key'")
         }

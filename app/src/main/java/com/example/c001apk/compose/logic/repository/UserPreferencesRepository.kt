@@ -104,6 +104,8 @@ constructor(
 
     suspend fun setImageQuality(value: Int) = userPreferencesDataSource.setImageQuality(value)
 
+    suspend fun setDisableHdr(value: Boolean) = userPreferencesDataSource.setDisableHdr(value)
+
     suspend fun setAutoClearImageCache(value: Boolean) = userPreferencesDataSource.setAutoClearImageCache(value)
 
     suspend fun setEnableAiSummary(value: Boolean) = userPreferencesDataSource.setEnableAiSummary(value)
