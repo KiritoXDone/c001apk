@@ -146,7 +146,6 @@
     <string name="profile_notifications_summary">赞、评论与 @我的</string>
     <string name="profile_messages_summary">聊天与私信会话</string>
     <string name="profile_local_favorites">本地收藏</string>
-    <string name="profile_reply_favorites">评论收藏</string>
     <string name="profile_cloud_favorites">云端收藏</string>
     <string name="profile_cloud_favorites_login">登录后可查看云端收藏</string>
     <string name="profile_history">浏览历史</string>

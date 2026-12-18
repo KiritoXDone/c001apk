@@ -146,7 +146,6 @@
     <string name="profile_notifications_summary">贊、評論與 @我的</string>
     <string name="profile_messages_summary">聊天與私訊會話</string>
     <string name="profile_local_favorites">本地收藏</string>
-    <string name="profile_reply_favorites">評論收藏</string>
     <string name="profile_cloud_favorites">雲端收藏</string>
     <string name="profile_cloud_favorites_login">登入後可檢視雲端收藏</string>
     <string name="profile_history">瀏覽歷史</string>

@@ -146,7 +146,6 @@
     <string name="profile_notifications_summary">いいね・返信・メンション</string>
     <string name="profile_messages_summary">チャットとダイレクトメッセージ</string>
     <string name="profile_local_favorites">ローカルのお気に入り</string>
-    <string name="profile_reply_favorites">コメントのお気に入り</string>
     <string name="profile_cloud_favorites">クラウドのお気に入り</string>
     <string name="profile_cloud_favorites_login">ログインしてクラウドのお気に入りを表示</string>
     <string name="profile_history">閲覧履歴</string>
