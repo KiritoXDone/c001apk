@@ -268,9 +268,7 @@
     <string name="mcp_port_locked_summary">Stop the server to change</string>
     <string name="mcp_port_validation_error">Enter an integer between 1024 and 65535</string>
     <string name="mcp_allow_lan_title">Allow LAN connections</string>
-    <string name="mcp_allow_lan_summary">Enable only on trusted networks. HTTP sends keys and content in plaintext; recheck addresses after switching networks.</string>
-    <string name="mcp_allow_cgnat_title">Allow Tailscale / virtual LAN</string>
-    <string name="mcp_allow_cgnat_summary">Allow 100.64.0.0/10 (RFC 6598). Some carrier networks share this range; enable only on a trusted virtual network.</string>
+    <string name="mcp_allow_lan_summary">Enable only on trusted networks (includes Tailscale / 100.64.0.0/10). HTTP sends keys and content in plaintext; recheck addresses after switching networks.</string>
     <string name="mcp_group_connection">Connection and key</string>
     <string name="mcp_copy_config">Copy connection config</string>
     <string name="mcp_copy_local_summary">Local · Streamable HTTP · Includes key</string>
@@ -278,10 +276,6 @@
     <string name="mcp_copy_cgnat_config">Copy virtual LAN config</string>
     <string name="mcp_lan_unavailable">No LAN address detected</string>
     <string name="mcp_lan_refresh_hint">Tap to refresh after joining a local network</string>
-    <string name="mcp_cgnat_unavailable">No virtual LAN address detected</string>
-    <string name="mcp_cgnat_refresh_hint">Tap to refresh after connecting to Tailscale or a virtual LAN</string>
-    <string name="mcp_remote_unavailable">No network address detected</string>
-    <string name="mcp_remote_refresh_hint">Tap to refresh after joining a LAN or virtual network</string>
     <string name="mcp_copy_token">Copy key</string>
     <string name="mcp_copy_token_summary">Used for Bearer authentication; do not share</string>
     <string name="mcp_reset_token">Reset key</string>
@@ -300,7 +294,7 @@
     <string name="mcp_error_setup_failed">Failed to configure server. Reopen the app and try again</string>
     <string name="mcp_error_disable_persist_failed">Server stopped, but the disabled state was not saved. Retry turning it off to prevent auto-start next launch.</string>
     <string name="mcp_retry_save_disable">Retry saving disabled state</string>
-    <string name="mcp_lan_address_stale">Address is no longer active; list refreshed</string>
+    <string name="mcp_lan_address_stale">LAN address is no longer active; list refreshed</string>
     <string name="mcp_notification_channel">MCP server</string>
     <string name="mcp_notification_title">c001apk · MCP server running</string>
     <string name="mcp_notification_text">Turn off in Settings → MCP server</string>

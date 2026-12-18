@@ -77,7 +77,7 @@ internal fun isPrivateIpv4Bytes(bytes: ByteArray): Boolean {
         (first == 172 && second in 16..31)
 }
 
-// RFC 6598 共享地址空间（100.64.0.0/10），供 Tailscale 等虚拟组网显式放行。
+// RFC 6598 共享地址空间（100.64.0.0/10），供 Tailscale 等虚拟组网在开启局域网访问时默认放行。
 internal fun isCgnatIpv4Bytes(bytes: ByteArray): Boolean {
     if (bytes.size != 4) return false
     val first = bytes[0].toInt() and 0xFF
@@ -97,16 +97,15 @@ fun isCgnatIpv4(address: InetAddress): Boolean =
 fun isCgnatIpv4(ip: String): Boolean =
     parseIpv4Bytes(ip)?.let(::isCgnatIpv4Bytes) == true
 
-internal fun isAllowedRemoteAddress(
-    address: InetAddress?,
-    allowLan: Boolean,
-    allowCgnat: Boolean = false,
-): Boolean {
+internal fun isLanOrCgnatIpv4(address: InetAddress): Boolean =
+    extractIpv4Bytes(address)?.let { isPrivateIpv4Bytes(it) || isCgnatIpv4Bytes(it) } == true
+
+internal fun isAllowedRemoteAddress(address: InetAddress?, allowLan: Boolean): Boolean {
     if (address == null) return false
     if (address.isLoopbackAddress) return true
     val ipv4 = extractIpv4Bytes(address) ?: return false
     if ((ipv4[0].toInt() and 0xFF) == 127) return true
-    return (allowLan && isPrivateIpv4Bytes(ipv4)) || (allowCgnat && isCgnatIpv4Bytes(ipv4))
+    return allowLan && (isPrivateIpv4Bytes(ipv4) || isCgnatIpv4Bytes(ipv4))
 }
 
 private fun extractIpv4Bytes(address: InetAddress): ByteArray? = when (address) {
@@ -173,9 +172,6 @@ class McpServer(
     private var allowLanBound: Boolean = false
 
     @Volatile
-    private var allowCgnatBound: Boolean = false
-
-    @Volatile
     private var serverScope: CoroutineScope? = null
 
     @Volatile
@@ -207,17 +203,13 @@ class McpServer(
         }
     }
 
-    fun start(
-        port: Int,
-        allowLan: Boolean = false,
-        allowCgnat: Boolean = false,
-    ) {
+    fun start(port: Int, allowLan: Boolean = false) {
         synchronized(lifecycleLock) {
             check(serverSocket == null) { "MCP server already started" }
             require(currentToken.length >= MIN_TOKEN_LENGTH) { "Invalid MCP token" }
             require(port in MIN_PORT..MAX_PORT) { "Invalid MCP port" }
 
-            val bindAddress = if (allowLan || allowCgnat) {
+            val bindAddress = if (allowLan) {
                 InetAddress.getByAddress(byteArrayOf(0, 0, 0, 0))
             } else {
                 InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
@@ -234,7 +226,6 @@ class McpServer(
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             serverSocket = socket
             allowLanBound = allowLan
-            allowCgnatBound = allowCgnat
             serverScope = scope
             acceptJob = scope.launch { acceptLoop(socket, scope) }
         }
@@ -250,7 +241,6 @@ class McpServer(
             serverScope = null
             acceptJob = null
             allowLanBound = false
-            allowCgnatBound = false
         }
         runCatching { socketToClose?.close() }
         activeConnections.forEach { connection ->
@@ -327,7 +317,7 @@ class McpServer(
             val input = BufferedInputStream(socket.getInputStream(), 4096)
             val request = readHttpRequestHeaders(socket, input, deadlineNs) ?: return
 
-            if (!isAllowedRemoteAddress(socket.inetAddress, allowLanBound, allowCgnatBound) ||
+            if (!isAllowedRemoteAddress(socket.inetAddress, allowLanBound) ||
                 request.headers.containsKey("origin")
             ) {
                 writeResponseWithTimeout(socket, 403, "Forbidden")

@@ -266,9 +266,7 @@
     <string name="mcp_port_locked_summary">서버를 중지한 후 변경 가능</string>
     <string name="mcp_port_validation_error">1024에서 65535 사이의 정수를 입력하세요</string>
     <string name="mcp_allow_lan_title">LAN 연결 허용</string>
-    <string name="mcp_allow_lan_summary">신뢰할 수 있는 네트워크에서만 켜세요. HTTP는 키와 내용을 평문으로 전송하므로 네트워크 변경 후 주소를 다시 확인하세요.</string>
-    <string name="mcp_allow_cgnat_title">Tailscale / 가상 LAN 연결 허용</string>
-    <string name="mcp_allow_cgnat_summary">100.64.0.0/10(RFC 6598) 대역을 허용합니다. 일부 통신사 네트워크에서도 사용되므로 신뢰할 수 있는 가상 네트워크에서만 켜세요.</string>
+    <string name="mcp_allow_lan_summary">신뢰할 수 있는 네트워크에서만 켜세요(Tailscale 등 100.64.0.0/10 대역 포함). HTTP는 키와 내용을 평문으로 전송하므로 네트워크 변경 후 주소를 다시 확인하세요.</string>
     <string name="mcp_group_connection">연결 및 키</string>
     <string name="mcp_copy_config">연결 설정 복사</string>
     <string name="mcp_copy_local_summary">로컬 · Streamable HTTP · 키 포함</string>
@@ -276,10 +274,6 @@
     <string name="mcp_copy_cgnat_config">가상 LAN 설정 복사</string>
     <string name="mcp_lan_unavailable">LAN 주소를 찾을 수 없음</string>
     <string name="mcp_lan_refresh_hint">로컬 네트워크 연결 후 탭하여 새로고침</string>
-    <string name="mcp_cgnat_unavailable">가상 LAN 주소를 찾을 수 없음</string>
-    <string name="mcp_cgnat_refresh_hint">Tailscale 등 가상 네트워크 연결 후 탭하여 새로고침</string>
-    <string name="mcp_remote_unavailable">사용 가능한 네트워크 주소를 찾을 수 없음</string>
-    <string name="mcp_remote_refresh_hint">LAN 또는 가상 네트워크 연결 후 탭하여 새로고침</string>
     <string name="mcp_copy_token">키 복사</string>
     <string name="mcp_copy_token_summary">Bearer 인증에 사용되므로 공유하지 마세요</string>
     <string name="mcp_reset_token">키 재설정</string>
@@ -298,7 +292,7 @@
     <string name="mcp_error_setup_failed">서버 설정에 실패했습니다. 앱을 다시 연 후 시도하세요</string>
     <string name="mcp_error_disable_persist_failed">서버는 중지되었지만 비활성화 상태를 저장하지 못했습니다. 다음 실행 시 자동 시작을 막으려면 다시 시도하세요.</string>
     <string name="mcp_retry_save_disable">비활성화 상태 저장 재시도</string>
-    <string name="mcp_lan_address_stale">네트워크 주소가 더 이상 유효하지 않아 목록을 새로고침했습니다</string>
+    <string name="mcp_lan_address_stale">LAN 주소가 더 이상 유효하지 않아 목록을 새로고침했습니다</string>
     <string name="mcp_notification_channel">MCP 서버</string>
     <string name="mcp_notification_title">c001apk · MCP 서버 실행 중</string>
     <string name="mcp_notification_text">설정의 ‘MCP 서버’에서 끌 수 있습니다</string>

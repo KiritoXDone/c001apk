@@ -95,7 +95,6 @@ internal fun mcpSearchLabelRes(): List<Int> = listOf(
     R.string.mcp_enable_title,
     R.string.mcp_port_title,
     R.string.mcp_allow_lan_title,
-    R.string.mcp_allow_cgnat_title,
     R.string.mcp_copy_config,
     R.string.mcp_copy_token,
     R.string.mcp_reset_token,

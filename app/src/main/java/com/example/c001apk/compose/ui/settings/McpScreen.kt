@@ -72,7 +72,7 @@ fun McpScreen(
     var showResetTokenDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        viewModel.refreshRemoteAddresses()
+        viewModel.refreshLanAddresses()
     }
 
     LaunchedEffect(viewModel) {
@@ -100,8 +100,8 @@ fun McpScreen(
                 },
                 title = stringResource(R.string.settings_mcp_server),
                 actions = {
-                    if (state.running && state.allowRemote) {
-                        MiuixToolbarIconButton(onClick = viewModel::refreshRemoteAddresses) {
+                    if (state.running && state.allowLan) {
+                        MiuixToolbarIconButton(onClick = viewModel::refreshLanAddresses) {
                             Icon(
                                 MiuixIconVectors.refresh,
                                 contentDescription = stringResource(R.string.menu_refresh),
@@ -166,14 +166,6 @@ fun McpScreen(
                             enabled = !locked,
                             onValueChanged = viewModel::setAllowLan,
                         )
-                        SwitchListItem(
-                            value = state.allowCgnat,
-                            leadingImageVector = MiuixIconVectors.link,
-                            headlineText = stringResource(R.string.mcp_allow_cgnat_title),
-                            supportingText = stringResource(R.string.mcp_allow_cgnat_summary),
-                            enabled = !locked,
-                            onValueChanged = viewModel::setAllowCgnat,
-                        )
                     }
                 }
 
@@ -186,31 +178,23 @@ fun McpScreen(
                                 supportingText = stringResource(R.string.mcp_copy_local_summary),
                                 onClick = { viewModel.copyConfig() },
                             )
-                            if (state.allowRemote) {
-                                if (state.remoteAddresses.isEmpty()) {
-                                    val (emptyTitleRes, emptyHintRes) = when {
-                                        state.allowLan && state.allowCgnat ->
-                                            R.string.mcp_remote_unavailable to R.string.mcp_remote_refresh_hint
-                                        state.allowCgnat ->
-                                            R.string.mcp_cgnat_unavailable to R.string.mcp_cgnat_refresh_hint
-                                        else ->
-                                            R.string.mcp_lan_unavailable to R.string.mcp_lan_refresh_hint
-                                    }
+                            if (state.allowLan) {
+                                if (state.lanAddresses.isEmpty()) {
                                     BasicListItem(
                                         leadingImageVector = MiuixIconVectors.refresh,
-                                        headlineText = stringResource(emptyTitleRes),
-                                        supportingText = stringResource(emptyHintRes),
-                                        onClick = viewModel::refreshRemoteAddresses,
+                                        headlineText = stringResource(R.string.mcp_lan_unavailable),
+                                        supportingText = stringResource(R.string.mcp_lan_refresh_hint),
+                                        onClick = viewModel::refreshLanAddresses,
                                     )
                                 } else {
-                                    state.remoteAddresses.forEach { host ->
+                                    state.lanAddresses.forEach { host ->
                                         BasicListItem(
                                             leadingImageVector = MiuixIconVectors.link,
                                             headlineText = stringResource(
                                                 if (isCgnatIpv4(host)) R.string.mcp_copy_cgnat_config
                                                 else R.string.mcp_copy_lan_config,
                                             ),
-                                            supportingText = state.remoteUrl(host),
+                                            supportingText = state.lanUrl(host),
                                             onClick = { viewModel.copyConfig(host) },
                                         )
                                     }
