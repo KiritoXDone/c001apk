@@ -7,8 +7,6 @@
     <string name="favorites_clear_title">Clear all local favorites?</string>
     <string name="history_clear_summary">Only records on this device will be cleared. Cloud history will be kept.</string>
     <string name="favorites_clear_summary">Only local favorites will be cleared. Account collections will be kept.</string>
-    <string name="reply_favorites_clear_title">Clear all saved replies?</string>
-    <string name="reply_favorites_clear_summary">Only replies saved on this device will be cleared. Other favorites will be kept.</string>
     <string name="history_post_title">Post by %1$s</string>
     <string name="history_delete">Delete record</string>
     <string name="blocklist_exported">Blocklist exported</string>

@@ -54,12 +54,6 @@ class HistoryViewModel @AssistedInject constructor(
         }
     }
 
-    fun clearAllFavoriteReplies() {
-        viewModelScope.launch(Dispatchers.IO) {
-            historyFavoriteRepo.deleteAllFavoriteReplies()
-        }
-    }
-
     fun delete(id: String) {
         viewModelScope.launch(Dispatchers.IO) {
             when (type) {
@@ -72,7 +66,10 @@ class HistoryViewModel @AssistedInject constructor(
     fun clearAll() {
         viewModelScope.launch(Dispatchers.IO) {
             when (type) {
-                HistoryType.FAV -> historyFavoriteRepo.deleteAllFavorite()
+                HistoryType.FAV -> {
+                    historyFavoriteRepo.deleteAllFavorite()
+                    historyFavoriteRepo.deleteAllFavoriteReplies()
+                }
                 HistoryType.HISTORY -> historyFavoriteRepo.deleteAllHistory()
             }
         }

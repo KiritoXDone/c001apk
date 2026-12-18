@@ -8,8 +8,6 @@
     <string name="favorites_clear_title">ローカルのお気に入りをすべて削除しますか？</string>
     <string name="history_clear_summary">この端末の記録だけを削除します。クラウド履歴は残ります。</string>
     <string name="favorites_clear_summary">ローカルのお気に入りだけを削除します。アカウントのコレクションは残ります。</string>
-    <string name="reply_favorites_clear_title">保存したコメントをすべて削除しますか？</string>
-    <string name="reply_favorites_clear_summary">この端末に保存したコメントだけを削除します。ほかのお気に入りは残ります。</string>
     <string name="history_post_title">%1$s の投稿</string>
     <string name="history_delete">記録を削除</string>
     <string name="blocklist_exported">ブロックリストをエクスポートしました</string>
