@@ -49,7 +49,7 @@ data class McpCallRecord(
 
 enum class McpCopyResult {
     COPIED,
-    STALE_LAN_ADDRESS,
+    STALE_REMOTE_ADDRESS,
     FAILED,
 }
 
@@ -58,15 +58,19 @@ data class McpUiState(
     val busy: Boolean = false,
     val port: Int = McpServer.DEFAULT_PORT,
     val allowLan: Boolean = false,
-    val lanAddresses: List<String> = emptyList(),
+    val allowCgnat: Boolean = false,
+    val remoteAddresses: List<String> = emptyList(),
     val disablePersistPending: Boolean = false,
     @param:StringRes val errorRes: Int? = null,
     val history: List<McpCallRecord> = emptyList(),
 ) {
+    val allowRemote: Boolean
+        get() = allowLan || allowCgnat
+
     val localUrl: String
         get() = "http://127.0.0.1:$port${McpServer.MCP_PATH}"
 
-    fun lanUrl(host: String): String = "http://$host:$port${McpServer.MCP_PATH}"
+    fun remoteUrl(host: String): String = "http://$host:$port${McpServer.MCP_PATH}"
 }
 
 @Singleton
@@ -90,6 +94,7 @@ class McpServiceManager @Inject constructor(
     private var cachedToken: String? = null
     private var cachedPort: Int = McpServer.DEFAULT_PORT
     private var cachedAllowLan: Boolean = false
+    private var cachedAllowCgnat: Boolean = false
     private var disablePersistPending: Boolean = false
     private var server: McpServer? = null
     private var pendingRestore: Boolean = true
@@ -144,17 +149,23 @@ class McpServiceManager @Inject constructor(
         }.await()
     }
 
-    suspend fun configure(newPort: Int? = null, allowLan: Boolean? = null): Boolean =
+    suspend fun configure(
+        newPort: Int? = null,
+        allowLan: Boolean? = null,
+        allowCgnat: Boolean? = null,
+    ): Boolean =
         serviceScope.async {
             ensureLoaded()
             if (server != null) return@async false
             val targetPort = newPort ?: cachedPort
             if (targetPort !in McpServer.MIN_PORT..McpServer.MAX_PORT) return@async false
             val targetLan = allowLan ?: cachedAllowLan
+            val targetCgnat = allowCgnat ?: cachedAllowCgnat
 
             val writes = linkedMapOf<String, Any?>(
                 KEY_PORT to targetPort,
                 KEY_ALLOW_LAN to targetLan,
+                KEY_ALLOW_CGNAT to targetCgnat,
             )
             if (disablePersistPending) {
                 writes[KEY_ENABLED] = false
@@ -176,13 +187,15 @@ class McpServiceManager @Inject constructor(
 
             cachedPort = targetPort
             cachedAllowLan = targetLan
+            cachedAllowCgnat = targetCgnat
             disablePersistPending = false
-            val addresses = if (targetLan) listPrivateIpv4Addresses() else emptyList()
+            val addresses = listAllowedRemoteIpv4Addresses(targetLan, targetCgnat)
             _uiState.update {
                 it.copy(
                     port = targetPort,
                     allowLan = targetLan,
-                    lanAddresses = addresses,
+                    allowCgnat = targetCgnat,
+                    remoteAddresses = addresses,
                     disablePersistPending = false,
                     errorRes = null,
                 )
@@ -225,11 +238,11 @@ class McpServiceManager @Inject constructor(
             true
         }.await()
 
-    suspend fun refreshLanAddresses() {
+    suspend fun refreshRemoteAddresses() {
         serviceScope.async {
             ensureLoaded()
-            val addresses = if (cachedAllowLan) listPrivateIpv4Addresses() else emptyList()
-            _uiState.update { it.copy(lanAddresses = addresses) }
+            val addresses = listAllowedRemoteIpv4Addresses(cachedAllowLan, cachedAllowCgnat)
+            _uiState.update { it.copy(remoteAddresses = addresses) }
         }.await()
     }
 
@@ -245,13 +258,13 @@ class McpServiceManager @Inject constructor(
                 return@async Pair<McpCopyResult, String?>(McpCopyResult.FAILED, null)
             }
             if (host != null) {
-                if (!cachedAllowLan) {
-                    return@async Pair<McpCopyResult, String?>(McpCopyResult.STALE_LAN_ADDRESS, null)
+                if (!cachedAllowLan && !cachedAllowCgnat) {
+                    return@async Pair<McpCopyResult, String?>(McpCopyResult.STALE_REMOTE_ADDRESS, null)
                 }
-                val liveAddresses = listPrivateIpv4Addresses()
-                _uiState.update { it.copy(lanAddresses = liveAddresses) }
+                val liveAddresses = listAllowedRemoteIpv4Addresses(cachedAllowLan, cachedAllowCgnat)
+                _uiState.update { it.copy(remoteAddresses = liveAddresses) }
                 if (host !in liveAddresses) {
-                    return@async Pair<McpCopyResult, String?>(McpCopyResult.STALE_LAN_ADDRESS, null)
+                    return@async Pair<McpCopyResult, String?>(McpCopyResult.STALE_REMOTE_ADDRESS, null)
                 }
             }
             val url = if (host == null) {
@@ -349,14 +362,15 @@ class McpServiceManager @Inject constructor(
             val port = cachedPort
             val token = ensureToken()
             val allowLan = cachedAllowLan
-            val addresses = if (allowLan) listPrivateIpv4Addresses() else emptyList()
+            val allowCgnat = cachedAllowCgnat
+            val addresses = listAllowedRemoteIpv4Addresses(allowLan, allowCgnat)
 
             candidate = McpServer(
                 reader = reader::read,
                 initialToken = token,
                 onCall = ::recordCall,
             )
-            candidate.start(port = port, allowLan = allowLan)
+            candidate.start(port = port, allowLan = allowLan, allowCgnat = allowCgnat)
 
             val sessionId = sessionGenerator.incrementAndGet()
             activeSessionId = sessionId
@@ -378,7 +392,8 @@ class McpServiceManager @Inject constructor(
                     busy = false,
                     port = port,
                     allowLan = allowLan,
-                    lanAddresses = addresses,
+                    allowCgnat = allowCgnat,
+                    remoteAddresses = addresses,
                     disablePersistPending = false,
                     errorRes = null,
                 )
@@ -464,15 +479,17 @@ class McpServiceManager @Inject constructor(
             .takeIf { it in McpServer.MIN_PORT..McpServer.MAX_PORT }
             ?: McpServer.DEFAULT_PORT
         cachedAllowLan = prefs.getBoolean(KEY_ALLOW_LAN, false)
+        cachedAllowCgnat = prefs.getBoolean(KEY_ALLOW_CGNAT, false)
         cachedToken = prefs.getString(KEY_TOKEN, null)
             ?.takeIf { it.length >= McpServer.MIN_TOKEN_LENGTH }
-        val addresses = if (cachedAllowLan) listPrivateIpv4Addresses() else emptyList()
+        val addresses = listAllowedRemoteIpv4Addresses(cachedAllowLan, cachedAllowCgnat)
         prefsLoaded = true
         _uiState.update {
             it.copy(
                 port = cachedPort,
                 allowLan = cachedAllowLan,
-                lanAddresses = addresses,
+                allowCgnat = cachedAllowCgnat,
+                remoteAddresses = addresses,
             )
         }
     }
@@ -576,22 +593,31 @@ class McpServiceManager @Inject constructor(
             }.getOrDefault(false)
         }
 
-    private fun listPrivateIpv4Addresses(): List<String> = runCatching {
-        val interfaces = NetworkInterface.getNetworkInterfaces() ?: return emptyList()
-        val result = linkedSetOf<String>()
-        while (interfaces.hasMoreElements()) {
-            val networkInterface = interfaces.nextElement()
-            if (!networkInterface.isUp || networkInterface.isLoopback) continue
-            val addresses = networkInterface.inetAddresses
-            while (addresses.hasMoreElements()) {
-                val address = addresses.nextElement()
-                if (address is Inet4Address && isPrivateIpv4(address)) {
-                    address.hostAddress?.let(result::add)
+    private fun listAllowedRemoteIpv4Addresses(
+        allowLan: Boolean,
+        allowCgnat: Boolean,
+    ): List<String> {
+        if (!allowLan && !allowCgnat) return emptyList()
+        return runCatching {
+            val interfaces = NetworkInterface.getNetworkInterfaces() ?: return emptyList()
+            val result = linkedSetOf<String>()
+            while (interfaces.hasMoreElements()) {
+                val networkInterface = interfaces.nextElement()
+                if (!networkInterface.isUp || networkInterface.isLoopback) continue
+                val addresses = networkInterface.inetAddresses
+                while (addresses.hasMoreElements()) {
+                    val address = addresses.nextElement()
+                    if (address !is Inet4Address) continue
+                    val allowed = (allowLan && isPrivateIpv4(address)) ||
+                        (allowCgnat && isCgnatIpv4(address))
+                    if (allowed) {
+                        address.hostAddress?.let(result::add)
+                    }
                 }
             }
-        }
-        result.sorted()
-    }.getOrDefault(emptyList())
+            result.sortedWith(compareBy<String>({ isCgnatIpv4(it) }, { it }))
+        }.getOrDefault(emptyList())
+    }
 
     override fun toString(): String = "McpServiceManager(running=${server != null}, port=$cachedPort)"
 
@@ -600,6 +626,7 @@ class McpServiceManager @Inject constructor(
         private const val KEY_ENABLED = "mcp_enabled"
         private const val KEY_PORT = "mcp_port"
         private const val KEY_ALLOW_LAN = "mcp_allow_lan"
+        private const val KEY_ALLOW_CGNAT = "mcp_allow_cgnat"
         private const val KEY_TOKEN = "mcp_token"
         private const val CLIPBOARD_LABEL = "c001apk MCP"
         private const val MAX_HISTORY_SIZE = 30

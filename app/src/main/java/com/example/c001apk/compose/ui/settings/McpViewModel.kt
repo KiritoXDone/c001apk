@@ -42,9 +42,15 @@ class McpViewModel @Inject constructor(
         }
     }
 
-    fun refreshLanAddresses() {
+    fun setAllowCgnat(allowCgnat: Boolean) {
         viewModelScope.launch {
-            mcpServiceManager.refreshLanAddresses()
+            mcpServiceManager.configure(allowCgnat = allowCgnat)
+        }
+    }
+
+    fun refreshRemoteAddresses() {
+        viewModelScope.launch {
+            mcpServiceManager.refreshRemoteAddresses()
         }
     }
 
@@ -61,7 +67,7 @@ class McpViewModel @Inject constructor(
         viewModelScope.launch {
             val messageRes = when (mcpServiceManager.copyConfig(host)) {
                 McpCopyResult.COPIED -> R.string.mcp_copied_secret_warning
-                McpCopyResult.STALE_LAN_ADDRESS -> R.string.mcp_lan_address_stale
+                McpCopyResult.STALE_REMOTE_ADDRESS -> R.string.mcp_lan_address_stale
                 McpCopyResult.FAILED -> R.string.mcp_copy_failed
             }
             toastChannel.trySend(messageRes)
