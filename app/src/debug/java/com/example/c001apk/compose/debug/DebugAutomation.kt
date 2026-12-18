@@ -309,6 +309,7 @@ internal class DebugAutomation(
             .put("useLargeFeedDetailImages", preferences.useLargeFeedDetailImages)
             .put("imageQuality", preferences.imageQuality)
             .put("disableHdr", preferences.disableHdr)
+            .put("foldCoinReplies", preferences.foldCoinReplies)
     }
 
     private suspend fun applyPreference(
@@ -355,6 +356,7 @@ internal class DebugAutomation(
             "useLargeFeedDetailImages" -> repository.setUseLargeFeedDetailImages(value.toFlag())
             "imageQuality" -> repository.setImageQuality(value.toInt("imageQuality").coerceIn(1, 100))
             "disableHdr" -> repository.setDisableHdr(value.toFlag())
+            "foldCoinReplies" -> repository.setFoldCoinReplies(value.toFlag())
             else -> throw IllegalArgumentException("Unsupported preference '$key'")
         }
     }

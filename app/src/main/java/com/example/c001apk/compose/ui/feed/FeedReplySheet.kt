@@ -62,15 +62,10 @@ internal fun FeedReplySheet(
                 onBlockUser = { uid, _ ->
                     viewModel.onBlockReplyUser(uid)
                 },
-                isReply2Reply = index == 0 && !viewModel.frid.isNullOrEmpty(),
+                isReply2Reply = index == 0 && viewModel.sheetHasParent,
                 onShowTotalReply = { id, uid, frid -> viewModel.openReplyThread(id, uid, frid) },
                 onReply = { rid, uid, username, _ ->
-                    viewModel.isSheet = true
-                    viewModel.replyId = rid
-                    viewModel.replyUid = uid
-                    viewModel.replyName = username
-                    viewModel.frid = null
-                    viewModel.replyType = "reply"
+                    viewModel.prepareSheetReply(rid, uid, username)
                     onLaunchReply()
                 },
             )

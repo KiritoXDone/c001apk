@@ -93,6 +93,9 @@
     <string name="settings_accounts">账号管理</string>
     <string name="settings_about">关于</string>
     <string name="settings_search_empty">没有匹配的设置</string>
+    <string name="settings_group_reading">阅读与评论</string>
+    <string name="settings_fold_coin_replies">自动折叠酷币评论</string>
+    <string name="settings_fold_coin_replies_summary">折叠仅包含酷币表情的评论，可随时展开查看</string>
     <string name="settings_group_publish">发布</string>
     <string name="settings_hide_publish_button">隐藏首页发布按钮</string>
     <string name="settings_hide_publish_button_summary">关闭后可在首页动态页发布</string>

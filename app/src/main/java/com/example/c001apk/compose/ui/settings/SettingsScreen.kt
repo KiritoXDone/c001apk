@@ -429,6 +429,18 @@ fun SettingsScreen(
                                         onShowEmoji = viewModel::setShowEmoji,
                                     )
                                 }
+                                item(key = "reading_comments") {
+                                    PreferenceGroup(title = stringResource(R.string.settings_group_reading)) {
+                                        SwitchListItem(
+                                            value = prefs.foldCoinReplies,
+                                            leadingImageVector = MiuixIconVectors.collapseList,
+                                            headlineText = stringResource(R.string.settings_fold_coin_replies),
+                                            supportingText = stringResource(R.string.settings_fold_coin_replies_summary),
+                                        ) {
+                                            viewModel.setFoldCoinReplies(it)
+                                        }
+                                    }
+                                }
                                 item(key = "default_search") {
                                     SearchPreferences(prefs.defaultSearchOrder, viewModel::setDefaultSearchOrder)
                                 }

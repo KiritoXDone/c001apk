@@ -24,6 +24,7 @@
     <string name="action_import">匯入</string>
     <string name="action_export">匯出</string>
     <string name="action_collapse">收起</string>
+    <string name="action_expand">展開</string>
     <string name="status_loading">載入中…</string>
     <string name="status_sending">傳送中…</string>
     <string name="status_saving">儲存中…</string>
@@ -240,6 +241,16 @@
     <string name="feed_delete_summary">確定刪除這條動態嗎？刪除後無法恢復。</string>
     <string name="feed_comment_published">評論已釋出</string>
     <string name="feed_reply_published">回覆已釋出</string>
+    <string name="feed_reply_pinned">已置頂</string>
+    <string name="feed_reply_unpinned">已取消置頂</string>
+    <string name="feed_reply_pin_replace_title">替換置頂評論</string>
+    <string name="feed_reply_pin_replace_summary">已經存在置頂評論，是否用目前評論替換舊的置頂評論？</string>
+    <plurals name="feed_coin_replies_folded">
+        <item quantity="other">已折疊 %1$d 條酷幣評論</item>
+    </plurals>
+    <plurals name="feed_coin_replies_expanded">
+        <item quantity="other">已展開 %1$d 條酷幣評論</item>
+    </plurals>
     <string name="feed_toggle_position">切換動態與評論位置</string>
     <string name="feed_all_replies">全部回覆</string>
     <string name="feed_close_replies">關閉全部回覆</string>

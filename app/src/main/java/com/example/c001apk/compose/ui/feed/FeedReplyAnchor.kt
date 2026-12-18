@@ -56,6 +56,8 @@ internal fun resolveReplyScrollAnchor(
     topReply: HomeFeedResponse.Data?,
     replyMe: HomeFeedResponse.Data?,
     replies: List<HomeFeedResponse.Data>,
+    leadingHeaderCount: Int = 0,
+    replyMeMatchesTop: Boolean = false,
 ): ReplyScrollAnchor? {
     val normalizedTarget = targetReplyId?.trim()?.takeIf { it.isNotEmpty() && it != "0" }
     val showPinnedRows = listType == "lastupdate_desc"
@@ -63,7 +65,8 @@ internal fun resolveReplyScrollAnchor(
     val hasReplyMe = showPinnedRows && replyMe != null
     val topReplyIndex = if (hasTopReply) itemSize + 1 else null
     val replyMeIndex = if (hasReplyMe) itemSize + 1 + if (hasTopReply) 1 else 0 else null
-    val commentsStartIndex = itemSize + 1 + (if (hasTopReply) 1 else 0) + (if (hasReplyMe) 1 else 0)
+    val commentsStartIndex =
+        itemSize + 1 + (if (hasTopReply) 1 else 0) + (if (hasReplyMe) 1 else 0) + leadingHeaderCount
 
     if (normalizedTarget == null) {
         return if (isViewReply) ReplyScrollAnchor(itemSize) else null
@@ -76,10 +79,14 @@ internal fun resolveReplyScrollAnchor(
         )
     }
 
-    if (hasTopReply && replyContainsTarget(topReply, normalizedTarget)) {
+    if (hasTopReply && (replyMeMatchesTop || replyContainsTarget(topReply, normalizedTarget))) {
         return ReplyScrollAnchor(
             listIndex = topReplyIndex!!,
-            threadToExpand = threadToExpandFor(topReply, normalizedTarget),
+            threadToExpand = threadToExpandFor(
+                rootReply = topReply,
+                targetReplyId = normalizedTarget,
+                forceExpandWhenMissing = replyMeMatchesTop,
+            ),
         )
     }
 
@@ -95,17 +102,22 @@ internal fun resolveReplyScrollAnchor(
     return null
 }
 
-private fun replyContainsTarget(reply: HomeFeedResponse.Data, targetReplyId: String): Boolean =
+internal fun replyContainsTarget(reply: HomeFeedResponse.Data, targetReplyId: String): Boolean =
     reply.id == targetReplyId || reply.replyRows.orEmpty().any { it.id == targetReplyId }
+
+internal fun HomeFeedResponse.Data.isTopLevelReply(): Boolean =
+    rid == null || rid <= 0L || rid.toString() == id
 
 private fun threadToExpandFor(
     rootReply: HomeFeedResponse.Data,
     targetReplyId: String,
+    forceExpandWhenMissing: Boolean = false,
 ): HomeFeedResponse.Data? {
     if (rootReply.id.isNullOrBlank() || rootReply.id == targetReplyId) return null
     val visibleInPreview = rootReply.replyRows.orEmpty().any { it.id == targetReplyId }
     if (visibleInPreview) return null
-    val hasRepliesToLoad = (rootReply.replyRowsMore ?: 0) > 0 ||
+    val hasRepliesToLoad = forceExpandWhenMissing ||
+        (rootReply.replyRowsMore ?: 0) > 0 ||
         (rootReply.replynum?.toIntOrNull() ?: 0) > rootReply.replyRows.orEmpty().size
     return if (hasRepliesToLoad) rootReply else null
 }
