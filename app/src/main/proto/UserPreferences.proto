@@ -88,6 +88,7 @@ message UserPreferences {
   bool useLargeFeedDetailImages = 77;
   repeated IgnoredAppUpdateRecord ignoredAppUpdates = 78;
   bool autoOpenDownloadedApk = 79;
+  bool disableHdr = 80;
 }
 
 enum ThemeType{

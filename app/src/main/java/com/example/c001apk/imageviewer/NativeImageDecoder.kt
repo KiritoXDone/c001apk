@@ -36,7 +36,7 @@ internal object NativeImageDecoder {
     private const val MAX_PREVIEW_SIDE = 4096
     private const val MAX_PREVIEW_PIXELS = 4_194_304
 
-    fun decode(resources: Resources, file: File): DecodedNativeImage? {
+    fun decode(resources: Resources, file: File, allowHdr: Boolean = true): DecodedNativeImage? {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, options)
         val orientation by lazy(LazyThreadSafetyMode.NONE) { readOrientation(file) }
@@ -50,8 +50,12 @@ internal object NativeImageDecoder {
             null
         } ?: decodeLegacy(resources, file, options, orientation) ?: return null
 
+        if (!allowHdr && image.drawable is BitmapDrawable) {
+            image.drawable.bitmap.clearUltraHdrGainmap()
+        }
+
         if (image.drawable !is BitmapDrawable ||
-            image.drawable.bitmap.hasUltraHdrGainmap() ||
+            (allowHdr && image.drawable.bitmap.hasUltraHdrGainmap()) ||
             (image.drawable.bitmap.width >= image.width && image.drawable.bitmap.height >= image.height) ||
             options.outWidth <= 0 || options.outHeight <= 0
         ) return image
@@ -67,7 +71,12 @@ internal object NativeImageDecoder {
             decoder.recycle()
             return image
         }
-        return DecodedNativeImage(image.drawable, image.width, image.height, NativeImageTiles(decoder, transform))
+        return DecodedNativeImage(
+            image.drawable,
+            image.width,
+            image.height,
+            NativeImageTiles(decoder, transform, allowHdr),
+        )
     }
 
     @RequiresApi(Build.VERSION_CODES.P)
@@ -148,6 +157,12 @@ internal object NativeImageDecoder {
 
     private fun Bitmap.hasUltraHdrGainmap(): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && hasGainmap()
+
+    private fun Bitmap.clearUltraHdrGainmap() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && hasGainmap()) {
+            gainmap = null
+        }
+    }
 
     private fun orientationMatrix(orientation: Int, width: Int, height: Int): Matrix {
         val w = width.toFloat()

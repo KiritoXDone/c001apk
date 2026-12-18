@@ -31,6 +31,8 @@
     <string name="settings_image_quality_adaptive">Adaptive</string>
     <string name="settings_image_quality_original">Original</string>
     <string name="settings_image_quality_standard">Standard</string>
+    <string name="settings_disable_hdr">Disable HDR images</string>
+    <string name="settings_disable_hdr_summary">Show full-size images in SDR; Live Photo playback and original saving remain unaffected</string>
     <string name="settings_group_browse">Browsing</string>
     <string name="settings_open_in_browser">Open links in an external browser</string>
     <string name="settings_record_history">Record local browsing history</string>

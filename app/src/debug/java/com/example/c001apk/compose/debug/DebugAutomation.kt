@@ -308,6 +308,7 @@ internal class DebugAutomation(
             .put("collapseTabsOnScroll", preferences.collapseTabsOnScroll)
             .put("useLargeFeedDetailImages", preferences.useLargeFeedDetailImages)
             .put("imageQuality", preferences.imageQuality)
+            .put("disableHdr", preferences.disableHdr)
     }
 
     private suspend fun applyPreference(
@@ -353,6 +354,7 @@ internal class DebugAutomation(
             "collapseTabsOnScroll" -> repository.setCollapseTabsOnScroll(value.toFlag())
             "useLargeFeedDetailImages" -> repository.setUseLargeFeedDetailImages(value.toFlag())
             "imageQuality" -> repository.setImageQuality(value.toInt("imageQuality").coerceIn(1, 100))
+            "disableHdr" -> repository.setDisableHdr(value.toFlag())
             else -> throw IllegalArgumentException("Unsupported preference '$key'")
         }
     }
