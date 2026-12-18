@@ -17,6 +17,7 @@ import com.example.c001apk.compose.logic.repository.BlackListRepo
 import com.example.c001apk.compose.logic.repository.NetworkRepo
 import com.example.c001apk.compose.logic.repository.ProductComparisonRepo
 import com.example.c001apk.compose.logic.repository.ToggleResult
+import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.logic.state.FooterState
 import com.example.c001apk.compose.ui.base.BaseViewModel
@@ -24,6 +25,8 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -36,10 +39,12 @@ import kotlinx.coroutines.launch
 class TopicContentViewModel @AssistedInject constructor(
     @Assisted("url") var url: String,
     @Assisted("title") var title: String,
+    @Assisted initialSort: ProductSortType,
     networkRepo: NetworkRepo,
     blackListRepo: BlackListRepo,
     contentFilters: ContentFilterStore,
     private val productComparisonRepo: ProductComparisonRepo,
+    private val userPreferencesRepository: UserPreferencesRepository,
 ) : BaseViewModel(networkRepo, blackListRepo, contentFilters) {
 
     @AssistedFactory
@@ -47,10 +52,24 @@ class TopicContentViewModel @AssistedInject constructor(
         fun create(
             @Assisted("url") url: String,
             @Assisted("title") title: String,
+            initialSort: ProductSortType = ProductSortType.REPLY,
         ): TopicContentViewModel
     }
 
-    var sortType = ProductSortType.REPLY
+    var sortType = initialSort
+
+    fun rememberDiscussionSort(sort: ProductSortType) {
+        if (sort !in setOf(ProductSortType.REPLY, ProductSortType.DATELINE, ProductSortType.HOT)) return
+        viewModelScope.launch {
+            try {
+                userPreferencesRepository.setTopicSortType(sort.name)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: IOException) {
+                toastText = AppLanguage.getString(R.string.settings_device_save_failed)
+            }
+        }
+    }
 
     fun changeSort(sort: ProductSortType, requestUrl: String, pageTitle: String) {
         if (url == requestUrl) {

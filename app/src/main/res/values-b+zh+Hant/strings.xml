@@ -171,6 +171,8 @@
     <string name="settings_group_home_content">首頁內容</string>
     <string name="settings_home_tabs">首頁板塊</string>
     <string name="settings_home_tabs_summary">選擇並排序首頁顯示的標籤頁</string>
+    <string name="settings_auto_load_home_feed">啟動時自動載入首頁動態</string>
+    <string name="settings_auto_load_home_feed_summary">關閉後開啟應用不自動抓取首頁推薦，點選後再載入</string>
     <string name="settings_show_carousel">顯示輪播橫幅</string>
     <string name="settings_show_carousel_summary">首頁動態頂部的大圖推薦和活動橫幅</string>
     <string name="settings_show_channels">顯示頻道快捷入口</string>
@@ -179,6 +181,8 @@
     <string name="settings_show_topics_summary">首頁動態中的機型、話題等橫向或網格入口</string>
     <string name="settings_show_emoji">顯示酷安表情</string>
     <string name="settings_show_emoji_summary">將普通文字中的 [doge] 等表情程式碼顯示為圖片</string>
+    <string name="settings_fold_long_feeds">折疊過長動態</string>
+    <string name="settings_fold_long_feeds_summary">在資訊流中折疊較長的正文，點選展開檢視全部</string>
     <string name="settings_top_bar_style">頂欄樣式</string>
     <string name="settings_bottom_bar_style">底欄樣式</string>
     <string name="settings_bar_classic">經典</string>

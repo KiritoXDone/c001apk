@@ -273,8 +273,10 @@ internal class DebugAutomation(
             "prefsGet" -> describePreferences(entryPoint)
             "prefsSet" -> {
                 val key = request.optString("key")
+                val hasValue = request.has("value") && !request.isNull("value")
                 val value = request.optString("value")
-                require(key.isNotEmpty() && value.isNotEmpty()) {
+                val allowEmpty = key == "topicSortType"
+                require(key.isNotEmpty() && hasValue && (allowEmpty || value.isNotEmpty())) {
                     "prefsSet requires a non-empty key and value"
                 }
                 runBlocking { applyPreference(entryPoint, key, value) }
@@ -307,6 +309,9 @@ internal class DebugAutomation(
             .put("includeBeta", entryPoint.appUpdates().preferences.value.includeBeta)
             .put("collapseTabsOnScroll", preferences.collapseTabsOnScroll)
             .put("useLargeFeedDetailImages", preferences.useLargeFeedDetailImages)
+            .put("foldLongFeeds", preferences.foldLongFeeds)
+            .put("autoLoadHomeFeed", preferences.autoLoadHomeFeed)
+            .put("topicSortType", preferences.topicSortType)
             .put("imageQuality", preferences.imageQuality)
             .put("disableHdr", preferences.disableHdr)
             .put("foldCoinReplies", preferences.foldCoinReplies)
@@ -354,6 +359,15 @@ internal class DebugAutomation(
             "includeBeta" -> onMain { entryPoint.appUpdates().setIncludeBeta(value.toFlag()) }
             "collapseTabsOnScroll" -> repository.setCollapseTabsOnScroll(value.toFlag())
             "useLargeFeedDetailImages" -> repository.setUseLargeFeedDetailImages(value.toFlag())
+            "foldLongFeeds" -> repository.setFoldLongFeeds(value.toFlag())
+            "autoLoadHomeFeed" -> repository.setAutoLoadHomeFeed(value.toFlag())
+            "topicSortType" -> {
+                val normalized = value.trim().uppercase()
+                if (normalized !in setOf("", "REPLY", "DATELINE", "HOT")) {
+                    throw IllegalArgumentException("Unknown topicSortType '$value'")
+                }
+                repository.setTopicSortType(normalized)
+            }
             "imageQuality" -> repository.setImageQuality(value.toInt("imageQuality").coerceIn(1, 100))
             "disableHdr" -> repository.setDisableHdr(value.toFlag())
             "foldCoinReplies" -> repository.setFoldCoinReplies(value.toFlag())

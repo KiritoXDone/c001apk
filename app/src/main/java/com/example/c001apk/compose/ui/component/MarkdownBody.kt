@@ -38,6 +38,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 val LocalMarkdownRaw = staticCompositionLocalOf { false }
+private val LocalMarkdownLoadImages = staticCompositionLocalOf { true }
 
 @Composable
 fun RichPostText(
@@ -49,11 +50,13 @@ fun RichPostText(
     explicit: Boolean = false,
     coolapk: Boolean = true,
     selectable: Boolean = false,
+    loadImages: Boolean = true,
+    parsedContent: MarkdownContent? = null,
     onOpenLink: ((String, String?) -> Unit)? = null,
 ) {
     val source = text.orEmpty()
-    val content =
-        remember(source, explicit, coolapk) { MarkdownContent.parse(source, explicit, coolapk) }
+    val content = parsedContent
+        ?: remember(source, explicit, coolapk) { MarkdownContent.parse(source, explicit, coolapk) }
     if (LocalMarkdownRaw.current) {
         TextSelection(selectable, modifier) { Text(source, fontSize = textSize.sp) }
     } else if (!content.isMarkdown) {
@@ -74,7 +77,7 @@ fun RichPostText(
             overflow = TextOverflow.Ellipsis,
         )
     } else {
-        MarkdownBody(content, modifier, textSize, onOpenLink, selectable)
+        MarkdownBody(content, modifier, textSize, onOpenLink, selectable, loadImages)
     }
 }
 
@@ -85,6 +88,7 @@ fun MarkdownBody(
     textSize: Float = 16f,
     onOpenLink: ((String, String?) -> Unit)? = null,
     selectable: Boolean = false,
+    loadImages: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     val requesters =
@@ -113,13 +117,15 @@ fun MarkdownBody(
                 }
             }
         }
-    TextSelection(selectable, modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            content.document?.let { document ->
-                MarkdownContent.children(document).forEach {
-                    Block(it, content, requesters, textSize, open)
-                }
-            } ?: Text(content.source)
+    androidx.compose.runtime.CompositionLocalProvider(LocalMarkdownLoadImages provides loadImages) {
+        TextSelection(selectable, modifier) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                content.document?.let { document ->
+                    MarkdownContent.children(document).forEach {
+                        Block(it, content, requesters, textSize, open)
+                    }
+                } ?: Text(content.source)
+            }
         }
     }
 }
@@ -279,15 +285,25 @@ private fun Block(
                             visit(node)
                         }
                     }
+                val loadImages = LocalMarkdownLoadImages.current
                 images.forEach { img ->
-                    AsyncImage(
-                        model = img.destination,
-                        contentDescription = MarkdownContent.plainText(img),
-                        modifier =
-                            Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 420.dp).clickable {
-                                ImageShowUtil.startBigImgViewSimple(context, listOf(img.destination))
-                            },
-                    )
+                    if (loadImages) {
+                        AsyncImage(
+                            model = img.destination,
+                            contentDescription = MarkdownContent.plainText(img),
+                            modifier =
+                                Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 420.dp).clickable {
+                                    ImageShowUtil.startBigImgViewSimple(context, listOf(img.destination))
+                                },
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 160.dp)
+                                .background(surface),
+                        )
+                    }
                 }
             }
         }

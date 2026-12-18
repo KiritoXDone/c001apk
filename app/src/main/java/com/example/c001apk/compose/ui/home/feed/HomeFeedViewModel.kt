@@ -33,6 +33,7 @@ constructor(
     @Assisted("dataListUrl") var dataListUrl: String,
     @Assisted("dataListTitle") var dataListTitle: String,
     @Assisted("installTime") var installTime: String,
+    @Assisted("autoLoadHomeFeed") autoLoadHomeFeed: Boolean,
     networkRepo: NetworkRepo,
     blackListRepo: BlackListRepo,
     contentFilters: ContentFilterStore,
@@ -46,6 +47,9 @@ constructor(
     var recentFollowUpdates by mutableStateOf<HomeFeedResponse.Data?>(null)
         private set
 
+    var deferredInitialLoad by mutableStateOf(false)
+        private set
+
     private var recentUpdatesJob: Job? = null
 
     @AssistedFactory
@@ -55,6 +59,7 @@ constructor(
             @Assisted("dataListUrl") dataListUrl: String,
             @Assisted("dataListTitle") dataListTitle: String,
             @Assisted("installTime") installTime: String,
+            @Assisted("autoLoadHomeFeed") autoLoadHomeFeed: Boolean = true,
         ): HomeFeedViewModel
     }
 
@@ -63,7 +68,12 @@ constructor(
             installTime = System.currentTimeMillis().toString()
             setInstallTime()
         }
-        fetchData()
+        if (type == TabType.FEED && !autoLoadHomeFeed) {
+            deferredInitialLoad = true
+            loadingState = LoadingState.Empty
+        } else {
+            fetchData()
+        }
         loadRecentFollowUpdates()
     }
 
@@ -99,7 +109,21 @@ constructor(
             else -> throw IllegalArgumentException("invalid type: ${type.name}")
         }
 
+    override fun loadMore() {
+        if (deferredInitialLoad) {
+            deferredInitialLoad = false
+            loadingState = LoadingState.Loading
+            fetchData()
+            return
+        }
+        super.loadMore()
+    }
+
     override fun refresh() {
+        if (deferredInitialLoad) {
+            deferredInitialLoad = false
+            loadingState = LoadingState.Loading
+        }
         if (!isRefreshing) loadRecentFollowUpdates()
         firstLaunch = 0
         super.refresh()

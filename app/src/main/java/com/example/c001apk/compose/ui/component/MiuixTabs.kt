@@ -1,5 +1,7 @@
 package com.example.c001apk.compose.ui.component
 
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -8,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,10 +26,15 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,8 +43,11 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +57,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
@@ -77,6 +90,7 @@ internal fun MiuixPagerTabRow(
     onReselect: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
+    val tabAnnouncer = rememberPagerTabAnnouncerState(pagerState, tabs)
     MiuixTabRow(
         tabs = tabs,
         selectedTabIndex = pagerState.targetPage,
@@ -84,6 +98,7 @@ internal fun MiuixPagerTabRow(
             if (!pagerState.isScrollInProgress && index == pagerState.currentPage) {
                 onReselect()
             } else {
+                tabAnnouncer.markTabTap(index)
                 scope.launch { pagerState.springAnimateToPage(index) }
             }
         },
@@ -91,6 +106,72 @@ internal fun MiuixPagerTabRow(
         withContour = withContour,
         unreadCounts = unreadCounts,
     )
+}
+
+internal class PagerTabAnnouncerState {
+    internal var suppressedTapTarget by mutableStateOf<Int?>(null)
+
+    fun markTabTap(index: Int) {
+        suppressedTapTarget = index
+    }
+}
+
+// 仅在页面活跃、开启读屏且非直接点击标签切页（包括手势滑动和读屏翻页操作）时播报目标标签。
+@Composable
+internal fun rememberPagerTabAnnouncerState(
+    pagerState: PagerState,
+    tabs: List<String>,
+): PagerTabAnnouncerState {
+    val state = remember(pagerState) { PagerTabAnnouncerState() }
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val view = LocalView.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val currentResources by rememberUpdatedState(resources)
+    val currentTabs by rememberUpdatedState(tabs)
+    val currentLifecycleOwner by rememberUpdatedState(lifecycleOwner)
+    var lastSettledPage by remember(pagerState, tabs.size) {
+        mutableIntStateOf(pagerState.settledPage)
+    }
+    LaunchedEffect(pagerState) {
+        pagerState.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start) {
+                state.suppressedTapTarget = null
+            }
+        }
+    }
+    LaunchedEffect(pagerState, tabs.size) {
+        snapshotFlow { pagerState.settledPage to pagerState.isScrollInProgress }
+            .collect { (page, scrolling) ->
+                if (page != lastSettledPage) {
+                    lastSettledPage = page
+                    val suppressed = state.suppressedTapTarget == page
+                    if (!scrolling) state.suppressedTapTarget = null
+                    if (suppressed) return@collect
+                    val labels = currentTabs
+                    if (page !in labels.indices) return@collect
+                    if (!currentLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        return@collect
+                    }
+                    if (!view.isAttachedToWindow || !view.isShown) return@collect
+                    val manager =
+                        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+                    if (manager?.isEnabled != true || !manager.isTouchExplorationEnabled) return@collect
+                    val announcement = currentResources.getString(
+                        R.string.accessibility_tab_selected,
+                        labels[page],
+                        page + 1,
+                        labels.size,
+                    )
+                    // API 36 起弃用但仍保持事件派发，避免插入伪语义节点干扰读屏焦点的正常遍历。
+                    @Suppress("DEPRECATION")
+                    view.announceForAccessibility(announcement)
+                } else if (!scrolling) {
+                    state.suppressedTapTarget = null
+                }
+            }
+    }
+    return state
 }
 
 /** Shared collapse behavior for native tab styles hosted in the page header. */

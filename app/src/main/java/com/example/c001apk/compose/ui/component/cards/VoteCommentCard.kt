@@ -116,6 +116,7 @@ internal fun VoteCommentCard(
             isFeedContent = false,
             onViewFeed = onViewFeed,
             onCopyText = onCopyText,
+            onCardClick = if (feedId.isNotBlank()) ({ onViewFeed(feedId, false) }) else null,
         )
         Row(
             modifier = Modifier.padding(top = 2.dp),

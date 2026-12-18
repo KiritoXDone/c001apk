@@ -33,6 +33,8 @@ python .codex/skills/app-debug/scripts/run.py prefs.set --key includeBeta --valu
 | `showHomeCarousel`、`showHomeChannels`、`showSquare`、`recordHistory`、`checkUpdate`、`collapseTabsOnScroll` | `true`、`false` |
 | `includeBeta` | `true` 同时检查正式版和 Beta 版，`false` 仅检查正式版。此设置适用于 c001apk 的自动和手动检查 |
 | `useLargeFeedDetailImages` | `true` 使用大图布局，`false` 使用原布局 |
+| `foldLongFeeds`、`autoLoadHomeFeed` | `true`、`false` |
+| `topicSortType` | `""`、`REPLY`、`DATELINE`、`HOT` |
 | `imageQuality` | `1`～`100` |
 | `disableHdr` | `true`、`false` |
 | `foldCoinReplies` | `true`、`false` |

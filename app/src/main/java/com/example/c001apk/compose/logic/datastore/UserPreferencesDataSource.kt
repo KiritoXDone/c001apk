@@ -71,6 +71,18 @@ constructor(
         it.copy(useLargeFeedDetailImages = value)
     }
 
+    suspend fun setFoldLongFeeds(value: Boolean) = userPreferences.updateData {
+        it.copy(foldLongFeeds = value)
+    }
+
+    suspend fun setAutoLoadHomeFeed(value: Boolean) = userPreferences.updateData {
+        it.copy(autoLoadHomeFeed = value)
+    }
+
+    suspend fun setTopicSortType(value: String) = userPreferences.updateData {
+        it.copy(topicSortType = value)
+    }
+
     suspend fun setHideTradeLinkHint(value: Boolean) = userPreferences.updateData {
         it.copy(hideTradeLinkHint = value)
     }

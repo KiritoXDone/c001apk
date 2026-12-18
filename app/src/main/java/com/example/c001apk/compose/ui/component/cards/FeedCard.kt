@@ -4,6 +4,7 @@ import com.example.c001apk.compose.ui.contentfilter.FilteredContentNotice
 import com.example.c001apk.compose.logic.filter.FilterScope
 import com.example.c001apk.compose.logic.filter.filterInput
 
+import android.util.TypedValue
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,7 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
+import com.example.c001apk.compose.logic.markdown.MarkdownContent
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.feedPriceDisplay
 import com.example.c001apk.compose.logic.model.tradeLink
@@ -44,6 +47,7 @@ import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.util.openInBrowser
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
+import com.example.c001apk.compose.ui.component.CollapsibleFeedBody
 import com.example.c001apk.compose.ui.component.IconText
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.LinkText
@@ -52,6 +56,7 @@ import com.example.c001apk.compose.ui.component.MiuixMoreMenu
 import com.example.c001apk.compose.ui.component.NineImageView
 import com.example.c001apk.compose.ui.component.RichPostText
 import com.example.c001apk.compose.ui.component.rememberFeedCardExpansion
+import com.example.c001apk.compose.ui.theme.DefaultFontScale
 import com.example.c001apk.compose.ui.theme.cardBg
 import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.CookieUtil.isLogin
@@ -95,6 +100,7 @@ fun FeedCard(
     val expansion = if (isFeedContent) null else rememberFeedCardExpansion(data) {
         onViewFeed(data.id.orEmpty(), false)
     }
+    val openCardFeed: (() -> Unit)? = if (isFeedContent) null else expansion?.onOpen ?: ({ onViewFeed(data.id.orEmpty(), false) })
     Card(
         modifier =
             modifier
@@ -105,7 +111,7 @@ fun FeedCard(
                     else Modifier,
                 ),
         cornerRadius = if (isFeedContent) 0.dp else 16.dp,
-        onClick = if (isFeedContent) null else expansion?.onOpen ?: ({ onViewFeed(data.id.orEmpty(), false) }),
+        onClick = openCardFeed,
         onLongPress = { onCopyText(data.message) },
         showIndication = !isFeedContent,
     ) {
@@ -131,6 +137,7 @@ fun FeedCard(
             isFeedContent = isFeedContent,
             onViewFeed = onViewFeed,
             onCopyText = onCopyText,
+            onCardClick = openCardFeed,
             showTradeLinkHint = showTradeLinkHint,
             onDismissTradeLinkHint = onDismissTradeLinkHint,
             afterTitle = afterTitle,
@@ -274,6 +281,7 @@ fun FeedMessage(
     isFeedContent: Boolean,
     onViewFeed: (String, Boolean) -> Unit,
     onCopyText: (String?) -> Unit,
+    onCardClick: (() -> Unit)? = null,
     showTradeLinkHint: Boolean = false,
     onDismissTradeLinkHint: () -> Unit = {},
     afterTitle: (@Composable () -> Unit)? = null,
@@ -317,14 +325,57 @@ fun FeedMessage(
         Column(modifier.padding(top = 10.dp)) { afterTitle() }
     }
     if (!data.message.isNullOrEmpty()) {
-        RichPostText(
-            preview = !isFeedContent,
-            text = data.message,
-            textSize = 16f,
-            lineSpacingMultiplier = if (isFeedContent) 1.45f else 1.3f,
-            modifier = modifier.padding(top = 10.dp),
-            onOpenLink = onOpenLink,
-        )
+        val prefs = LocalUserPreferences.current
+        val foldLongFeeds = !isFeedContent && prefs.foldLongFeeds
+        if (foldLongFeeds) {
+            val parsedMarkdown = remember(data.message) {
+                MarkdownContent.parse(data.message, explicit = false, coolapk = true)
+            }
+            val density = LocalDensity.current
+            // 富文本由 TextView 按系统字体度量渲染，Markdown 由 Compose 文本渲染，分别换算实际行高。
+            val lineHeight = if (parsedMarkdown.isMarkdown) {
+                with(density) { (16f * 1.5f).sp.toDp() }
+            } else {
+                val textPx = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP,
+                    16f * prefs.fontScale * DefaultFontScale,
+                    context.resources.displayMetrics,
+                )
+                with(density) { (textPx * 1.46f).toDp() }
+            }
+            val foldKey = data.id?.takeIf(String::isNotBlank)?.let {
+                "${prefs.accountRevision}:$it:${data.message.hashCode()}"
+            }
+            CollapsibleFeedBody(
+                feedKey = foldKey,
+                maxHeight = lineHeight * 8f,
+                foldAbove = lineHeight * 12f,
+                fadeColor = cardBg(),
+                modifier = modifier.padding(top = 10.dp),
+                onFadeClick = onCardClick,
+                onFadeLongClick = { onCopyText(data.message) },
+            ) { allowRemoteMedia ->
+                RichPostText(
+                    preview = false,
+                    text = data.message,
+                    textSize = 16f,
+                    lineSpacingMultiplier = 1.3f,
+                    loadImages = allowRemoteMedia,
+                    parsedContent = parsedMarkdown,
+                    modifier = Modifier.fillMaxWidth(),
+                    onOpenLink = onOpenLink,
+                )
+            }
+        } else {
+            RichPostText(
+                preview = !isFeedContent,
+                text = data.message,
+                textSize = 16f,
+                lineSpacingMultiplier = if (isFeedContent) 1.45f else 1.3f,
+                modifier = modifier.padding(top = 10.dp),
+                onOpenLink = onOpenLink,
+            )
+        }
     }
 
     if (largeImages.isEmpty() && !data.picArr.isNullOrEmpty()) {

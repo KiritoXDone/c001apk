@@ -312,7 +312,19 @@ fun TopicScreen(
                 is LoadingState.Success -> {
                     val listPadding = PaddingValues(bottom = paddingValues.calculateBottomPadding())
                     if (pagerState != null) {
-                        HorizontalPager(state = pagerState) { index ->
+                        val tabKeys = remember(tabList) {
+                            val seen = hashMapOf<String, Int>()
+                            tabList.map { tab ->
+                                val base = "${tab.url.orEmpty()}:${tab.title.orEmpty()}"
+                                val count = seen.getOrDefault(base, 0)
+                                seen[base] = count + 1
+                                if (count == 0) base else "$base#$count"
+                            }
+                        }
+                        HorizontalPager(
+                            state = pagerState,
+                            key = { index -> tabKeys[index] },
+                        ) { index ->
                             TopBarScrollPage(pagerState.currentPage == index) {
                                 TopicContentScreen(
                                     refreshState = refreshState,
@@ -321,6 +333,7 @@ fun TopicScreen(
                                     listModifier = listModifier,
                                     entityType = viewModel.entityType,
                                     id = viewModel.id,
+                                    tabKey = tabKeys[index],
                                     url = tabList[index].url.orEmpty(),
                                     title = tabList[index].title.orEmpty(),
                                     productTitle = viewModel.title,

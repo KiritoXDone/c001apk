@@ -25,6 +25,8 @@
     <string name="action_export">匯出</string>
     <string name="action_collapse">收起</string>
     <string name="action_expand">展開</string>
+    <string name="home_feed_tap_to_load">點選載入動態</string>
+    <string name="accessibility_tab_selected">%1$s，標籤 %2$d/%3$d</string>
     <string name="status_loading">載入中…</string>
     <string name="status_sending">傳送中…</string>
     <string name="status_saving">儲存中…</string>

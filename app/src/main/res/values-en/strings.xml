@@ -89,6 +89,8 @@
     <string name="settings_group_home_content">Home content</string>
     <string name="settings_home_tabs">Home tabs</string>
     <string name="settings_home_tabs_summary">Choose and reorder the tabs shown on Home</string>
+    <string name="settings_auto_load_home_feed">Auto-load Home feed on launch</string>
+    <string name="settings_auto_load_home_feed_summary">When off, the Home feed loads only after you tap or pull to refresh</string>
     <string name="settings_show_carousel">Show carousel banner</string>
     <string name="settings_show_carousel_summary">Featured images and events at the top of the feed</string>
     <string name="settings_show_channels">Show channel shortcuts</string>
@@ -97,6 +99,8 @@
     <string name="settings_show_topics_summary">Device and topic entries in the feed</string>
     <string name="settings_show_emoji">Show Coolapk emoji</string>
     <string name="settings_show_emoji_summary">Render codes such as [doge] as images</string>
+    <string name="settings_fold_long_feeds">Collapse long posts</string>
+    <string name="settings_fold_long_feeds_summary">Clamp long post bodies in feeds with an expand toggle</string>
     <string name="settings_top_bar_style">Top bar style</string>
     <string name="settings_bottom_bar_style">Bottom bar style</string>
     <string name="settings_bar_classic">Classic</string>
