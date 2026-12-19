@@ -105,9 +105,8 @@ fun MainNavigation(
         }
     }
 
-    fun onOpenLink(url: String, title: String?) {
+    fun openLink(url: String, title: String?) =
         navigator.onOpenLink(context, url, title, onViewFeed = ::onViewFeed)
-    }
 
     fun closeDetail() {
         if (detailNavigator.canGoBack) {
@@ -154,7 +153,7 @@ fun MainNavigation(
                     onBadgeChanged = onBadgeChanged,
                     widthSizeClass = widthSizeClass,
                     onViewFeed = { id, isViewReply -> onViewFeed(id, isViewReply) },
-                    onOpenLink = ::onOpenLink,
+                    openLink = ::openLink,
                     onReport = ::onReport,
                 )
             }
@@ -189,7 +188,7 @@ fun MainNavigation(
                         targetReplyId = feed.replyId,
                         onViewUser = navigator::navigateToUser,
                         onViewFeed = { id, isViewReply -> onViewFeed(id, isViewReply) },
-                        onOpenLink = ::onOpenLink,
+                        openLink = ::openLink,
                         onCopyText = navigator::navigateToCopyText,
                         onReport = ::onReport,
                         onToggleSidebar = if (canSplit) ({ sidebarHidden = !sidebarHidden }) else null,

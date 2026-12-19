@@ -7,6 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.ui.component.FeedListEntry
 import com.example.c001apk.compose.ui.component.MiuixNavigationSheet
 import com.example.c001apk.compose.ui.component.cards.LocalDetailReplyHorizontalPadding
+import com.example.c001apk.compose.util.CoolapkLinkTarget
 import com.example.c001apk.compose.util.ReportType
 import com.example.c001apk.compose.util.Utils.richToString
 import com.example.c001apk.compose.util.copyText
@@ -19,7 +20,7 @@ internal fun FeedReplySheet(
     onDismiss: () -> Unit,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
-    onOpenLink: (String, String?) -> Unit,
+    onOpenLink: (String, String?) -> CoolapkLinkTarget,
     onReport: (String, ReportType) -> Unit,
     onLaunchReply: () -> Unit,
 ) {
@@ -47,8 +48,7 @@ internal fun FeedReplySheet(
                     onViewFeed(id, isViewReply)
                 },
                 onOpenLink = { url, title ->
-                    onDismiss()
-                    onOpenLink(url, title)
+                    if (onOpenLink(url, title) !is CoolapkLinkTarget.User) onDismiss()
                 },
                 onCopyText = {
                     context.copyText(it?.getAllLinkAndText?.richToString())

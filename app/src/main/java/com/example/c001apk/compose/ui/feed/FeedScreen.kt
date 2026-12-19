@@ -90,6 +90,7 @@ import com.example.c001apk.compose.ui.feed.reply.ReplyActivity
 import com.example.c001apk.compose.ui.feed.reply.VoteCommentTarget
 import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.CookieUtil.isLogin
+import com.example.c001apk.compose.util.CoolapkLinkTarget
 import com.example.c001apk.compose.util.ReportType
 import com.example.c001apk.compose.util.ShareType
 import com.example.c001apk.compose.util.makeToast
@@ -114,7 +115,7 @@ fun FeedScreen(
     targetReplyId: String? = null,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
-    onOpenLink: (String, String?) -> Unit,
+    openLink: (String, String?) -> CoolapkLinkTarget,
     onCopyText: (String?) -> Unit,
     onReport: (String, ReportType) -> Unit,
     onToggleSidebar: (() -> Unit)? = null,
@@ -130,6 +131,7 @@ fun FeedScreen(
 
     var rawMarkdown by rememberSaveable(id) { mutableStateOf(false) }
     val context = LocalContext.current
+    val onOpenLink: (String, String?) -> Unit = { url, title -> openLink(url, title) }
     val resources = LocalResources.current
     val layoutDirection = LocalLayoutDirection.current
     val showEntrySkeletons = !LocalNavTransitionScope.current.isRunning
@@ -861,7 +863,7 @@ fun FeedScreen(
                 onDismiss = viewModel::closeReplyThread,
                 onViewUser = onViewUser,
                 onViewFeed = onViewFeed,
-                onOpenLink = onOpenLink,
+                onOpenLink = openLink,
                 onReport = onReport,
                 onLaunchReply = ::launchReply,
             )

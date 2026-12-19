@@ -40,6 +40,7 @@ import com.example.c001apk.compose.ui.topic.TopicScreen
 import com.example.c001apk.compose.ui.user.UserScreen
 import com.example.c001apk.compose.ui.webview.WebViewScreen
 import com.example.c001apk.compose.util.CookieUtil
+import com.example.c001apk.compose.util.CoolapkLinkTarget
 import com.example.c001apk.compose.util.ReportType
 import com.example.c001apk.compose.util.openInBrowser
 import kotlin.math.max
@@ -56,10 +57,11 @@ internal fun AppDestinationContent(
     onBadgeChanged: (Int) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
     onViewFeed: (String, Boolean) -> Unit,
-    onOpenLink: (String, String?) -> Unit,
+    openLink: (String, String?) -> CoolapkLinkTarget,
     onReport: (String, ReportType) -> Unit,
 ) {
     val context = LocalContext.current
+    val onOpenLink: (String, String?) -> Unit = { url, title -> openLink(url, title) }
     when (route) {
         AppDestination.Main -> {
             MainScreen(
@@ -203,7 +205,7 @@ internal fun AppDestinationContent(
                 targetReplyId = route.replyId,
                 onViewUser = navigator::navigateToUser,
                 onViewFeed = onViewFeed,
-                onOpenLink = onOpenLink,
+                openLink = openLink,
                 onCopyText = navigator::navigateToCopyText,
                 onReport = onReport,
             )

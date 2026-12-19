@@ -20,8 +20,9 @@ fun AppNavigator.onOpenLink(
     title: String? = null,
     onSearch: ((String) -> Unit)? = null,
     onViewFeed: ((String, Boolean, String?) -> Unit)? = null,
-) {
-    when (val target = CoolapkLink.resolve(url, title)) {
+): CoolapkLinkTarget {
+    val target = CoolapkLink.resolve(url, title)
+    when (target) {
         is CoolapkLinkTarget.Feed -> {
             if (onViewFeed != null) onViewFeed(target.id, target.openReplies, target.replyId)
             else navigateToFeed(target.id, target.openReplies, target.replyId)
@@ -82,6 +83,7 @@ fun AppNavigator.onOpenLink(
         CoolapkLinkTarget.Unsupported ->
             context.makeToast(context.getString(R.string.link_unsupported))
     }
+    return target
 }
 
 
