@@ -78,22 +78,15 @@ fun TopicScreen(
 
     val viewModel =
         hiltViewModel<TopicViewModel, TopicViewModel.ViewModelFactory>(key = tag ?: id) { factory ->
-            factory.create(
-                url =
-                    when {
-                        !tag.isNullOrEmpty() -> "/v6/topic/newTagDetail"
-                        !id.isNullOrEmpty() -> "/v6/product/detail"
-                        else -> throw IllegalArgumentException("empty param")
-                    },
-                tag = tag,
-                id = id,
-            )
+            factory.create(tag = tag, id = id)
         }
 
     val context = LocalContext.current
     val density = LocalDensity.current
     val prefs = LocalUserPreferences.current
     val topicData = (viewModel.topicState as? LoadingState.Success)?.response
+    val ratings = viewModel.productRatings
+    var showRatings by rememberSaveable(id) { mutableStateOf(false) }
     val detailState = key(topicData != null) { rememberCollapsingToolbarScaffoldState() }
     val showTopBarTitle by remember(detailState) {
         derivedStateOf { detailState.toolbarState.progress < TOP_BAR_TITLE_REVEAL_PROGRESS }
@@ -278,7 +271,13 @@ fun TopicScreen(
                     }
                     else -> null
                 }
-                TopicDescriptionHeader(data, followAction, modifier)
+                TopicDescriptionHeader(
+                    data = data,
+                    followAction = followAction,
+                    modifier = modifier,
+                    rating = ratings?.selectedRating,
+                    onShowRatings = { showRatings = true },
+                )
             }
         },
         tabs = {
@@ -352,6 +351,16 @@ fun TopicScreen(
                 }
             }
         }
+    }
+
+    if (showRatings && ratings != null && topicData != null) {
+        ProductRatingSheet(
+            title = topicData.title.orEmpty(),
+            state = ratings,
+            onDismiss = { showRatings = false },
+            onViewUser = onViewUser,
+            onViewFeed = { onViewFeed(it, false) },
+        )
     }
 
     viewModel.toastText?.let {

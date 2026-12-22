@@ -229,10 +229,6 @@ class NetworkRepo internal constructor(
         ).await(expectedAccountRevision)
     }
 
-    suspend fun getProductLayout(id: String) = fire {
-        Result.success(apiService.getProductLayout(id).await())
-    }
-
     suspend fun getProductConfig(id: String) = fire {
         val response = apiService.getProductConfig(id).await()
         val sections = response.configSections()

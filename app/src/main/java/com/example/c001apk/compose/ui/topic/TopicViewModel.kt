@@ -14,13 +14,16 @@ import com.example.c001apk.compose.logic.network.ApiFailures
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.repository.BlackListRepo
 import com.example.c001apk.compose.logic.repository.NetworkRepo
+import com.example.c001apk.compose.logic.repository.ProductRatingRepository
 import com.example.c001apk.compose.logic.state.LoadingState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -28,10 +31,10 @@ import kotlinx.coroutines.launch
  */
 @HiltViewModel(assistedFactory = TopicViewModel.ViewModelFactory::class)
 class TopicViewModel @AssistedInject constructor(
-    @Assisted("url") val url: String,
     @Assisted("tag") val tag: String?,
     @Assisted("id") var id: String?,
     private val networkRepo: NetworkRepo,
+    private val productRepository: ProductRatingRepository,
     private val blackListRepo: BlackListRepo,
     private val localFollows: LocalFollowStore,
 ) : ViewModel() {
@@ -39,7 +42,6 @@ class TopicViewModel @AssistedInject constructor(
     @AssistedFactory
     interface ViewModelFactory {
         fun create(
-            @Assisted("url") url: String,
             @Assisted("tag") tag: String?,
             @Assisted("id") id: String?,
         ): TopicViewModel
@@ -47,10 +49,8 @@ class TopicViewModel @AssistedInject constructor(
 
     var topicState by mutableStateOf<LoadingState<HomeFeedResponse.Data>>(LoadingState.Loading)
         private set
-
-    init {
-        fetchTopicLayout()
-    }
+    internal var productRatings: ProductRatingState? = null
+        private set
 
     lateinit var entityType: String
     lateinit var title: String
@@ -62,6 +62,10 @@ class TopicViewModel @AssistedInject constructor(
     var isFollowed by mutableStateOf(false)
     var isBlocked by mutableStateOf(false)
         private set
+
+    init {
+        fetchTopicLayout()
+    }
 
     val localFollowTarget: LocalFollowTarget?
         get() {
@@ -87,25 +91,40 @@ class TopicViewModel @AssistedInject constructor(
     }
 
     private fun fetchTopicLayout() {
-        viewModelScope.launch(Dispatchers.IO) {
-            networkRepo.getTopicLayout(url, tag, id)
-                .collect { state ->
-                    if (state is LoadingState.Success) {
-                        val response = state.response
-                        id = response.id
-                        entityType = response.entityType.orEmpty()
-                        title = response.title.orEmpty()
-                        tabList = response.tabList
-                        productConfigRows = response.configRows.orEmpty()
-                        productLogo = response.logo
-                        selectedTab = response.selectedTab
-                        isFollowed = response.userAction?.follow == 1
-                        checkIsBlocked(title)
-                    }
-                    topicState = state
-                }
+        viewModelScope.launch {
+            val state = if (!tag.isNullOrEmpty()) {
+                networkRepo.getTopicLayout("/v6/topic/newTagDetail", tag, id).first()
+            } else {
+                loadProduct(requireNotNull(id))
+            }
+            if (state is LoadingState.Success) {
+                val response = state.response
+                id = response.id
+                entityType = response.entityType.orEmpty()
+                title = response.title.orEmpty()
+                tabList = response.tabList
+                productConfigRows = response.configRows.orEmpty()
+                productLogo = response.logo
+                selectedTab = response.selectedTab
+                isFollowed = response.userAction?.follow == 1
+                checkIsBlocked(title)
+            }
+            topicState = state
         }
     }
+
+    private suspend fun loadProduct(productId: String): LoadingState<HomeFeedResponse.Data> =
+        try {
+            val layout = productRepository.product(productId)
+            productRatings = layout.ratings.takeIf { it.isNotEmpty() }?.let {
+                ProductRatingState(it, productId, productRepository, viewModelScope)
+            }
+            LoadingState.Success(layout.product)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            LoadingState.Error(ApiFailures.safeMessage(e))
+        }
 
     fun refresh() {
         topicState = LoadingState.Loading

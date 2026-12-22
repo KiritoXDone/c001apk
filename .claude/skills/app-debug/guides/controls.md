@@ -40,6 +40,8 @@ python .codex/skills/app-debug/scripts/run.py control.wait --text 搜索结果 -
 
 验证问答时，搜索并筛选「问题」，在详情页切换热门、点赞、最新排序，打开回答检查独立评论，再用 `question_view_answers` 返回问题。登录后可通过 `question_follow` 和 `question_write` 定位关注和写回答入口。游客和只读页面不显示这两个入口。
 
+验证数码评分时，通过 `product_rating_entry` 打开 `product_rating_sheet`，在 `product_rating_audience` 切换人群。在 `product_rating_period` 切换周期，点选图中日期核对评分和人数。在 `product_rating_stars` 和 `product_rating_filters` 组合筛选星级、详细评分与评语，检查翻页和清除筛选后的结果。仅有一组数据时，对应的切换栏会隐藏。
+
 ## 等待与动画观察
 
 `--wait frame` 等待动作后的下一个渲染帧，用于观察进行中的过渡；`--wait settled` 每 120 ms 采样一次语义签名（节点 id 与 bounds），连续两次相同即返回，上限 5 s；`--wait none` 立即返回。观察慢速过渡时先按 [动画](animations.md) 设置倍率，再配合 [截图](screenshots.md) 取帧。

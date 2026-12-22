@@ -152,11 +152,6 @@ interface ApiService {
         expectedAccountRevision: com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision? = null,
     ): Call<FeedContentResponse>
 
-    @GET("/v6/product/detail")
-    fun getProductLayout(
-        @Query("id") id: String,
-    ): Call<FeedContentResponse>
-
     @GET("/v6/product/config")
     fun getProductConfig(
         @Query("id") id: String,

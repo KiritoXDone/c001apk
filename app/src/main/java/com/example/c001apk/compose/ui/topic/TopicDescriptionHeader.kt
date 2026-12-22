@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.logic.model.ProductRating
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.MiuixAlertDialog
 import com.example.c001apk.compose.ui.component.MiuixDialogButton
@@ -47,6 +48,8 @@ internal data class TopicDescriptionFollowAction(
 internal fun TopicDescriptionHeader(
     data: HomeFeedResponse.Data,
     followAction: TopicDescriptionFollowAction?,
+    rating: ProductRating?,
+    onShowRatings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val description = remember(data.intro, data.description) {
@@ -68,7 +71,7 @@ internal fun TopicDescriptionHeader(
         stringResource(label, count.toLongOrNull()?.let { formatter.format(it) } ?: count)
     }.joinToString(" · ")
     val logo = data.logo?.takeIf(String::isNotBlank)
-    if (description == null && stats.isEmpty() && logo == null && followAction == null) return
+    if (description == null && stats.isEmpty() && logo == null && followAction == null && rating == null) return
 
     val colors = MiuixTheme.colorScheme
     val textStyles = MiuixTheme.textStyles
@@ -143,5 +146,6 @@ internal fun TopicDescriptionHeader(
         if (stats.isNotEmpty()) {
             Text(stats, style = textStyles.footnote1, color = colors.onSurfaceVariantSummary)
         }
+        if (rating != null) ProductRatingEntry(rating, onShowRatings)
     }
 }
