@@ -50,7 +50,12 @@ class MarkdownContent private constructor(
                 StrikethroughExtension.builder().requireTwoTildes(true).build(),
                 TaskListItemsExtension.create(),
             )
-        private val parser = Parser.builder().extensions(extensions).maxOpenBlockParsers(64).build()
+        private val parser =
+            Parser.builder()
+                .extensions(extensions)
+                .customInlineContentParserFactory(LiteralInlineParser)
+                .maxOpenBlockParsers(64)
+                .build()
         private val plainHtmlRenderer =
             HtmlRenderer.builder().extensions(extensions).escapeHtml(true).build()
 
