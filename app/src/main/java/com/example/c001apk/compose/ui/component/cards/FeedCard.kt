@@ -485,7 +485,13 @@ fun FeedMessage(
                         .background(MiuixTheme.colorScheme.surface)
                         .combinedClickable(
                             onClick = {
-                                onViewFeed(data.id.orEmpty(), true)
+                                val replyId = reply.id?.toLongOrNull()?.takeIf { it > 0 }
+                                    ?: reply.rid?.takeIf { it > 0 }
+                                if (!isFeedContent && replyId != null && !data.id.isNullOrBlank()) {
+                                    onOpenLink("/feed/${data.id}?rid=$replyId", null)
+                                } else {
+                                    onViewFeed(data.id.orEmpty(), true)
+                                }
                             },
                             onLongClick = {
                                 onCopyText(reply.message)
