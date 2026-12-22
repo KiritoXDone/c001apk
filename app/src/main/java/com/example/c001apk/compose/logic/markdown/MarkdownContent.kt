@@ -46,7 +46,8 @@ class MarkdownContent private constructor(
         private val extensions =
             listOf(
                 TablesExtension.builder().maxCells(4096).build(),
-                StrikethroughExtension.create(),
+                // 保留表示语气和数值范围的单个波浪号。
+                StrikethroughExtension.builder().requireTwoTildes(true).build(),
                 TaskListItemsExtension.create(),
             )
         private val parser = Parser.builder().extensions(extensions).maxOpenBlockParsers(64).build()
