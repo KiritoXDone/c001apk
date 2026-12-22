@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.component
 
+import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -45,6 +46,7 @@ fun CoilLoader(
         val context = LocalContext.current
         val imageUrl = remember(it) { it.http2https }
         val isGif = remember(imageUrl) { imageUrl.isGifUrl }
+        val playback = if (isGif) rememberInlineGifPlayback() else null
         var failed by remember(imageUrl) { mutableStateOf(false) }
         var attempt by remember(imageUrl) { mutableIntStateOf(0) }
         val userAgent = prefs.userAgent
@@ -82,9 +84,16 @@ fun CoilLoader(
                 contentDescription = null,
                 contentScale = contentScale,
                 colorFilter = composeColorFilter,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(playback?.modifier ?: Modifier),
+                onLoading = { playback?.onPlaybackChange = null },
                 onSuccess = {
                     failed = false
+                    val animation = it.result.drawable as? Animatable
+                    if (animation != null) {
+                        playback?.onPlaybackChange = { visible ->
+                            if (visible) animation.start() else animation.stop()
+                        }
+                    }
                     onSuccess?.invoke(it.result.drawable)
                 },
                 onError = {

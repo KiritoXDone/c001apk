@@ -31,9 +31,12 @@ import android.util.AttributeSet
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.compose.ui.geometry.Rect
 import androidx.core.view.setPadding
+import androidx.lifecycle.LifecycleOwner
 import coil.dispose
 import coil.request.CachePolicy
+import coil.target.ImageViewTarget
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.constant.Constants.SUFFIX_THUMBNAIL
@@ -178,14 +181,32 @@ constructor(
 
     fun getImageViewAt(position: Int) = getChildAt(position) as? ImageView
 
+    internal fun updateGifPlayback(visible: Boolean, bounds: Rect?) {
+        for (i in 0 until childCount) {
+            val child = getChildAt(i) as BadgedImageView
+            val target = child.gifTarget ?: continue
+            target.isVisible = visible && (
+                bounds == null || !bounds.isEmpty &&
+                    child.bottom > bounds.top && child.top < bounds.bottom &&
+                    child.right > bounds.left && child.left < bounds.right
+            )
+        }
+    }
+
+    private fun BadgedImageView.releaseImage() {
+        gifTarget?.isVisible = false
+        gifTarget = null
+        dispose()
+        setImageDrawable(null)
+        setTag(R.id.image_request_binding, null)
+    }
+
     fun resetForReuse() {
         urlList = emptyList()
         lastLoadStyle = null
         for (i in 0 until childCount) {
             val child = getChildAt(i) as? BadgedImageView ?: continue
-            child.dispose()
-            child.setImageDrawable(null)
-            child.setTag(R.id.image_request_binding, null)
+            child.releaseImage()
             child.clearBadge()
             child.clearColorFilter()
         }
@@ -226,7 +247,7 @@ constructor(
         generateChildrenLayout(normalized.size)
         if (childCount > normalized.size) {
             for (i in normalized.size until childCount) {
-                (getChildAt(i) as? BadgedImageView)?.dispose()
+                (getChildAt(i) as? BadgedImageView)?.releaseImage()
             }
             removeViews(normalized.size, childCount - normalized.size)
         }
@@ -235,6 +256,9 @@ constructor(
             val originalUrl = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING)
             val isGif = originalUrl.isGifUrl
             val imageView = obtainChildView(index)
+            if (!isGif) imageView.gifTarget?.isVisible = false
+            val gifTarget = if (isGif) imageView.gifTarget ?: GridGifTarget(imageView) else null
+            imageView.gifTarget = gifTarget
             imageView.apply {
                 colorPrimaryContainer = this@NineGridImageView.colorPrimaryContainer
                 colorOnPrimaryContainer = this@NineGridImageView.colorOnPrimaryContainer
@@ -276,7 +300,8 @@ constructor(
                 diskCachePolicy(CachePolicy.ENABLED)
                 diskCacheKey(url)
                 crossfade(200)
-                if (isGif) {
+                if (gifTarget != null) {
+                    target(gifTarget)
                     decoderFactory(sharedGifDecoderFactory)
                 }
                 addHeader("User-Agent", userAgent)
@@ -287,5 +312,27 @@ constructor(
 
     private companion object {
         const val DARK_OVERLAY_COLOR = 0x2D000000
+    }
+}
+
+// Coil 在请求完成和宿主恢复时都会自动启动动图。只在所在格可见时向目标转发启动事件。
+internal class GridGifTarget(view: ImageView) : ImageViewTarget(view) {
+    private var startedOwner: LifecycleOwner? = null
+    var isVisible = false
+        set(value) {
+            if (field == value) return
+            field = value
+            val owner = startedOwner ?: return
+            if (value) super.onStart(owner) else super.onStop(owner)
+        }
+
+    override fun onStart(owner: LifecycleOwner) {
+        startedOwner = owner
+        if (isVisible) super.onStart(owner)
+    }
+
+    override fun onStop(owner: LifecycleOwner) {
+        startedOwner = null
+        super.onStop(owner)
     }
 }

@@ -3,6 +3,7 @@ package com.example.c001apk.compose.ui.component
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.c001apk.compose.constant.Constants.SUFFIX_THUMBNAIL
@@ -46,16 +47,32 @@ fun NineImageView(
             urls.map { it.toPreviewUrl() } to resolvedSingleSize
         }
 
+    val hasGif = remember(previewUrls) {
+        previewUrls.any { it.replace(SUFFIX_THUMBNAIL, "").isGifUrl }
+    }
+    val playback = if (hasGif) rememberInlineGifPlayback() else null
+    val playbackModifier = when {
+        playback == null -> Modifier
+        previewUrls.size > 1 -> playback.gridModifier
+        else -> playback.modifier
+    }
     AndroidView(
-        modifier = modifier,
+        modifier = modifier.then(playbackModifier),
         factory = { NineGridImageView(it) },
         onReset = { it.resetForReuse() },
+        onRelease = { it.resetForReuse() },
         update = { imageView ->
             imageView.isSingle = isSingle
             imageView.userAgent = prefs.userAgent
             imageView.colorPrimaryContainer = primaryContainer
             imageView.colorOnPrimaryContainer = onPrimaryContainer
             imageView.setUrlList(previewUrls, singleImageSize)
+            if (playback != null) {
+                playback.onPlaybackChange = { visible ->
+                    val bounds = if (previewUrls.size > 1) playback.visibleBounds ?: Rect.Zero else null
+                    imageView.updateGifPlayback(visible, bounds)
+                }
+            }
         },
     )
 }

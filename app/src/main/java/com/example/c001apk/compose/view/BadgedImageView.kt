@@ -27,6 +27,7 @@ import com.example.c001apk.compose.util.dp
 class BadgedImageView(
     context: Context,
 ) : RoundedImageView(context) {
+    internal var gifTarget: GridGifTarget? = null
     private var badgeBoundsSet = false
     private var badge: Drawable? = null
     private var badgeWidth = 0
