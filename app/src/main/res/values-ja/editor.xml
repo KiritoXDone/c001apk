@@ -36,4 +36,18 @@
     <string name="captcha_failed">認証に失敗しました。再試行してください。</string>
     <string name="captcha_hint">下の手順に従って認証を完了してください</string>
     <string name="captcha_init_failed">認証を初期化できません。「再読み込み」をタップしてください。</string>
+    <string name="question_sort_likes">いいね順</string>
+    <string name="question_follow">質問をフォロー</string>
+    <string name="question_view">質問を見る</string>
+    <string name="question_write">回答を書く</string>
+    <string name="question_answer_published">回答を投稿しました</string>
+    <string name="editor_publish_answer">回答を投稿</string>
+    <string name="editor_reopen_question">質問を開き直してから回答してください</string>
+    <string name="editor_answer_hint">回答を入力…</string>
+    <plurals name="question_followers">
+        <item quantity="other">フォロワー %1$d 人</item>
+    </plurals>
+    <plurals name="question_view_answers">
+        <item quantity="other">回答 %1$d 件を表示</item>
+    </plurals>
 </resources>

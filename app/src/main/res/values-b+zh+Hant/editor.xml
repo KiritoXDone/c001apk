@@ -36,4 +36,18 @@
     <string name="captcha_failed">驗證未透過，請重試</string>
     <string name="captcha_hint">請按下方提示完成人機驗證</string>
     <string name="captcha_init_failed">初始化失敗，請重新載入</string>
+    <string name="question_sort_likes">按讚</string>
+    <string name="question_follow">關注問題</string>
+    <string name="question_view">查看問題</string>
+    <string name="question_write">寫回答</string>
+    <string name="question_answer_published">回答已發佈</string>
+    <string name="editor_publish_answer">發佈回答</string>
+    <string name="editor_reopen_question">請重新開啟問題後再回答</string>
+    <string name="editor_answer_hint">寫下你的回答…</string>
+    <plurals name="question_followers">
+        <item quantity="other">%1$d 人關注</item>
+    </plurals>
+    <plurals name="question_view_answers">
+        <item quantity="other">查看全部 %1$d 個回答</item>
+    </plurals>
 </resources>

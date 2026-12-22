@@ -35,4 +35,18 @@
     <string name="captcha_failed">验证未通过，请重试</string>
     <string name="captcha_hint">请按下方提示完成人机验证</string>
     <string name="captcha_init_failed">初始化失败，请重新加载</string>
+    <string name="question_sort_likes">点赞</string>
+    <string name="question_follow">关注问题</string>
+    <string name="question_view">查看问题</string>
+    <string name="question_write">写回答</string>
+    <string name="question_answer_published">回答已发布</string>
+    <string name="editor_publish_answer">发布回答</string>
+    <string name="editor_reopen_question">请重新打开问题后再回答</string>
+    <string name="editor_answer_hint">写下你的回答…</string>
+    <plurals name="question_followers">
+        <item quantity="other">%1$d 人关注</item>
+    </plurals>
+    <plurals name="question_view_answers">
+        <item quantity="other">查看全部 %1$d 个回答</item>
+    </plurals>
 </resources>

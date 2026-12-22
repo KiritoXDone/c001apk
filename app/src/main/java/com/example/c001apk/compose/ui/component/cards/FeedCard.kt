@@ -157,7 +157,8 @@ fun FeedCard(
             isFeedContent = isFeedContent,
             ip = data.ipLocation.orEmpty(),
             dateline = data.dateline ?: 0,
-            replyNum = data.vote?.totalCommentNum?.toString() ?: data.replynum.orEmpty(),
+            replyNum = data.discussionCount,
+            isQuestion = data.isQuestionFeed,
             likeNum = data.likenum.orEmpty(),
             onViewFeed = {
                 onViewFeed(data.id.orEmpty(), true)
@@ -239,6 +240,7 @@ fun FeedBottomInfo(
     onViewFeed: () -> Unit,
     onLike: () -> Unit,
     like: Int?,
+    isQuestion: Boolean,
 ) {
 
     Row(
@@ -257,7 +259,7 @@ fun FeedBottomInfo(
         IconText(
             imageVector = MiuixIconVectors.reply,
             title = replyNum,
-            contentDescription = stringResource(R.string.action_view_replies),
+            contentDescription = stringResource(if (isQuestion) R.string.label_answer else R.string.action_view_replies),
             onClick = onViewFeed,
         )
 

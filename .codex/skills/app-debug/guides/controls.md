@@ -38,6 +38,8 @@ python .codex/skills/app-debug/scripts/run.py control.wait --text 搜索结果 -
 
 验证动态详情大图时，在「设置 → 外观 → 大图动态布局」选择「大图布局」，再打开服务端标记为大图的动态。通过 `feed_detail_photo_pager` 定位，多图横滑后点开第二张，核对全屏看图从第二张开始，返回后检查详情页图位。切回「原布局」后确认同一动态恢复原来的图片排版。
 
+验证问答时，搜索并筛选「问题」，在详情页切换热门、点赞、最新排序，打开回答检查独立评论，再用 `question_view_answers` 返回问题。登录后可通过 `question_follow` 和 `question_write` 定位关注和写回答入口。游客和只读页面不显示这两个入口。
+
 ## 等待与动画观察
 
 `--wait frame` 等待动作后的下一个渲染帧，用于观察进行中的过渡；`--wait settled` 每 120 ms 采样一次语义签名（节点 id 与 bounds），连续两次相同即返回，上限 5 s；`--wait none` 立即返回。观察慢速过渡时先按 [动画](animations.md) 设置倍率，再配合 [截图](screenshots.md) 取帧。

@@ -59,6 +59,7 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.logic.filter.CoinReplyFilter
 import com.example.c001apk.compose.logic.filter.ContentFilterEngine
+import com.example.c001apk.compose.logic.model.AnswerSort
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
@@ -86,6 +87,7 @@ import com.example.c001apk.compose.ui.component.cards.SkeletonCard
 import com.example.c001apk.compose.ui.component.cards.SkeletonType
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
+import com.example.c001apk.compose.ui.feed.reply.AnswerTarget
 import com.example.c001apk.compose.ui.feed.reply.ReplyActivity
 import com.example.c001apk.compose.ui.feed.reply.VoteCommentTarget
 import com.example.c001apk.compose.util.CookieUtil
@@ -215,6 +217,11 @@ fun FeedScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             result: ActivityResult ->
             if (result.resultCode == RESULT_OK) {
+                result.data?.let { AnswerTarget.fromIntent(it) }?.let { target ->
+                    viewModel.onAnswerPublished(target)
+                    context.makeToast(resources.getString(R.string.question_answer_published))
+                    return@rememberLauncherForActivityResult
+                }
                 result.data?.let { VoteCommentTarget.fromIntent(it) }?.let { target ->
                     viewModel.onVoteCommentPublished(target)
                     context.makeToast(resources.getString(R.string.feed_comment_published))
@@ -286,7 +293,8 @@ fun FeedScreen(
     var pendingPinReplaceReply by remember(id, currentPreferences.accountRevision) {
         mutableStateOf<HomeFeedResponse.Data?>(null)
     }
-    val foldCoinRepliesEnabled = currentPreferences.foldCoinReplies && filterData?.isVoteFeed != true
+    val isQuestion = filterData?.isQuestionFeed == true
+    val foldCoinRepliesEnabled = currentPreferences.foldCoinReplies && !isQuestion && filterData?.isVoteFeed != true
     val visibleTopReply = filterData?.topReplyRows?.firstOrNull()
         ?.takeUnless { contentFilter.shouldHide(it, FilterScope.COMMENT) }
     val rawVisibleReplyMe = filterData?.replyMeRows?.firstOrNull()
@@ -300,6 +308,7 @@ fun FeedScreen(
     val (coinReplyCount, visibleReplies) = remember(
         loadedReplies,
         foldCoinRepliesEnabled,
+        isQuestion,
         showCoinReplies,
         viewModel.topId,
         normalizedTargetReplyId,
@@ -308,7 +317,7 @@ fun FeedScreen(
         var coinCount = 0
         val visible = ArrayList<HomeFeedResponse.Data>(loadedReplies.size)
         for (reply in loadedReplies) {
-            if (contentFilter.shouldHide(reply, FilterScope.COMMENT)) {
+            if (contentFilter.shouldHide(reply, if (isQuestion) FilterScope.FEED else FilterScope.COMMENT)) {
                 continue
             }
             val isTarget = normalizedTargetReplyId != null && replyContainsTarget(reply, normalizedTargetReplyId)
@@ -458,7 +467,7 @@ fun FeedScreen(
                     actions = {
                         ReadingSidebarButton(sidebarHidden, onToggleSidebar)
                         if (viewModel.feedState is LoadingState.Success) {
-                            if (isLogin && filterData?.isVoteFeed != true) {
+                            if (isLogin && !isQuestion && filterData?.isVoteFeed != true) {
                                 MiuixToolbarIconButton(
                                     onClick = rememberHapticClick {
                                         viewModel.replyId = viewModel.id
@@ -669,6 +678,7 @@ fun FeedScreen(
                                 onCopyText = onCopyText,
                                 onReport = onReport,
                                 onComments = { scope.launch { replyListState.animateScrollToItem(replyStartIndex) } },
+                                onWriteAnswer = { target -> launchEditor(target.editorIntent(context)) },
                             )
                         }
                     },
@@ -713,13 +723,18 @@ fun FeedScreen(
                                 )
                             } else FeedReplySortCard(
                                 replyCount = viewModel.replyCount,
-                                selected = selected,
+                                selected = if (isQuestion) viewModel.answerSort.ordinal else selected,
+                                isQuestion = isQuestion,
                                 updateSortReply = { index ->
-                                    setReplyType(index)
                                     if (shouldShowSortCard) {
                                         replyListState.requestScrollToItem(replyStartIndex)
                                     }
-                                    viewModel.refresh()
+                                    if (isQuestion) {
+                                        viewModel.changeAnswerSort(AnswerSort.entries[index])
+                                    } else {
+                                        setReplyType(index)
+                                        viewModel.refresh()
+                                    }
                                 },
                             )
                         }
@@ -732,6 +747,7 @@ fun FeedScreen(
                             currentPreferences.isLogin &&
                                 !state.isPublic &&
                                 !response.isVoteFeed &&
+                                !response.isQuestionFeed &&
                                 response.uid == currentPreferences.uid
                         val onToggleReplyTop: ((HomeFeedResponse.Data) -> Unit)? = if (canPinReply) {
                             { reply ->

@@ -151,7 +151,7 @@ data class HomeFeedResponse(
         val secondHandInfo: SecondHandInfo? = null,
         @SerializedName("extraData")
         @JsonAdapter(EmbeddedObjectAdapter::class)
-        val priceSummary: PurchasePriceInfo? = null,
+        val extraData: FeedExtraData? = null,
         val fetchType: String?,
         val entityTemplate: String?,
         var entities: MutableList<Entities>?,
@@ -218,12 +218,31 @@ data class HomeFeedResponse(
         val isShowAiAssistant: Int? = null,
         @SerializedName("is_html_article")
         val htmlArticleType: Int? = null,
+        @SerializedName(value = "question_answer_num", alternate = ["questionAnswerNum"])
+        val questionAnswerCount: Int? = null,
+        @SerializedName(value = "question_follow_num", alternate = ["questionFollowNum"])
+        val questionFollowerCount: Int? = null,
     ) : Parcelable {
         val isLargeImageFeed: Boolean
             get() = htmlArticleType == 2
 
         val isVoteFeed: Boolean
             get() = vote != null || feedType == "vote"
+
+        val isQuestionFeed: Boolean
+            get() = feedType == "question"
+
+        val isQuestionFollowed: Boolean
+            get() = (userAction?.follow ?: isFollow) == 1
+
+        val questionFollowers: Int?
+            get() = questionFollowerCount ?: followNum?.toIntOrNull()
+
+        val discussionCount: String
+            get() = when {
+                isQuestionFeed -> questionAnswerCount?.toString() ?: replynum ?: "0"
+                else -> vote?.totalCommentNum?.toString() ?: replynum.orEmpty()
+            }
 
         val hasAiAssistant: Boolean
             get() = isShowAiAssistant == 1 && !aiAccessKey.isNullOrBlank()

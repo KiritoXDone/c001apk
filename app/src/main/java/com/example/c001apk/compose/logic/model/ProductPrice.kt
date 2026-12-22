@@ -12,7 +12,7 @@ data class PurchasePriceInfo(
     @SerializedName("config_id") val configId: String? = null,
     @SerializedName("update_time") val updateTime: String? = null,
     @SerializedName("feed_id") val feedId: String? = null,
-) : Parcelable
+) : FeedExtraData
 
 @Parcelize
 data class SecondHandInfo(
@@ -77,6 +77,6 @@ fun HomeFeedResponse.Data.feedPriceDisplay(): FeedPriceDisplay? {
 }
 
 fun HomeFeedResponse.Data.purchasePriceSummary(): PurchasePriceInfo? =
-    priceSummary?.takeIf {
+    (extraData as? PurchasePriceInfo)?.takeIf {
         entityTemplate == "subTabFeedCard6" && it.finalPrice.asProductPrice() != null
     }

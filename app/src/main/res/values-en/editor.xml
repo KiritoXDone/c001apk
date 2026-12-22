@@ -35,4 +35,20 @@
     <string name="captcha_failed">Verification failed. Try again.</string>
     <string name="captcha_hint">Follow the instructions below to complete verification</string>
     <string name="captcha_init_failed">Could not initialize verification. Tap Reload.</string>
+    <string name="question_sort_likes">Likes</string>
+    <string name="question_follow">Follow question</string>
+    <string name="question_view">View question</string>
+    <string name="question_write">Write answer</string>
+    <string name="question_answer_published">Answer posted</string>
+    <string name="editor_publish_answer">Post answer</string>
+    <string name="editor_reopen_question">Reopen the question to post an answer</string>
+    <string name="editor_answer_hint">Write your answer…</string>
+    <plurals name="question_followers">
+        <item quantity="one">%1$d follower</item>
+        <item quantity="other">%1$d followers</item>
+    </plurals>
+    <plurals name="question_view_answers">
+        <item quantity="one">View %1$d answer</item>
+        <item quantity="other">View all %1$d answers</item>
+    </plurals>
 </resources>

@@ -57,6 +57,7 @@ import com.example.c001apk.compose.databinding.ItemCaptchaBinding
 import com.example.c001apk.compose.logic.datastore.ReplyDraftImage
 import com.example.c001apk.compose.logic.datastore.ReplyDraftStore
 import com.example.c001apk.compose.logic.datastore.ReplyEditorDraft
+import com.example.c001apk.compose.logic.model.ANSWER_TYPE
 import com.example.c001apk.compose.logic.model.VOTE_COMMENT_TYPE
 import com.example.c001apk.compose.ui.component.createMiuixLoadingDialog
 import com.example.c001apk.compose.ui.component.MiuixViewDialogBuilder
@@ -116,6 +117,9 @@ class ReplyActivity :
     private val voteCommentTarget by lazy {
         if (type == VOTE_COMMENT_TYPE) VoteCommentTarget.fromIntent(intent) else null
     }
+    private val answerTarget by lazy {
+        if (type == ANSWER_TYPE) AnswerTarget.fromIntent(intent) else null
+    }
     private val rid: String? by lazy { intent.getStringExtra("rid") }
     private val username: String? by lazy { intent.getStringExtra("username") }
 
@@ -145,6 +149,7 @@ class ReplyActivity :
         val editorType = type ?: return@lazy null
         val target = when (editorType) {
             "createFeed" -> listOf(editorType, targetType.orEmpty(), targetId.orEmpty())
+            ANSWER_TYPE -> answerTarget?.let { listOf(editorType, it.questionId) }
             VOTE_COMMENT_TYPE -> voteCommentTarget?.let {
                 listOf(editorType, it.voteId, it.anonymous.toString())
             }
@@ -193,9 +198,11 @@ class ReplyActivity :
                 androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
             else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
         super.onCreate(savedInstanceState)
-        if (type == VOTE_COMMENT_TYPE && voteCommentTarget?.isCurrentAccount() != true) {
+        if ((type == VOTE_COMMENT_TYPE && voteCommentTarget?.isCurrentAccount() != true) ||
+            (type == ANSWER_TYPE && answerTarget?.isCurrentAccount() != true)
+        ) {
             pendingShowKeyboard = false
-            makeToast(getString(R.string.editor_reopen_vote))
+            makeToast(getString(if (type == ANSWER_TYPE) R.string.editor_reopen_question else R.string.editor_reopen_vote))
             finish()
             return
         }
@@ -345,6 +352,7 @@ class ReplyActivity :
         viewModel.type = type
         viewModel.rid = rid
         viewModel.voteCommentTarget = voteCommentTarget
+        viewModel.answerTarget = answerTarget
 
         initView()
         initEditText()
@@ -667,7 +675,7 @@ class ReplyActivity :
                     if (it) {
                         draftKey?.let { key -> draftStore.save(key, null) }
                         closeDialog()
-                        val intent = voteCommentTarget?.resultIntent() ?: Intent().apply {
+                        val intent = answerTarget?.resultIntent() ?: voteCommentTarget?.resultIntent() ?: Intent().apply {
                             if (type == "createFeed") {
                                 this@ReplyActivity.makeToast(getString(R.string.editor_published))
                             } else {
@@ -747,6 +755,14 @@ class ReplyActivity :
     }
 
     private fun initPage() {
+        answerTarget?.let { target ->
+            binding.checkBox.isVisible = false
+            binding.title.text = getString(R.string.question_write)
+            binding.publish.actionLabel = getString(R.string.editor_publish_answer)
+            binding.editText.hint = target.title.ifBlank { getString(R.string.editor_answer_hint) }
+            updateEditorState()
+            return
+        }
         voteCommentTarget?.let { target ->
             binding.checkBox.isVisible = false
             binding.title.text = getString(if (target.anonymous) R.string.editor_anonymous_comment else R.string.feed_write_comment)
@@ -1092,8 +1108,8 @@ class ReplyActivity :
 
     private fun publishDraft() {
         if (importingImages || preparingPublish) return
-        if (voteCommentTarget?.isCurrentAccount() == false) {
-            makeToast(getString(R.string.editor_account_changed))
+        if (answerTarget?.isCurrentAccount() == false || voteCommentTarget?.isCurrentAccount() == false) {
+            makeToast(getString(if (type == ANSWER_TYPE) R.string.editor_reopen_question else R.string.editor_account_changed))
             return
         }
         saveDraft()
@@ -1109,7 +1125,7 @@ class ReplyActivity :
                 targetType?.let { draft["targetType"] = it }
                 targetId?.let { draft["targetId"] = it }
             }
-            VOTE_COMMENT_TYPE -> Unit
+            VOTE_COMMENT_TYPE, ANSWER_TYPE -> Unit
             else -> draft["replyAndForward"] = if (binding.checkBox.isChecked) "1" else "0"
         }
         showDialog()

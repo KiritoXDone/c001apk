@@ -18,12 +18,14 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.settings.AppLanguage
 import androidx.lifecycle.viewModelScope
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
+import com.example.c001apk.compose.logic.model.AnswerSort
 import com.example.c001apk.compose.logic.model.FeedAiSummaryPlan
 import com.example.c001apk.compose.logic.model.FeedAiSummaryState
 import com.example.c001apk.compose.logic.model.FeedAiSummaryUpdate
 import com.example.c001apk.compose.logic.model.FeedArticleContentBean
 import com.example.c001apk.compose.logic.model.FeedEntity
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.logic.model.QuestionReference
 import com.example.c001apk.compose.logic.model.toFavoriteReplyEntity
 import com.example.c001apk.compose.logic.network.ApiFailures
 import com.example.c001apk.compose.logic.network.FeedAiSummaryProtocol
@@ -37,6 +39,7 @@ import com.example.c001apk.compose.logic.state.FooterState
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.base.BaseViewModel
 import com.example.c001apk.compose.ui.base.LikeType
+import com.example.c001apk.compose.ui.feed.reply.AnswerTarget
 import com.example.c001apk.compose.ui.feed.reply.VoteCommentTarget
 import com.example.c001apk.compose.util.CookieUtil
 import com.google.gson.Gson
@@ -82,6 +85,12 @@ constructor(
     private var discussMode: Int = 1
     var listType: String = "lastupdate_desc"
     var feedType: String = "feed"
+    private var isQuestionFeed = false
+    internal var answerSort by mutableStateOf(AnswerSort.HOT)
+        private set
+    internal var updatingQuestionFollow by mutableStateOf(false)
+        private set
+    private var questionFollowJob: kotlinx.coroutines.Job? = null
     private var blockStatus = 0
     var fromFeedAuthor = 0
 
@@ -567,7 +576,64 @@ constructor(
         val current = feedState as? LoadingState.Success ?: return
         val vote = current.response.vote?.takeIf { it.id == target.voteId } ?: return
         feedState = current.copy(response = current.response.copy(vote = vote.copy(userVoteCommentStatus = 1)))
-        refreshVoteFeed()
+        refreshFeedWithReplies()
+    }
+
+    internal fun changeAnswerSort(sort: AnswerSort) {
+        if (!isQuestionFeed || sort == answerSort) return
+        answerSort = sort
+        cancelFetch()
+        resetParams()
+        loadingState = LoadingState.Loading
+        footerState = FooterState.Success
+        isRefreshing = true
+        startDiscussion(id, CookieUtil.accountSession.revision)
+    }
+
+    internal fun toggleQuestionFollow() {
+        val state = feedState as? LoadingState.Success ?: return
+        val account = CookieUtil.accountSession
+        if (!state.response.isQuestionFeed || state.isPublic || !account.isLogin || updatingQuestionFollow) return
+        val questionId = id
+        val follow = !state.response.isQuestionFollowed
+        updatingQuestionFollow = true
+        questionFollowJob = viewModelScope.launch {
+            try {
+                val result = networkRepo.setQuestionFollow(questionId, follow, account.revision).first()
+                if (id != questionId || account.revision != CookieUtil.accountSession.revision) return@launch
+                result.exceptionOrNull()?.let {
+                    toastText = ApiFailures.safeMessage(it)
+                    return@launch
+                }
+                val current = feedState as? LoadingState.Success ?: return@launch
+                val feed = current.response
+                if (feed.isQuestionFollowed == follow) return@launch
+                val action = feed.userAction ?: HomeFeedResponse.UserAction(like = null)
+                feedState = current.copy(
+                    response = feed.copy(
+                        userAction = action.copy(follow = if (follow) 1 else 0),
+                        questionFollowerCount = feed.questionFollowers?.let {
+                            if (follow) it + 1 else (it - 1).coerceAtLeast(0)
+                        },
+                    ),
+                )
+            } finally {
+                if (id == questionId) updatingQuestionFollow = false
+            }
+        }
+    }
+
+    internal fun onAnswerPublished(target: AnswerTarget) {
+        val current = feedState as? LoadingState.Success ?: return
+        val feed = current.response
+        if (!target.isCurrentAccount() || feed.questionIdOrNull() != target.questionId) return
+        if (feed.isQuestionFeed) {
+            refreshFeedWithReplies()
+        } else {
+            val question = feed.extraData as? QuestionReference ?: return
+            val count = question.questionAnswerNum ?: return
+            feedState = current.copy(response = feed.copy(extraData = question.copy(questionAnswerNum = count + 1)))
+        }
     }
 
     init {
@@ -609,11 +675,16 @@ constructor(
                             feedUid = response.uid.orEmpty()
                             feedUsername = response.username.orEmpty()
                             isVoteFeed = response.isVoteFeed
-                            replyCount = response.vote?.totalCommentNum?.toString() ?: response.replynum.orEmpty()
+                            isQuestionFeed = response.isQuestionFeed
+                            replyCount = response.discussionCount
                             feedTypeName = response.feedTypeName.orEmpty()
                             feedType = response.feedType.orEmpty()
                             topId = null
                             meId = null
+                            if (response.isQuestionFeed) {
+                                response.topReplyRows = null
+                                response.replyMeRows = null
+                            }
 
                             articleList =
                                 runCatching {
@@ -662,12 +733,7 @@ constructor(
                                     }
                                 }
                             }
-                            guestReplyGate.start(
-                                isGuest = !CookieUtil.isLogin,
-                                isCurrent = { requestedId == id && revision == CookieUtil.accountSession.revision },
-                                onWaiting = { loadingState = LoadingState.Error(AppLanguage.getString(R.string.error_device_not_ready)) },
-                                onReady = ::fetchData,
-                            )
+                            startDiscussion(requestedId, revision)
 
                             if (CookieUtil.recordHistory) {
                                 historyFavoriteRepo.insertHistory(response.toFeedEntity(requestedId))
@@ -680,7 +746,7 @@ constructor(
                             val topReply = response.topReplyRows?.firstOrNull()
                             val matchedInTop = requestedReplyId != null && topReply != null &&
                                 (topReply.id == requestedReplyId || topReply.replyRows.orEmpty().any { it.id == requestedReplyId })
-                            if (!requestedReplyId.isNullOrBlank() && response.replyMeRows.isNullOrEmpty() && !matchedInTop && !state.isPublic) {
+                            if (!response.isQuestionFeed && !requestedReplyId.isNullOrBlank() && response.replyMeRows.isNullOrEmpty() && !matchedInTop && !state.isPublic) {
                                 fetchReplyAnchorFallback(requestedId, requestedReplyId, revision)
                             }
                         } else {
@@ -689,6 +755,18 @@ constructor(
                         }
                     }
             }
+    }
+
+    private fun startDiscussion(requestedId: String, revision: Long) {
+        guestReplyGate.start(
+            isGuest = !CookieUtil.isLogin,
+            isCurrent = { requestedId == id && revision == CookieUtil.accountSession.revision },
+            onWaiting = {
+                isRefreshing = false
+                loadingState = LoadingState.Error(AppLanguage.getString(R.string.error_device_not_ready))
+            },
+            onReady = ::fetchData,
+        )
     }
 
     private suspend fun formatNestedReplyRows(reply: HomeFeedResponse.Data) {
@@ -767,6 +845,7 @@ constructor(
     override suspend fun createVisibilityPredicate(
         filters: ContentFilterEngine,
     ): (HomeFeedResponse.Data) -> Boolean {
+        if (isQuestionFeed) return { filters.match(it, FilterScope.FEED) == null }
         val foldSettingEnabled = !isVoteFeed && preferences.data.first().foldCoinReplies
         val normalizedTarget = targetReplyId?.trim()?.takeIf { it.isNotEmpty() && it != "0" }
         // 每页到达时读取实时展开状态，避免翻页中途收起/展开导致漏补页或误暂停。
@@ -813,7 +892,9 @@ constructor(
     }
 
     override suspend fun customFetchData() =
-        if (isVoteFeed) {
+        if (isQuestionFeed) {
+            networkRepo.getAnswerList(id, answerSort, page, firstItem, lastItem)
+        } else if (isVoteFeed) {
             networkRepo.getVoteComments(id, page, firstItem, lastItem)
         } else networkRepo.getFeedContentReply(
             id,
@@ -830,6 +911,11 @@ constructor(
     override fun handleResponse(
         response: List<HomeFeedResponse.Data>,
     ): List<HomeFeedResponse.Data> {
+        if (isQuestionFeed) {
+            // 回答列表共用上方问题标题，每张回答卡仅展示作者和回答内容。
+            return response.filter { it.entityType == "feed" && !it.id.isNullOrBlank() }
+                .map { it.copy(entityId = it.entityId ?: it.id, messageTitle = null) }
+        }
         if (isVoteFeed) return response.distinctBy { it.entityId ?: it.id }
         response.forEach { item ->
             val authorTag = if (item.uid == feedUid) " [楼主]" else EMPTY_STRING
@@ -866,8 +952,8 @@ constructor(
                     isPull = false
                     return
                 }
-                if (isVoteFeed && isPull) {
-                    refreshVoteFeed()
+                if ((isVoteFeed || isQuestionFeed) && isPull) {
+                    refreshFeedWithReplies()
                     return
                 }
                 guestReplyGate.cancel()
@@ -889,7 +975,7 @@ constructor(
         }
     }
 
-    private fun refreshVoteFeed() {
+    private fun refreshFeedWithReplies() {
         guestReplyGate.cancel()
         cancelFetch()
         resetParams()
@@ -1490,6 +1576,10 @@ constructor(
         guestReplyGate.cancel()
         collections.reset()
         deleteJob?.cancel()
+        questionFollowJob?.cancel()
+        updatingQuestionFollow = false
+        answerSort = AnswerSort.HOT
+        isQuestionFeed = false
         voteJob?.cancel()
         aiSummaryJob?.cancel()
         replyAnchorJob?.cancel()

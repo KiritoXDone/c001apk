@@ -269,6 +269,8 @@ interface ApiService {
     @FormUrlEncoded
     fun postCreateFeed(
         @FieldMap data: HashMap<String, String>,
+        @retrofit2.http.Tag
+        expectedAccountRevision: com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision? = null,
     ): Call<CreateFeedResponse>
 
     @POST("/v6/account/requestValidate")
@@ -300,7 +302,15 @@ interface ApiService {
         @Query("page") page: Int,
         @Query("firstItem") firstItem: String?,
         @Query("lastItem") lastItem: String?,
-    ): Call<TotalReplyResponse>
+    ): Call<HomeFeedResponse>
+
+    @GET
+    fun setQuestionFollow(
+        @Url url: String,
+        @Query("id") questionId: String,
+        @retrofit2.http.Tag
+        expectedAccountRevision: com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision,
+    ): Call<com.google.gson.JsonObject>
 
     @GET
     fun getProductList(

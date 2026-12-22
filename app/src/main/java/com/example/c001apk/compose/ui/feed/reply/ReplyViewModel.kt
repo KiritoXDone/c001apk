@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.settings.AppLanguage
 import androidx.lifecycle.viewModelScope
+import com.example.c001apk.compose.logic.model.ANSWER_TYPE
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.OSSUploadPrepareModel
 import com.example.c001apk.compose.logic.model.OSSUploadPrepareResponse
@@ -33,6 +34,7 @@ class ReplyViewModel @Inject constructor(
     var type: String? = null
     var rid: String? = null
     internal var voteCommentTarget: VoteCommentTarget? = null
+    internal var answerTarget: AnswerTarget? = null
 
     var responseData: HomeFeedResponse.Data? = null
     var toastText = MutableStateFlow<String?>(null)
@@ -122,7 +124,7 @@ class ReplyViewModel @Inject constructor(
 
     fun postCurrentDraft() {
         when (type) {
-            "createFeed", VOTE_COMMENT_TYPE -> onPostCreateFeed()
+            "createFeed", VOTE_COMMENT_TYPE, ANSWER_TYPE -> onPostCreateFeed()
             else -> onPostReply()
         }
     }
@@ -131,22 +133,32 @@ class ReplyViewModel @Inject constructor(
     private fun onPostCreateFeed() {
         if (postFinished.value || createFeedJob?.isActive == true) return
         val voteTarget = voteCommentTarget
+        val answer = answerTarget
+        if (type == ANSWER_TYPE && answer?.isCurrentAccount() != true) {
+            toastText.value = AppLanguage.getString(R.string.editor_reopen_question)
+            return
+        }
         if (type == VOTE_COMMENT_TYPE && voteTarget?.isCurrentAccount() != true) {
             toastText.value = AppLanguage.getString(R.string.vote_account_changed)
             return
         }
         val draft = HashMap(replyAndFeedData)
         createFeedJob = viewModelScope.launch(Dispatchers.IO) {
-            val submission = if (voteTarget == null) {
-                networkRepo.postCreateFeed(draft)
-            } else {
-                networkRepo.postVoteComment(
+            val submission = when {
+                answer != null -> networkRepo.postAnswer(
+                    questionId = answer.questionId,
+                    message = draft["message"].orEmpty(),
+                    pictureUrls = draft["pic"].orEmpty(),
+                    accountRevision = answer.accountRevision,
+                )
+                voteTarget != null -> networkRepo.postVoteComment(
                     voteId = voteTarget.voteId,
                     message = draft["message"].orEmpty(),
                     pictureUrls = draft["pic"].orEmpty(),
                     anonymous = voteTarget.anonymous,
                     accountRevision = voteTarget.accountRevision,
                 )
+                else -> networkRepo.postCreateFeed(draft)
             }
             submission
                 .collect { result ->

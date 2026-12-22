@@ -36,4 +36,18 @@
     <string name="captcha_failed">인증에 실패했습니다. 다시 시도하세요.</string>
     <string name="captcha_hint">아래 안내에 따라 인증을 완료하세요</string>
     <string name="captcha_init_failed">인증을 초기화할 수 없습니다. 다시 불러오기를 누르세요.</string>
+    <string name="question_sort_likes">좋아요순</string>
+    <string name="question_follow">질문 팔로우</string>
+    <string name="question_view">질문 보기</string>
+    <string name="question_write">답변 작성</string>
+    <string name="question_answer_published">답변이 게시되었습니다</string>
+    <string name="editor_publish_answer">답변 게시</string>
+    <string name="editor_reopen_question">질문을 다시 열고 답변을 작성하세요</string>
+    <string name="editor_answer_hint">답변을 입력하세요…</string>
+    <plurals name="question_followers">
+        <item quantity="other">팔로워 %1$d명</item>
+    </plurals>
+    <plurals name="question_view_answers">
+        <item quantity="other">답변 %1$d개 모두 보기</item>
+    </plurals>
 </resources>

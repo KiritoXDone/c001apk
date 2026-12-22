@@ -11,6 +11,7 @@ import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.ArticleItem
 import com.example.c001apk.compose.ui.component.cards.FeedCard
+import com.example.c001apk.compose.ui.feed.reply.AnswerTarget
 import com.example.c001apk.compose.util.CookieUtil.isLogin
 import com.example.c001apk.compose.util.ReportType
 
@@ -24,8 +25,23 @@ internal fun LazyListScope.feedPostItems(
     onCopyText: (String?) -> Unit,
     onReport: (String, ReportType) -> Unit,
     onComments: () -> Unit,
+    onWriteAnswer: (AnswerTarget) -> Unit,
 ) {
     val response = state.response
+    val questionId = response.questionIdOrNull()
+    val questionActions: (@Composable () -> Unit)? = if (questionId != null) {
+        {
+            QuestionActions(
+                feed = response,
+                questionId = questionId,
+                isPublic = state.isPublic,
+                updatingFollow = viewModel.updatingQuestionFollow,
+                onToggleFollow = viewModel::toggleQuestionFollow,
+                onViewFeed = onViewFeed,
+                onWriteAnswer = onWriteAnswer,
+            )
+        }
+    } else null
     val aiSummaryState = viewModel.aiSummaryState
     val aiSummaryContent: (@Composable () -> Unit)? =
         if (aiSummaryState !is FeedAiSummaryState.Hidden) {
@@ -51,6 +67,13 @@ internal fun LazyListScope.feedPostItems(
             }
         }
     } else null
+    val afterTitle: (@Composable () -> Unit)? = if (questionActions != null && !response.isQuestionFeed) {
+        {
+            questionActions()
+            aiSummaryContent?.invoke()
+        }
+    } else aiSummaryContent
+    val afterMessage = if (response.isQuestionFeed) questionActions else voteContent
     if (!articleList.isNullOrEmpty()) {
         ArticleItem(
             response = response,
@@ -68,8 +91,8 @@ internal fun LazyListScope.feedPostItems(
             },
             onViewUser = onViewUser,
             onComments = onComments,
-            afterTitle = aiSummaryContent,
-            afterMessage = voteContent,
+            afterTitle = afterTitle,
+            afterMessage = afterMessage,
         )
     } else {
         item(key = "header") {
@@ -94,8 +117,8 @@ internal fun LazyListScope.feedPostItems(
                     viewModel.onDelete(id, deleteType)
                 },
                 onBlockUser = {},
-                afterTitle = aiSummaryContent,
-                afterMessage = voteContent,
+                afterTitle = afterTitle,
+                afterMessage = afterMessage,
             )
         }
     }

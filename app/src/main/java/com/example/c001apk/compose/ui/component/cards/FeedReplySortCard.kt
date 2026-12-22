@@ -7,6 +7,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.R
+import com.example.c001apk.compose.logic.model.AnswerSort
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -24,6 +25,7 @@ fun FeedReplySortCard(
     replyCount: String,
     selected: Int = 0,
     enabled: Boolean = true,
+    isQuestion: Boolean = false,
     updateSortReply: (Int) -> Unit,
 ) {
     Row(
@@ -35,7 +37,11 @@ fun FeedReplySortCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.label_comment), style = MiuixTheme.textStyles.subtitle, fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(if (isQuestion) R.string.label_answer else R.string.label_comment),
+                style = MiuixTheme.textStyles.subtitle,
+                fontWeight = FontWeight.SemiBold,
+            )
             Text(
                 replyCount,
                 style = MiuixTheme.textStyles.footnote1,
@@ -43,7 +49,18 @@ fun FeedReplySortCard(
             )
         }
         Row(Modifier.selectableGroup()) {
-            listOf(R.string.theme_type_default, R.string.label_latest, R.string.label_hot, R.string.label_author).forEachIndexed { index, labelRes ->
+            val labels = if (isQuestion) {
+                AnswerSort.entries.map {
+                    when (it) {
+                        AnswerSort.HOT -> R.string.label_hot
+                        AnswerSort.LIKES -> R.string.question_sort_likes
+                        AnswerSort.LATEST -> R.string.label_latest
+                    }
+                }
+            } else {
+                listOf(R.string.theme_type_default, R.string.label_latest, R.string.label_hot, R.string.label_author)
+            }
+            labels.forEachIndexed { index, labelRes ->
                 val isSelected = index == selected
                 Box(
                     modifier =

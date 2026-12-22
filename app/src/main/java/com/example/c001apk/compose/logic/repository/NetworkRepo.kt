@@ -11,6 +11,8 @@ import com.example.c001apk.compose.logic.model.AccountCollection
 import com.example.c001apk.compose.logic.model.FeedContentResponse
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.ProductConfigData
+import com.example.c001apk.compose.logic.model.ANSWER_TYPE
+import com.example.c001apk.compose.logic.model.AnswerSort
 import com.example.c001apk.compose.logic.model.VOTE_COMMENT_TYPE
 import com.example.c001apk.compose.logic.model.configSections
 import com.example.c001apk.compose.logic.network.ApiFailure
@@ -18,9 +20,11 @@ import com.example.c001apk.compose.logic.network.ApiFailureKind
 import com.example.c001apk.compose.logic.network.ApiFailures
 import com.example.c001apk.compose.logic.network.ApiService
 import com.example.c001apk.compose.logic.network.feedSearchScope
+import com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.util.CookieUtil
 import com.google.gson.Gson
+import com.google.gson.JsonElement
 import com.google.gson.reflect.TypeToken
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -428,14 +432,64 @@ class NetworkRepo internal constructor(
         apiService.getVoteComment(fid, page, firstItem, lastItem).await()
     }
 
-    suspend fun getAnswerList(
+    internal suspend fun getAnswerList(
         id: String,
-        sort: String,
+        sort: AnswerSort,
         page: Int,
         firstItem: String?,
         lastItem: String?,
+    ) = flowList {
+        apiService.getAnswerList(id, sort.wireValue, page, firstItem, lastItem).await()
+    }
+
+    suspend fun setQuestionFollow(
+        questionId: String,
+        follow: Boolean,
+        accountRevision: Long,
     ) = fire {
-        Result.success(apiService.getAnswerList(id, sort, page, firstItem, lastItem).await())
+        val url = if (follow) "/v6/question/follow" else "/v6/question/unFollow"
+        val body = apiService.setQuestionFollow(url, questionId, ExpectedAccountRevision(accountRevision))
+            .await(accountRevision)
+        ApiFailures.fromBody(body)?.let { throw it }
+        fun JsonElement?.value(): String? = this?.takeIf { it.isJsonPrimitive }?.asString
+        val data = body.get("data")
+        val confirmed = data?.takeIf { it.isJsonObject }?.asJsonObject?.get("follow").value()
+        val success = when {
+            confirmed == "1" || confirmed == "true" -> follow
+            confirmed == "0" || confirmed == "false" -> !follow
+            data?.isJsonPrimitive == true && data.asJsonPrimitive.isBoolean -> data.asBoolean
+            else -> body.get("status").value() == "1" || body.get("code").value() == "200" ||
+                body.get("message").value() == (if (follow) "关注成功" else "取消关注成功") ||
+                data.value() == "1"
+        }
+        if (!success) throw ApiFailure(
+            ApiFailureKind.INVALID_RESPONSE,
+            "Unconfirmed question follow state",
+            userMessageRes = R.string.error_follow,
+        )
+        Result.success(Unit)
+    }
+
+    suspend fun postAnswer(
+        questionId: String,
+        message: String,
+        pictureUrls: String,
+        accountRevision: Long,
+    ) = fire {
+        val account = CookieUtil.accountSession
+        if (!account.isLogin || account.revision != accountRevision) {
+            throw ApiFailure(ApiFailureKind.AUTHENTICATION, "Account changed", userMessageRes = R.string.editor_reopen_question)
+        }
+        val fields = hashMapOf(
+            "id" to "",
+            "type" to ANSWER_TYPE,
+            "fid" to questionId,
+            "message" to message,
+            "pic" to pictureUrls,
+            "status" to "1",
+            "publish_status" to "0",
+        )
+        Result.success(apiService.postCreateFeed(fields, ExpectedAccountRevision(accountRevision)).await(accountRevision))
     }
 
     suspend fun getProductList(url: String) = flowList {
