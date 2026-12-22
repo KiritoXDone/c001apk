@@ -7,14 +7,12 @@ import com.example.c001apk.compose.logic.filter.FilterInput
 import com.example.c001apk.compose.logic.filter.FilterScope
 import com.example.c001apk.compose.logic.filter.articleFilterText
 import com.example.c001apk.compose.logic.filter.filterInput
-import com.example.c001apk.compose.logic.model.FeedArticleContentBean
+import com.example.c001apk.compose.logic.model.parseArticleList
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.repository.BlackListRepo
 import com.example.c001apk.compose.logic.repository.NetworkRepo
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.util.CookieUtil
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import java.net.URLDecoder
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,9 +32,6 @@ class CoolapkMcpReader @Inject constructor(
     private val blackListRepo: BlackListRepo,
     private val contentFilterStore: ContentFilterStore,
 ) {
-    private val gson = Gson()
-    private val articleListType = object : TypeToken<List<FeedArticleContentBean>>() {}.type
-
     suspend fun read(name: String, args: JsonObject): McpToolResult {
         val initialRevision = CookieUtil.accountSession.revision
         val page = args["page"]?.jsonPrimitive?.intOrNull ?: 1
@@ -457,14 +452,6 @@ class CoolapkMcpReader @Inject constructor(
         return if (forwardHidden) item.copy(forwardSourceFeed = null) else item
     }
 
-    private fun parseArticleList(raw: String?): List<FeedArticleContentBean>? {
-        if (raw.isNullOrBlank()) return null
-        return runCatching {
-            gson.fromJson<List<FeedArticleContentBean>>(raw, articleListType)
-                ?.filter { it.type in ARTICLE_BLOCK_TYPES }
-        }.getOrNull()
-    }
-
     companion object {
         private const val MAX_OUTPUT_ROWS = 20
         private const val MAX_PLAIN_CODE_POINTS = 800
@@ -476,7 +463,6 @@ class CoolapkMcpReader @Inject constructor(
         private val TRUNCATED_SUFFIX_CODE_POINTS = TRUNCATED_SUFFIX.codePointCount(0, TRUNCATED_SUFFIX.length)
 
         private val ALLOWED_ENTITY_TYPES = setOf("user", "feed", "topic", "feed_reply")
-        private val ARTICLE_BLOCK_TYPES = setOf("text", "image", "shareUrl")
         private val ALLOWED_TOPIC_PATHS = setOf("/topic/tagFeedList", "/v6/topic/tagFeedList")
         private val CONTROL_OR_SPACE_REGEX = Regex("[\\u0000-\\u0020\\u007F]")
 

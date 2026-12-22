@@ -20,6 +20,7 @@ internal fun LazyListScope.feedPostItems(
     articleList: List<FeedArticleContentBean>?,
     viewModel: FeedViewModel,
     onViewUser: (String) -> Unit,
+    onViewEditHistory: () -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     onOpenLink: (String, String?) -> Unit,
     onCopyText: (String?) -> Unit,
@@ -77,6 +78,7 @@ internal fun LazyListScope.feedPostItems(
     if (!articleList.isNullOrEmpty()) {
         ArticleItem(
             response = response,
+            onViewEditHistory = onViewEditHistory,
             articleList = articleList,
             onOpenLink = onOpenLink,
             onCopyText = onCopyText,
@@ -96,7 +98,7 @@ internal fun LazyListScope.feedPostItems(
         )
     } else {
         item(key = "header") {
-            FeedDetailAuthor(data = response, onViewUser = onViewUser)
+            FeedDetailAuthor(data = response, onViewUser = onViewUser, onViewEditHistory = onViewEditHistory)
         }
         item(key = "feed") {
             FeedCard(

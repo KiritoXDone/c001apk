@@ -186,6 +186,7 @@ fun MainNavigation(
                         id = feed.id,
                         isViewReply = feed.isViewReply,
                         targetReplyId = feed.replyId,
+                        onViewEditHistory = { navigator.navigate(AppDestination.FeedHistory(feed.id)) },
                         onViewUser = navigator::navigateToUser,
                         onViewFeed = { id, isViewReply -> onViewFeed(id, isViewReply) },
                         openLink = ::openLink,

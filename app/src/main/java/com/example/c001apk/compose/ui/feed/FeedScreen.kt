@@ -116,6 +116,7 @@ fun FeedScreen(
     id: String,
     isViewReply: Boolean,
     targetReplyId: String? = null,
+    onViewEditHistory: () -> Unit,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     openLink: (String, String?) -> CoolapkLinkTarget,
@@ -516,6 +517,15 @@ fun FeedScreen(
                                             rawMarkdown = !rawMarkdown
                                         },
                                     )
+                                    if ((feed.changeCount ?: 0) > 0) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.feed_edit_history)) },
+                                            onClick = {
+                                                dropdownMenuExpanded = false
+                                                onViewEditHistory()
+                                            },
+                                        )
+                                    }
                                     if (bodyLinks.isNotEmpty()) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.feed_copy_body_link)) },
@@ -670,6 +680,7 @@ fun FeedScreen(
 
                             is LoadingState.Success -> feedPostItems(
                                 state = state,
+                                onViewEditHistory = onViewEditHistory,
                                 articleList = articleList,
                                 viewModel = viewModel,
                                 onViewUser = onViewUser,

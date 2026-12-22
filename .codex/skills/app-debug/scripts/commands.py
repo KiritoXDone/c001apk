@@ -268,7 +268,7 @@ COMMANDS: tuple[Command, ...] = (
         target_fields=("device",),
     ),
     Command(
-        "page.current", "Show the current page",
+        "page.current", "Show the current page, including feed history and previous versions",
         "app_debug.pages:current", configure_app,
         examples=("run.py page.current",),
         target_fields=("device",),

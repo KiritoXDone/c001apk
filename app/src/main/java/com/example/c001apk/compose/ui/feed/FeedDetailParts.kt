@@ -35,6 +35,7 @@ import top.yukonga.miuix.kmp.utils.SinkFeedback
 fun FeedDetailAuthor(
     data: HomeFeedResponse.Data,
     onViewUser: (String) -> Unit,
+    onViewEditHistory: (() -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
 ) {
     val deviceLabel = stringResource(R.string.label_device)
@@ -113,6 +114,17 @@ fun FeedDetailAuthor(
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if ((data.changeCount ?: 0) > 0 && onViewEditHistory != null) {
+                    Text(
+                        text = stringResource(R.string.feed_edited),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier.clickable(
+                            onClickLabel = stringResource(R.string.feed_edit_history),
+                            onClick = onViewEditHistory,
+                        ).padding(vertical = 12.dp),
                     )
                 }
                 Icon(

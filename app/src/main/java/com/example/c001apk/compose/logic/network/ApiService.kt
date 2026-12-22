@@ -10,6 +10,7 @@ import com.example.c001apk.compose.logic.model.CreateFeedResponse
 import com.example.c001apk.compose.logic.model.EventDetailResponse
 import com.example.c001apk.compose.logic.model.FeedAiHistoryResponse
 import com.example.c001apk.compose.logic.model.FeedContentResponse
+import com.example.c001apk.compose.logic.model.FeedEditHistory
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.LikeResponse
 import com.example.c001apk.compose.logic.model.LoadUrlResponse
@@ -61,6 +62,15 @@ interface ApiService {
         @retrofit2.http.Tag
         expectedAccountRevision: com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision? = null,
     ): Call<FeedContentResponse>
+
+    @GET("/v6/feed/changeHistoryList")
+    suspend fun getFeedEditHistory(
+        @Query("id") feedId: String,
+        @Query("page") page: Int,
+    ): FeedEditHistory
+
+    @GET("/v6/feed/changeHistoryDetail")
+    suspend fun getFeedRevision(@Query("id") revisionId: String): FeedContentResponse
 
     @GET("/v6/feed/replyList")
     fun getFeedContentReply(

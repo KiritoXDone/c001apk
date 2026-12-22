@@ -672,6 +672,7 @@ internal class DebugAutomation(
             AppDestination.License -> "license"
             AppDestination.Login -> "login"
             is AppDestination.Feed -> "feed"
+            is AppDestination.FeedHistory -> if (destination.revisionId == null) "feed-history" else "feed-version"
             is AppDestination.User -> "user"
             is AppDestination.Search -> "search"
             is AppDestination.SearchResult -> "search-result"

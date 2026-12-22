@@ -235,6 +235,10 @@
     <string name="feed_format_body">格式化正文</string>
     <string name="feed_original_body">檢視原文</string>
     <string name="feed_copy_body_link">複製內文連結</string>
+    <string name="feed_edited">已編輯</string>
+    <string name="feed_edit_history">編輯紀錄</string>
+    <string name="feed_version">歷史版本</string>
+    <string name="feed_current_version">目前版本</string>
     <string name="feed_collect">收藏</string>
     <string name="feed_uncollect">取消收藏</string>
     <string name="feed_uncollecting">取消收藏中…</string>

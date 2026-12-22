@@ -235,6 +235,10 @@
     <string name="feed_format_body">본문 서식 적용</string>
     <string name="feed_original_body">원문 보기</string>
     <string name="feed_copy_body_link">본문 링크 복사</string>
+    <string name="feed_edited">수정됨</string>
+    <string name="feed_edit_history">수정 내역</string>
+    <string name="feed_version">이전 버전</string>
+    <string name="feed_current_version">현재 버전</string>
     <string name="feed_collect">컬렉션에 저장</string>
     <string name="feed_uncollect">컬렉션에서 제거</string>
     <string name="feed_uncollecting">제거 중…</string>

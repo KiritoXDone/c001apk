@@ -23,6 +23,7 @@ import com.example.c001apk.compose.logic.model.FeedAiSummaryPlan
 import com.example.c001apk.compose.logic.model.FeedAiSummaryState
 import com.example.c001apk.compose.logic.model.FeedAiSummaryUpdate
 import com.example.c001apk.compose.logic.model.FeedArticleContentBean
+import com.example.c001apk.compose.logic.model.parseArticleList
 import com.example.c001apk.compose.logic.model.FeedEntity
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.QuestionReference
@@ -42,8 +43,6 @@ import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.feed.reply.AnswerTarget
 import com.example.c001apk.compose.ui.feed.reply.VoteCommentTarget
 import com.example.c001apk.compose.util.CookieUtil
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -686,18 +685,7 @@ constructor(
                                 response.replyMeRows = null
                             }
 
-                            articleList =
-                                runCatching {
-                                    val type =
-                                        object : TypeToken<List<FeedArticleContentBean>>() {}.type
-                                    Gson()
-                                        .fromJson<List<FeedArticleContentBean>>(
-                                            response.messageRawOutput,
-                                            type,
-                                        )
-                                        ?.filter { it.type in listOf("text", "image", "shareUrl") }
-                                }
-                                    .getOrNull()
+                            articleList = parseArticleList(response.messageRawOutput)
                             itemSize = 2
                             if (!articleList.isNullOrEmpty()) {
                                 if (!response.messageCover.isNullOrEmpty()) itemSize++

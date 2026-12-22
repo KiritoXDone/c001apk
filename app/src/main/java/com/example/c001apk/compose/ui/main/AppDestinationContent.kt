@@ -19,6 +19,7 @@ import com.example.c001apk.compose.ui.component.TopBarScrollPage
 import com.example.c001apk.compose.ui.coolpic.CoolPicScreen
 import com.example.c001apk.compose.ui.dyh.DyhScreen
 import com.example.c001apk.compose.ui.event.EventScreen
+import com.example.c001apk.compose.ui.feed.FeedHistoryScreen
 import com.example.c001apk.compose.ui.feed.FeedScreen
 import com.example.c001apk.compose.ui.ffflist.FFFListScreen
 import com.example.c001apk.compose.ui.ffflist.FFFListType
@@ -203,6 +204,7 @@ internal fun AppDestinationContent(
                 id = id,
                 isViewReply = isViewReply,
                 targetReplyId = route.replyId,
+                onViewEditHistory = { navigator.navigate(AppDestination.FeedHistory(id)) },
                 onViewUser = navigator::navigateToUser,
                 onViewFeed = onViewFeed,
                 openLink = openLink,
@@ -210,6 +212,14 @@ internal fun AppDestinationContent(
                 onReport = onReport,
             )
         }
+
+        is AppDestination.FeedHistory -> FeedHistoryScreen(
+            route = route,
+            onBackClick = navigator::popBackStack,
+            onViewVersion = { revision -> navigator.navigate(route.copy(revisionId = revision)) },
+            onOpenLink = onOpenLink,
+            onCopyText = navigator::navigateToCopyText,
+        )
 
         is AppDestination.User -> {
             val uid = route.uid

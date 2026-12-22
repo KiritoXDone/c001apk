@@ -235,6 +235,10 @@
     <string name="feed_format_body">本文を整形</string>
     <string name="feed_original_body">元の本文を見る</string>
     <string name="feed_copy_body_link">本文のリンクをコピー</string>
+    <string name="feed_edited">編集済み</string>
+    <string name="feed_edit_history">編集履歴</string>
+    <string name="feed_version">過去のバージョン</string>
+    <string name="feed_current_version">現在のバージョン</string>
     <string name="feed_collect">コレクションに保存</string>
     <string name="feed_uncollect">コレクションから削除</string>
     <string name="feed_uncollecting">削除中…</string>

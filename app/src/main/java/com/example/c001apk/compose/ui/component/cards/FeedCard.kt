@@ -157,6 +157,7 @@ fun FeedCard(
             isFeedContent = isFeedContent,
             ip = data.ipLocation.orEmpty(),
             dateline = data.dateline ?: 0,
+            isEdited = (data.changeCount ?: 0) > 0,
             replyNum = data.discussionCount,
             isQuestion = data.isQuestionFeed,
             likeNum = data.likenum.orEmpty(),
@@ -241,6 +242,7 @@ fun FeedBottomInfo(
     onLike: () -> Unit,
     like: Int?,
     isQuestion: Boolean,
+    isEdited: Boolean = false,
 ) {
 
     Row(
@@ -251,7 +253,11 @@ fun FeedBottomInfo(
             text =
                 if (isFeedContent) {
                     if (ip.isNotEmpty()) stringResource(R.string.feed_posted_at, ip) else EMPTY_STRING
+                } else if (isEdited) {
+                    "${fromToday(dateline)} · ${stringResource(R.string.feed_edited)}"
                 } else fromToday(dateline),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             style = MiuixTheme.textStyles.body2.copy(fontSize = 14.sp),
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )

@@ -32,6 +32,8 @@ python .codex/skills/app-debug/scripts/run.py page.back --wait settled
 `page.current` 返回当前栈顶页面的 `destination`、`canGoBack`；常见页面为 `main`、`settings`、`about`、`search`、`feed`，其他页面返回目标类型名。
 `page.back` 先调用导航控制器出栈；栈内已无页面时回退到 Activity 的返回分发。
 
+在已编辑的动态或图文详情点「已编辑」，也可从更多菜单选择「编辑历史」。用 `page.current` 确认当前页为 `feed-history`，选择旧版后应为 `feed-version`。核对历史正文、图片和外链，再返回列表。点击当前版本应回到原帖，保留原有阅读位置。这两个页面通过帖子入口打开，`page.open` 不接受帖子编号。
+
 ## 就绪条件与返回值
 
 - `page.open` 返回 `ok`、`action`、`destination`；导航在语义树变化前即返回，因此默认 `--wait settled`。

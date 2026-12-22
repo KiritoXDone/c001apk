@@ -26,6 +26,7 @@ fun LazyListScope.ArticleItem(
     onCopyText: (String?) -> Unit,
     onLike: () -> Unit,
     onViewUser: (String) -> Unit,
+    onViewEditHistory: () -> Unit,
     onComments: () -> Unit,
     afterTitle: (@Composable () -> Unit)? = null,
     afterMessage: (@Composable () -> Unit)? = null,
@@ -36,6 +37,7 @@ fun LazyListScope.ArticleItem(
     item(key = "header") {
         FeedDetailAuthor(
             data = response,
+            onViewEditHistory = onViewEditHistory,
             onViewUser = onViewUser,
             footer =
                 if (!hasTitle && afterTitle != null) {

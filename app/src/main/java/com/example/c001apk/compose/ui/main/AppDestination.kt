@@ -26,6 +26,7 @@ sealed interface AppDestination {
         val isViewReply: Boolean = false,
         val replyId: String? = null,
     ) : AppDestination
+    @Serializable data class FeedHistory(val feedId: String, val revisionId: String? = null) : AppDestination
     @Serializable data class User(val uid: String) : AppDestination
     @Serializable data class Search(
         val title: String?, val pageType: String?, val pageParam: String?,

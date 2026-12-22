@@ -235,6 +235,10 @@
     <string name="feed_format_body">Format text</string>
     <string name="feed_original_body">View original text</string>
     <string name="feed_copy_body_link">Copy link from post</string>
+    <string name="feed_edited">Edited</string>
+    <string name="feed_edit_history">Edit history</string>
+    <string name="feed_version">Previous version</string>
+    <string name="feed_current_version">Current version</string>
     <string name="feed_collect">Save to collection</string>
     <string name="feed_uncollect">Remove from collection</string>
     <string name="feed_uncollecting">Removing…</string>
