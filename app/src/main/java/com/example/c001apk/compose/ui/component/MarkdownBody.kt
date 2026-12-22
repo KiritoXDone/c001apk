@@ -55,11 +55,12 @@ fun RichPostText(
     onOpenLink: ((String, String?) -> Unit)? = null,
 ) {
     val source = text.orEmpty()
-    val content = parsedContent
-        ?: remember(source, explicit, coolapk) { MarkdownContent.parse(source, explicit, coolapk) }
-    if (LocalMarkdownRaw.current) {
-        TextSelection(selectable, modifier) { Text(source, fontSize = textSize.sp) }
-    } else if (!content.isMarkdown) {
+    val content =
+        if (coolapk && LocalMarkdownRaw.current) null
+        else parsedContent ?: remember(source, explicit, coolapk) {
+            MarkdownContent.parse(source, explicit, coolapk)
+        }
+    if (content == null || !content.isMarkdown) {
         LinkText(
             text = if (coolapk) source.replace("<!--break-->", "") else source,
             modifier = modifier,
