@@ -10,8 +10,9 @@ internal fun imageDimensionsOrNull(url: String): Pair<Int, Int>? {
     return width to height
 }
 
-// 酷安 CDN 可能裁切超长图，预览时使用原始图片保留完整画面。
+// 酷安 CDN 的缩略图会丢失 GIF 动画，也可能裁切超长图。
 internal fun uncroppedPreviewUrl(originalUrl: String, thumbnailUrl: String): String {
+    if (originalUrl.isGifUrl) return originalUrl
     val (width, height) = imageDimensionsOrNull(originalUrl) ?: return thumbnailUrl
     return if (isLongImage(width, height)) originalUrl else thumbnailUrl
 }
