@@ -64,7 +64,7 @@ class MediaPlaybackSession : DefaultLifecycleObserver {
         exoPlayer.clearMediaItems()
         exoPlayer.clearVideoSurface()
         exoPlayer.setVideoTextureView(textureView)
-        exoPlayer.volume = if (muted) 0f else 1f
+        exoPlayer.applyMuteState(muted)
         exoPlayer.repeatMode = Player.REPEAT_MODE_OFF
         exoPlayer.setMediaItem(MediaItem.fromUri(video.toUri()))
         activeTarget = target
@@ -74,8 +74,14 @@ class MediaPlaybackSession : DefaultLifecycleObserver {
 
     internal fun setMuted(target: PlaybackTarget, muted: Boolean) {
         if (activeTarget === target) {
-            player?.volume = if (muted) 0f else 1f
+            player?.applyMuteState(muted)
         }
+    }
+
+    private fun ExoPlayer.applyMuteState(muted: Boolean) {
+        // 仅将音量设为零仍会抢占后台音乐的音频焦点。
+        setAudioAttributes(AudioAttributes.DEFAULT, !muted)
+        volume = if (muted) 0f else 1f
     }
 
     internal fun clearVideoSurface(target: PlaybackTarget) {
@@ -102,7 +108,6 @@ class MediaPlaybackSession : DefaultLifecycleObserver {
     }
 
     private fun createPlayer(context: Context): ExoPlayer = ExoPlayer.Builder(context).build().apply {
-        setAudioAttributes(AudioAttributes.DEFAULT, true)
         addListener(object : Player.Listener {
             override fun onRenderedFirstFrame() {
                 activeTarget?.onVideoFrameAvailable()
