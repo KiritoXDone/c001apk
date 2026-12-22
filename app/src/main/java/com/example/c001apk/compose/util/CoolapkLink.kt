@@ -67,7 +67,10 @@ data class CoolapkLink(
         private val opaqueExternalSchemes = setOf("mailto", "tel", "sms", "magnet")
         private val schemeNameRegex = Regex("[a-z][a-z0-9+.-]*")
         private val plainUrlRegex =
-            Regex("(?:https?://|coolmarket://|coolapk://|legado://|yuedu://)[^\\s<>\"'，。！？；：、（）【】《》]+")
+            Regex(
+                "(?:https?://|coolmarket://|coolapk://|legado://|yuedu://|(?<![\\w.@])www\\.)[^\\s<>\"'，。！？；：、（）【】《》]+",
+                RegexOption.IGNORE_CASE,
+            )
         private val sharedUrlRegex = Regex("(?:https?://|coolmarket://|coolapk://)[^\\s<>\"']+")
         private val numericIdRegex = Regex("[0-9]+")
         private val htmlSuffixRegex = Regex("\\.html?$", RegexOption.IGNORE_CASE)
@@ -432,11 +435,11 @@ data class CoolapkLink(
         }
 
         fun findPlainUrls(text: CharSequence): List<Pair<IntRange, String>> {
-            if (!text.contains("://")) return emptyList()
+            if (!text.contains("://") && !text.contains("www.", ignoreCase = true)) return emptyList()
             return plainUrlRegex.findAll(text).mapNotNull { match ->
-                val trimmed = match.value.trimEnd('.', ',', ';', ')', ']', '}', '>', '。', '，', '）')
-                if (trimmed.isEmpty()) return@mapNotNull null
-                val endExclusive = match.range.first + trimmed.length
+                val label = trimPlainUrl(match.value)
+                val endExclusive = match.range.first + label.length
+                val trimmed = if (label.startsWith("www.", ignoreCase = true)) "https://$label" else label
                 val valid =
                     if (
                         trimmed.startsWith("http://", ignoreCase = true) ||
@@ -454,6 +457,27 @@ data class CoolapkLink(
                 if (!valid) return@mapNotNull null
                 (match.range.first until endExclusive) to trimmed
             }.toList()
+        }
+
+        // 仅截去正文的闭括号，保留路径和查询参数里成对的括号。
+        private fun trimPlainUrl(raw: String): String {
+            var parentheses = 0
+            var brackets = 0
+            var braces = 0
+            for ((index, char) in raw.withIndex()) {
+                when (char) {
+                    '(' -> parentheses++
+                    '[' -> brackets++
+                    '{' -> braces++
+                    ')' -> parentheses--
+                    ']' -> brackets--
+                    '}' -> braces--
+                }
+                if (parentheses < 0 || brackets < 0 || braces < 0) {
+                    return raw.take(index).trimEnd('.', ',', ';', '!', '?', ':')
+                }
+            }
+            return raw.trimEnd('.', ',', ';', '!', '?', ':')
         }
 
         fun fromSharedText(text: String): String? =

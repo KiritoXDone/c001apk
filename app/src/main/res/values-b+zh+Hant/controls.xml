@@ -234,6 +234,7 @@
     <string name="feed_reply_action">回覆動態</string>
     <string name="feed_format_body">格式化正文</string>
     <string name="feed_original_body">檢視原文</string>
+    <string name="feed_copy_body_link">複製內文連結</string>
     <string name="feed_collect">收藏</string>
     <string name="feed_uncollect">取消收藏</string>
     <string name="feed_uncollecting">取消收藏中…</string>

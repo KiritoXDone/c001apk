@@ -234,6 +234,7 @@
     <string name="feed_reply_action">投稿に返信</string>
     <string name="feed_format_body">本文を整形</string>
     <string name="feed_original_body">元の本文を見る</string>
+    <string name="feed_copy_body_link">本文のリンクをコピー</string>
     <string name="feed_collect">コレクションに保存</string>
     <string name="feed_uncollect">コレクションから削除</string>
     <string name="feed_uncollecting">削除中…</string>

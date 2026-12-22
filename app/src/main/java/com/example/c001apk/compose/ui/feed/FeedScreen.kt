@@ -93,6 +93,7 @@ import com.example.c001apk.compose.util.CookieUtil.isLogin
 import com.example.c001apk.compose.util.CoolapkLinkTarget
 import com.example.c001apk.compose.util.ReportType
 import com.example.c001apk.compose.util.ShareType
+import com.example.c001apk.compose.util.copyText
 import com.example.c001apk.compose.util.makeToast
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -474,6 +475,11 @@ fun FeedScreen(
                             val exportModel = hiltViewModel<FeedExportViewModel>(key = "export-${feed.id}")
                             var chooseExport by remember(feed.id) { mutableStateOf(false) }
                             FeedExportDialogs(feed, articleList, exportModel, chooseExport) { chooseExport = it }
+                            val bodyLinks = rememberFeedBodyLinks(feed, articleList)
+                            var chooseLink by remember(bodyLinks) { mutableStateOf(false) }
+                            if (bodyLinks.size > 1) {
+                                FeedBodyLinksDialog(chooseLink, bodyLinks) { chooseLink = false }
+                            }
                             MiuixMenuBox(Modifier.wrapContentSize(Alignment.TopEnd)) {
                                 MiuixToolbarIconButton(
                                     onClick = {
@@ -501,6 +507,16 @@ fun FeedScreen(
                                             rawMarkdown = !rawMarkdown
                                         },
                                     )
+                                    if (bodyLinks.isNotEmpty()) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.feed_copy_body_link)) },
+                                            onClick = {
+                                                dropdownMenuExpanded = false
+                                                if (bodyLinks.size == 1) context.copyText(bodyLinks.single().url)
+                                                else chooseLink = true
+                                            },
+                                        )
+                                    }
                                     com.example.c001apk.compose.ui.component
                                         .ContentShareMenuItems(
                                             type = ShareType.FEED,
