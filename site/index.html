@@ -123,55 +123,199 @@
       <div class="pin" id="core-pin">
         <canvas class="engine" id="engine" aria-hidden="true"></canvas>
         <div class="core-intro" id="core-intro">
-          <h2 class="giant" id="core-title">Miuix</h2>
-          <p class="big" data-i18n="coreLede">纯 Kotlin 与 Jetpack Compose 构建。动态、图文、AI 总结与实况照片，在应用内顺滑衔接。</p>
+          <h2 class="giant" id="core-title">c001apk</h2>
+          <p class="big" data-i18n="coreLede">打开酷安，回到纯粹的阅读与交流。动态、长文、酷图与数码讨论，都在原生 Miuix 页面里顺滑呈现。</p>
         </div>
-        <div class="core-flow" id="core-flow">
-          <div class="flow-head">
-            <h3 class="title" data-i18n="flowTitle">一条动态，每处内容各归其位</h3>
-            <p class="sub" data-i18n="flowSub">站内链接、Markdown 正文、AI 摘要、实况媒体与本地过滤规则，全部在原生页面内直接处理。</p>
-          </div>
-          <div class="flow-map" id="flow-map" aria-hidden="true">
-            <ul class="flow-src" id="flow-src">
-              <li><b data-i18n="flowSrc1Title">图文长帖</b><span data-i18n="flowSrc1Sub">Markdown · 代码块 · 表格</span></li>
-              <li><b data-i18n="flowSrc2Title">长文摘要</b><span data-i18n="flowSrc2Sub">官方 AI / coolapk1s</span></li>
-              <li><b data-i18n="flowSrc3Title">实况与大图</b><span data-i18n="flowSrc3Sub">Live Photo · HDR / SDR</span></li>
-              <li><b data-i18n="flowSrc4Title">酷安链接</b><span data-i18n="flowSrc4Sub">/feed/ · /t/ · /product/</span></li>
-              <li><b data-i18n="flowSrc5Title">屏蔽规则</b><span data-i18n="flowSrc5Sub">关键词 · 用户 · 话题</span></li>
-            </ul>
-            <div class="flow-core" id="flow-core"><code id="flow-kind"></code></div>
-            <p class="flow-rule" id="flow-rule"></p>
-            <ul class="flow-dst" id="flow-dst">
-              <li><b data-i18n="flowDst1">原生排版与导出</b><span data-i18n="flowDst1Sub">支持 .md 与离线 HTML</span></li>
-              <li><b data-i18n="flowDst2">AI 总结卡片</b><span data-i18n="flowDst2Sub">流式生成核心要点</span></li>
-              <li><b data-i18n="flowDst3">独立全屏看图</b><span data-i18n="flowDst3Sub">缩放转场 · 实况导出</span></li>
-              <li><b data-i18n="flowDst4">miuix-nav 路由</b><span data-i18n="flowDst4Sub">卡片展开 · 预测返回</span></li>
-              <li><b data-i18n="flowDst5">静默隐藏</b><span data-i18n="flowDst5Sub">默认关闭 · 随时查看</span></li>
-            </ul>
-          </div>
-        </div>
-        <div class="core-perf" id="core-perf">
-          <h3 class="title" data-i18n="perfTitle">为顺手与透明而打磨的细节</h3>
-          <div class="perf-metrics" id="perf-metrics" role="group" aria-label="项目">
-            <button type="button" data-metric="first" data-i18n="specNative">Compose 原生</button>
-            <button type="button" data-metric="second" data-i18n="specLangs">界面语言</button>
-            <button type="button" data-metric="third" data-i18n="specMinApi">系统兼容</button>
-          </div>
-          <div class="perf-rows" id="perf-rows" role="tabpanel">
-            <div class="perf-row" data-metric="first"><p class="perf-name" data-i18n="specNative">Compose 原生</p><p class="perf-fig">100%</p><i class="perf-spot"></i></div>
-            <div class="perf-row" data-metric="second"><p class="perf-name" data-i18n="specLangs">界面语言</p><p class="perf-fig">5</p><i class="perf-spot"></i></div>
-            <div class="perf-row" data-metric="third"><p class="perf-name" data-i18n="specMinApi">系统兼容</p><p class="perf-fig">7.0+</p><i class="perf-spot"></i></div>
-          </div>
-          <div class="perf-ctl">
-            <div class="segs" id="perf-seg" role="tablist" aria-label="维度">
-              <button class="seg" type="button" role="tab" data-value="arch" aria-controls="perf-rows" aria-selected="true" data-i18n="specTabArch">原生架构</button>
-              <button class="seg" type="button" role="tab" data-value="look" aria-controls="perf-rows" data-i18n="specTabLook">OS4 外观</button>
-              <button class="seg" type="button" role="tab" data-value="eco" aria-controls="perf-rows" data-i18n="specTabEco">阅读生态</button>
+
+        <div class="core-browse" id="core-browse">
+          <div class="browse-head">
+            <div>
+              <h3 class="title" data-i18n="browseTitle">从广场到全文，一气呵成</h3>
+              <p class="sub" data-i18n="browseSub">不只是把接口搬上屏幕——针对图文、AI 摘要、实况看图、数码口碑与评论楼中楼，逐一打磨原生阅读体验。</p>
             </div>
-            <p class="perf-scope" id="perf-scope" data-i18n="specScopeArch">纯 Kotlin 与 Jetpack Compose 界面，兼容 Android 7.0 至最新系统，零广告 SDK</p>
+            <div class="segs" id="browse-tabs" role="tablist" aria-label="阅读场景">
+              <button class="seg" type="button" role="tab" data-scene="0" aria-selected="true" data-i18n="browseTab1">图文与排版</button>
+              <button class="seg" type="button" role="tab" data-scene="1" aria-selected="false" data-i18n="browseTab2">AI 总结</button>
+              <button class="seg" type="button" role="tab" data-scene="2" aria-selected="false" data-i18n="browseTab3">实况与酷图</button>
+              <button class="seg" type="button" role="tab" data-scene="3" aria-selected="false" data-i18n="browseTab4">数码与榜单</button>
+              <button class="seg" type="button" role="tab" data-scene="4" aria-selected="false" data-i18n="browseTab5">评论与楼中楼</button>
+            </div>
           </div>
-          <p class="perf-note"><span data-i18n="perfNote">全部规格均来自当前仓库源码与公开构建配置，可在项目文档中逐项核对。</span> <a href="https://github.com/KiritoXDone/c001apk/blob/main/docs/BUILDING.md" data-i18n="perfLink">查看构建与校验说明</a></p>
-          <div class="perf-stage" id="perf-stage"><p class="perf-key"><span class="key-use" data-i18n="perfKeyMain">当前项占比</span><span class="key-ref" data-i18n="perfKeyRef">完整范围</span></p></div>
+
+          <p class="browse-lead" id="browse-lead" data-i18n="scene1Lead">窄屏点击卡片平滑展开详情，原生 Compose 渲染 Markdown、代码块、表格与投票，支持一键导出 .md 与离线 HTML。</p>
+
+          <div class="browse-stage" id="browse-stage" aria-hidden="true">
+            <!-- Scene 0: Feed Card Expansion -> Native Compose Markdown -->
+            <div class="browse-scene on" data-scene="0">
+              <div class="sc-split">
+                <div class="sc-card sc-compact">
+                  <div class="sc-chip" data-i18n="scene1Tag">卡片展开 · Markdown</div>
+                  <div class="sc-user"><span class="sc-av">K</span><div><b>Kirito</b><small>Xiaomi 15 Ultra · OS4</small></div></div>
+                  <h4 data-i18n="scene1CardTitle">Miuix 0.9.5 实机上手：OS4 渐进模糊与手势细节</h4>
+                  <p data-i18n="scene1CardBody">顶栏随列表滚动实时采样模糊，代码块与表格不再依赖 WebView，滑动跟手、字体随系统缩放。</p>
+                  <div class="sc-action-pill"><span data-i18n="scene1Expand">展开全文</span> →</div>
+                </div>
+                <div class="sc-card sc-expanded">
+                  <div class="sc-bar"><span>&lt;</span><b data-i18n="mockDetailTitle">图文</b><span class="sc-badges"><i>.md</i><i>HTML</i></span></div>
+                  <h4 data-i18n="scene1CardTitle">Miuix 0.9.5 实机上手：OS4 渐进模糊与手势细节</h4>
+                  <pre class="sc-code"><code><i>Modifier</i>.progressiveBarBlur(backdrop)
+  .squircleClip(<u>16.dp</u>)</code></pre>
+                  <div class="sc-table">
+                    <div class="sc-tr sc-th"><span>Bar</span><span>Blur</span><span>Search</span></div>
+                    <div class="sc-tr"><span>OS4</span><span>Progressive</span><span>Standalone</span></div>
+                    <div class="sc-tr"><span>Liquid Glass</span><span>RuntimeShader</span><span>Standalone</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scene 1: Streaming AI Summary -->
+            <div class="browse-scene" data-scene="1">
+              <div class="sc-split">
+                <div class="sc-card sc-doc">
+                  <div class="sc-chip" data-i18n="scene2Source">原帖长文 · 2,480 字</div>
+                  <div class="sc-skeleton"><i></i><i class="w80"></i><i class="w92"></i><i class="w65"></i><i></i><i class="w75"></i></div>
+                  <div class="sc-scan"></div>
+                </div>
+                <div class="sc-card sc-ai-panel">
+                  <div class="sc-ai-top">
+                    <span>✦ <b data-i18n="mockAiTitle">AI 总结</b></span>
+                    <em data-i18n="scene2Tag">双源摘要 · 流式输出</em>
+                  </div>
+                  <ul class="sc-bullets">
+                    <li data-i18n="scene2Bullet1">1. 原生支持 OS4 渐进模糊顶栏与玻璃分段标签，Android 13+ 自动启用。</li>
+                    <li data-i18n="scene2Bullet2">2. 宽屏动态详情拆分为正文与评论双列独立滚动，阅读长讨论更省力。</li>
+                    <li data-i18n="scene2Bullet3">3. 新增本地只读 MCP 服务，可让外部 AI 客户端检索动态与评论。</li>
+                  </ul>
+                  <div class="sc-ai-foot"><span data-i18n="mockAiModel">酷安 AI 助手</span><span>coolapk1s Fallback</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scene 2: Full-Screen Viewer & Live Photos -->
+            <div class="browse-scene" data-scene="2">
+              <div class="sc-media-stage">
+                <div class="sc-photo side-a"><span>2K</span></div>
+                <div class="sc-photo main">
+                  <div class="sc-photo-top"><span class="sc-live-badge"><i></i>LIVE</span><span>SDR / HDR</span></div>
+                  <div class="sc-photo-glow"></div>
+                  <div class="sc-photo-dock">
+                    <span data-i18n="scene3Action1">保存原图</span>
+                    <span class="on" data-i18n="scene3Action2">导出实况</span>
+                    <span data-i18n="scene3Action3">禁用 HDR</span>
+                  </div>
+                </div>
+                <div class="sc-photo side-b"><span>HEIC → sRGB</span></div>
+              </div>
+            </div>
+
+            <!-- Scene 3: Digital Product Catalog & Hot Charts -->
+            <div class="browse-scene" data-scene="3">
+              <div class="sc-split">
+                <div class="sc-card sc-chart">
+                  <div class="sc-chip" data-i18n="scene4ChartTitle">酷安热门榜</div>
+                  <div class="sc-rank"><b class="sc-rank-top">01</b><div><strong>Xiaomi 15 Ultra</strong><div class="sc-bar-track"><i style="width:94%"></i></div></div><span>9.4</span></div>
+                  <div class="sc-rank"><b class="sc-rank-top">02</b><div><strong>REDMI K80 Pro</strong><div class="sc-bar-track"><i style="width:84%"></i></div></div><span>9.1</span></div>
+                  <div class="sc-rank"><b>03</b><div><strong>Pixel 9 Pro</strong><div class="sc-bar-track"><i style="width:76%"></i></div></div><span>8.9</span></div>
+                </div>
+                <div class="sc-card sc-product">
+                  <div class="sc-prod-head">
+                    <div><div class="sc-chip" data-i18n="scene4Tag">热度趋势 · 口碑评分</div><h4>Xiaomi 15 Ultra</h4></div>
+                    <div class="sc-score"><b>9.4</b><small data-i18n="scene4ProdScore">综合评分</small></div>
+                  </div>
+                  <svg class="sc-spark" viewBox="0 0 280 56" preserveAspectRatio="none">
+                    <path class="sc-spark-fill" d="M0 44 C40 38, 72 42, 110 28 S195 22, 232 14 L280 10 V56 H0 Z"/>
+                    <path class="sc-spark-line" d="M0 44 C40 38, 72 42, 110 28 S195 22, 232 14 L280 10"/>
+                  </svg>
+                  <div class="sc-aud-list">
+                    <div class="sc-aud"><span data-i18n="scene4Audience1">已购机主</span><div><i style="width:95%"></i></div><b>9.5</b></div>
+                    <div class="sc-aud"><span data-i18n="scene4Audience2">影像玩家</span><div><i style="width:97%"></i></div><b>9.7</b></div>
+                    <div class="sc-aud"><span data-i18n="scene4Audience3">性能极客</span><div><i style="width:91%"></i></div><b>9.1</b></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scene 4: Replies, Pinning & Folded Coin Replies -->
+            <div class="browse-scene" data-scene="4">
+              <div class="sc-thread">
+                <div class="sc-card sc-reply">
+                  <div class="sc-user"><span class="sc-av">K</span><div><b>Kirito</b><span class="sc-pin-badge" data-i18n="scene5Pinned">作者置顶</span></div><small>👍 386</small></div>
+                  <p data-i18n="scene5Reply1">建议更新后把顶栏和底栏都切到 OS4，再开启栏背景模糊，整体通透感提升非常明显。</p>
+                </div>
+                <div class="sc-card sc-reply target">
+                  <div class="sc-user"><span class="sc-av alt">L</span><div><b>Lin</b><small>Xiaomi 15 · 2 min</small></div><small>👍 42</small></div>
+                  <p data-i18n="scene5SubReply">回复 @Kirito：从通知点进来直接滚到这条楼中楼定位，再也不用翻半天了！</p>
+                </div>
+                <div class="sc-folded-pill" data-i18n="scene5Folded">已自动折叠 6 条仅含酷币表情的评论 · 点击展开</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="core-bars" id="core-bars">
+          <div class="bars-side">
+            <h3 class="title" data-i18n="barsTitle">四套栏位风格，一眼看懂差异</h3>
+            <p class="sub" data-i18n="barsSub">在设置中自由搭配顶栏与底栏形态，并一键开关 Android 13+ 实时栏背景模糊，所见即所得。</p>
+            <div class="segs" id="bars-seg" role="tablist" aria-label="底栏风格">
+              <button class="seg" type="button" role="tab" data-bar="os4" aria-selected="true" data-i18n="barStyleOs4">OS4 玻璃</button>
+              <button class="seg" type="button" role="tab" data-bar="liquid" aria-selected="false" data-i18n="barStyleLiquid">液态玻璃</button>
+              <button class="seg" type="button" role="tab" data-bar="floating" aria-selected="false" data-i18n="barStyleFloating">悬浮胶囊</button>
+              <button class="seg" type="button" role="tab" data-bar="classic" aria-selected="false" data-i18n="barStyleClassic">经典底栏</button>
+            </div>
+            <button class="blur-toggle" id="bars-blur-toggle" type="button" role="switch" aria-checked="true">
+              <span>
+                <b data-i18n="barsBlurLabel">栏背景模糊 (Android 13+)</b>
+                <small id="bars-blur-state" data-i18n="barsBlurOn">实时模糊已开启 · 列表滑过顶底栏呈现通透磨砂</small>
+              </span>
+              <i class="sw on" id="bars-blur-sw" aria-hidden="true"></i>
+            </button>
+            <p class="bars-desc" id="bars-desc" data-i18n="barsDescOs4">OS4 渐进模糊顶栏、玻璃分段标签与悬浮毛玻璃底栏，右侧配独立圆形搜索按钮，兼顾通透与单手效率。</p>
+            <p class="perf-note"><a href="https://github.com/KiritoXDone/c001apk/blob/main/docs/MIUIX_NAVIGATION.md" data-i18n="barsDocLink">阅读 Miuix 导航与材质文档</a></p>
+          </div>
+
+          <div class="bars-stage" id="bars-stage" aria-hidden="true">
+            <div class="lab-phone" id="lab-phone" data-bar-style="os4" data-blur="true">
+              <div class="lab-stream">
+                <div class="lab-stream-track">
+                  <div class="lab-card grad-a"><span>OS4 · Blur</span><b data-i18n="mockBannerTitle">Miuix OS4 渐进模糊上线</b></div>
+                  <div class="lab-card grad-b"><span>LIVE</span><b data-i18n="scene1CardTitle">Miuix 0.9.5 实机上手：OS4 渐进模糊与手势细节</b></div>
+                  <div class="lab-card grad-c"><span>AI</span><b data-i18n="mockAiBody">开启 OS4 风格与栏背景模糊后，顶栏渐进模糊与悬浮玻璃底栏衔接自然；宽屏自动切换左侧栏 + 正文/评论双栏布局。</b></div>
+                  <div class="lab-card grad-d"><span>MCP</span><b data-i18n="mockFeed2Body">1.8.5 新增的本地只读 MCP 服务超实用，电脑端直接用当前会话检索酷安帖子与评论。</b></div>
+                  <div class="lab-card grad-a"><span>OS4 · Blur</span><b data-i18n="mockBannerTitle">Miuix OS4 渐进模糊上线</b></div>
+                  <div class="lab-card grad-b"><span>LIVE</span><b data-i18n="scene1CardTitle">Miuix 0.9.5 实机上手：OS4 渐进模糊与手势细节</b></div>
+                  <div class="lab-card grad-c"><span>AI</span><b data-i18n="mockAiBody">开启 OS4 风格与栏背景模糊后，顶栏渐进模糊与悬浮玻璃底栏衔接自然；宽屏自动切换左侧栏 + 正文/评论双栏布局。</b></div>
+                  <div class="lab-card grad-d"><span>MCP</span><b data-i18n="mockFeed2Body">1.8.5 新增的本地只读 MCP 服务超实用，电脑端直接用当前会话检索酷安帖子与评论。</b></div>
+                </div>
+              </div>
+
+              <div class="lab-topbar">
+                <div class="lab-topbar-bg"></div>
+                <div class="lab-topbar-row">
+                  <b data-i18n="mockHomeTitle">主页</b>
+                  <span class="lab-top-btn">+</span>
+                </div>
+                <div class="lab-tabs">
+                  <span data-i18n="mockTabApp">应用</span>
+                  <span class="on" data-i18n="mockTabFeed">动态</span>
+                  <span data-i18n="mockTabHot">热门</span>
+                  <span data-i18n="mockTabDigital">数码</span>
+                  <span data-i18n="mockTabCoolpic">酷图</span>
+                </div>
+              </div>
+
+              <div class="lab-bottom">
+                <div class="lab-nav-capsule">
+                  <span class="on"><svg viewBox="0 0 24 24"><path d="M4.5 10.5 12 4.2l7.5 6.3V19a1.8 1.8 0 0 1-1.8 1.8H6.3A1.8 1.8 0 0 1 4.5 19Z"/></svg><em data-i18n="mockNavHome">主页</em></span>
+                  <span><svg viewBox="0 0 24 24"><path d="M12 19.6s-7-4.4-7-9.6a4.1 4.1 0 0 1 7-2.9 4.1 4.1 0 0 1 7 2.9c0 5.2-7 9.6-7 9.6Z"/></svg><em data-i18n="mockNavFollow">关注</em></span>
+                  <span><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.4"/><path d="M5.6 19.2a6.4 6.4 0 0 1 12.8 0"/></svg><em data-i18n="mockNavMine">我的</em></span>
+                </div>
+                <div class="lab-nav-search">
+                  <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4 4"/></svg>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

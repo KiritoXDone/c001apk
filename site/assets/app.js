@@ -6,8 +6,8 @@
   const LABELS = [
     ['#langs', 'langGroup'],
     ['#rail', 'railLabel'],
-    ['#perf-metrics', 'perfMetricLabel'],
-    ['#perf-seg', 'perfScopeLabel'],
+    ['#browse-tabs', 'browseTabsLabel'],
+    ['#bars-seg', 'barsStyleLabel'],
     ['#swatches', 'themeColor'],
     ['#style-seg', 'themeStyle'],
     ['#mode-seg', 'themeMode'],

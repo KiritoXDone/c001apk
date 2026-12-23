@@ -4,10 +4,10 @@
   const root = document.documentElement;
   const $ = (selector, scope = document) => scope.querySelector(selector);
   const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
-  const { SPECS, translate, fillText } = globalThis.C001apkSite;
+  const { translate, fillText } = globalThis.C001apkSite;
   const { create: createDash } = globalThis.C001apkDash;
   const { squirclePath } = globalThis.C001apkForms;
-  const { create: createEngine, laneAcross, laneAround } = globalThis.C001apkCore;
+  const { create: createEngine } = globalThis.C001apkCore;
   const stillQuery = matchMedia('(prefers-reduced-motion: reduce)');
   const darkQuery = matchMedia('(prefers-color-scheme: dark)');
   const live = root.classList.contains('js') && !stillQuery.matches;
@@ -288,86 +288,42 @@
     setRunning(!hero.on);
   });
 
-  // ---- Experience Studio: Emblem Zoom -> Native Glass Flow -> Squircle Gauges ----
+  // ---- Experience Studio: Emblem Zoom -> 5 Browsing Scenes -> Live Bar & Blur Lab ----
 
-  const FLOWS = [
-    ['COMPOSE MD', 'feed/article', 'flowDst1', 0],
-    ['AI SUMMARY', 'official / coolapk1s', 'flowDst2', 1],
-    ['MEDIA3', 'Live Photo · HDR', 'flowDst3', 2],
-    ['MIUIX NAV', 'coolapk.com/*', 'flowDst4', 3],
-    ['FILTER', 'keyword / user / topic', 'flowDst5', 4],
-  ];
-  const FILTER_INDEX = 4;
-  const SPEC_KEYS = ['first', 'second', 'third'];
-  const SPEC_POWERS = [3.8, 3.2, 4.2];
-  const SPEC_STOPS = [0.745, 0.85, 0.97];
+  const SCENE_LEADS = ['scene1Lead', 'scene2Lead', 'scene3Lead', 'scene4Lead', 'scene5Lead'];
+  const SCENE_STOPS = [0.24, 0.33, 0.42, 0.51, 0.60];
+  const BAR_STYLES = ['os4', 'liquid', 'floating', 'classic'];
+  const BAR_DESCS = {
+    os4: 'barsDescOs4',
+    liquid: 'barsDescLiquid',
+    floating: 'barsDescFloating',
+    classic: 'barsDescClassic',
+  };
 
   const core = {
     el: $('#core'),
     pin: $('#core-pin'),
     intro: $('#core-intro'),
-    flow: $('#core-flow'),
-    perf: $('#core-perf'),
-    kind: $('#flow-kind'),
-    rule: $('#flow-rule'),
-    from: $$('#flow-src li'),
-    to: $$('#flow-dst li'),
-    rows: $$('.perf-row'),
-    metrics: $$('#perf-metrics button'),
+    browse: $('#core-browse'),
+    bars: $('#core-bars'),
+    tabs: $$('#browse-tabs [role="tab"]'),
+    scenes: $$('#browse-stage .browse-scene'),
+    lead: $('#browse-lead'),
+    barTabs: $$('#bars-seg [role="tab"]'),
+    blurBtn: $('#bars-blur-toggle'),
+    blurSw: $('#bars-blur-sw'),
+    blurState: $('#bars-blur-state'),
+    barDesc: $('#bars-desc'),
+    labPhone: $('#lab-phone'),
     engine: createEngine($('#engine')),
-    set: 'arch',
-    active: -1,
+    sceneIndex: 0,
+    barStyle: 'os4',
+    barPicked: false,
+    blurOn: true,
     p: -1,
     lean: [0, 0],
     aim: [0, 0],
   };
-  core.rule.innerHTML = '<code></code><b></b>';
-
-  function writeSpecs() {
-    const group = SPECS[core.set];
-    core.metrics.forEach((btn, i) => setText(btn, group.items[i].labelKey));
-    core.rows.forEach((row, i) => {
-      const item = group.items[i];
-      setText($('.perf-name', row), item.labelKey);
-      $('.perf-fig', row).textContent = item.value;
-    });
-    setText($('#perf-scope'), group.scopeKey);
-  }
-
-  function showSpecs(set) {
-    if (set === core.set || !SPECS[set]) return;
-    core.set = set;
-    for (const button of $('#perf-seg').children) {
-      const on = button.dataset.value === set;
-      button.setAttribute('aria-selected', String(on));
-      button.tabIndex = on ? 0 : -1;
-    }
-    writeSpecs();
-    if (!live) paintStill();
-  }
-
-  $('#perf-seg').addEventListener('click', (event) => {
-    const button = event.target.closest('[role="tab"]');
-    if (button) showSpecs(button.dataset.value);
-  });
-  $('#perf-seg').addEventListener('keydown', (event) => {
-    const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!by) return;
-    event.preventDefault();
-    const tabs = [...event.currentTarget.children];
-    const next = tabs[(tabs.indexOf(document.activeElement) + by + tabs.length) % tabs.length];
-    next.focus();
-    showSpecs(next.dataset.value);
-  });
-  $('#perf-metrics').addEventListener('click', (event) => {
-    const at = SPEC_KEYS.indexOf(event.target.closest('[data-metric]')?.dataset.metric);
-    if (at >= 0) seek(core.el, SPEC_STOPS[at]);
-  });
-  if (matchMedia('(hover: hover)').matches) {
-    core.pin.addEventListener('pointermove', (event) => {
-      core.aim = [event.clientX / page.w - 0.5, event.clientY / page.h - 0.5];
-    });
-  }
 
   function show(node, seen, shift = 0) {
     node.style.opacity = seen.toFixed(3);
@@ -375,142 +331,125 @@
     node.style.transform = shift ? `translateY(${shift.toFixed(1)}px)` : '';
   }
 
-  function placeRule(active, own) {
-    core.from.forEach((node, i) => node.classList.toggle('on', i === active));
-    core.to.forEach((node, i) => node.classList.toggle('on', i === FLOWS[active][3] && own > 0.56));
-    core.rule.classList.toggle('on', own > 0.25);
-    core.kind.classList.toggle('on', own > 0.25);
-    if (core.active === active) return;
-    core.active = active;
-    const [kind, value, dstKey] = FLOWS[active];
-    core.kind.textContent = kind;
-    core.rule.firstChild.textContent = `${kind} · ${value} →`;
-    setText(core.rule.lastChild, dstKey);
+  function setBrowseScene(index) {
+    const next = Math.min(Math.max(index, 0), core.scenes.length - 1);
+    if (next === core.sceneIndex) return;
+    core.sceneIndex = next;
+    core.tabs.forEach((btn, i) => {
+      const on = i === next;
+      btn.setAttribute('aria-selected', String(on));
+      btn.tabIndex = on ? 0 : -1;
+    });
+    core.scenes.forEach((panel, i) => panel.classList.toggle('on', i === next));
+    setText(core.lead, SCENE_LEADS[next]);
+    const tab = core.tabs[next];
+    const bar = tab?.parentElement;
+    if (bar && bar.scrollWidth > bar.clientWidth + 4) {
+      bar.scrollTo({ left: Math.max(0, tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2), behavior: 'smooth' });
+    }
   }
 
-  function engineAt(spot, extra) {
-    return {
-      step: page.step,
-      side: 0,
-      lean: core.lean,
-      room: Infinity,
-      reference: 0,
-      fine: page.wide ? 1 : 0.62,
-      beat: 1,
-      grow: [1, 1],
-      lanes: core.lanes,
-      lit: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]],
-      specPower: 3.6,
-      share: 0.72,
-      ...spot,
-      ...extra,
-    };
+  function setBarStyle(style, manual = false) {
+    if (!BAR_DESCS[style]) return;
+    if (manual) core.barPicked = true;
+    if (style === core.barStyle) return;
+    core.barStyle = style;
+    core.barTabs.forEach((btn) => {
+      const on = btn.dataset.bar === style;
+      btn.setAttribute('aria-selected', String(on));
+      btn.tabIndex = on ? 0 : -1;
+    });
+    core.labPhone.dataset.barStyle = style;
+    setText(core.barDesc, BAR_DESCS[style]);
+  }
+
+  function setBarBlur(enabled) {
+    core.blurOn = enabled;
+    core.labPhone.dataset.blur = String(enabled);
+    core.blurBtn.setAttribute('aria-checked', String(enabled));
+    core.blurSw.classList.toggle('on', enabled);
+    setText(core.blurState, enabled ? 'barsBlurOn' : 'barsBlurOff');
+  }
+
+  $('#browse-tabs').addEventListener('click', (event) => {
+    const btn = event.target.closest('[role="tab"]');
+    if (!btn) return;
+    const idx = Number(btn.dataset.scene);
+    if (live) seek(core.el, SCENE_STOPS[idx]);
+    else setBrowseScene(idx);
+  });
+  $('#browse-tabs').addEventListener('keydown', (event) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    const cur = core.tabs.indexOf(document.activeElement);
+    if (cur < 0) return;
+    const next = (cur + by + core.tabs.length) % core.tabs.length;
+    core.tabs[next].focus();
+    if (live) seek(core.el, SCENE_STOPS[next]);
+    else setBrowseScene(next);
+  });
+
+  $('#bars-seg').addEventListener('click', (event) => {
+    const btn = event.target.closest('[role="tab"]');
+    if (btn) setBarStyle(btn.dataset.bar, true);
+  });
+  $('#bars-seg').addEventListener('keydown', (event) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    const cur = core.barTabs.indexOf(document.activeElement);
+    if (cur < 0) return;
+    const next = (cur + by + core.barTabs.length) % core.barTabs.length;
+    core.barTabs[next].focus();
+    setBarStyle(core.barTabs[next].dataset.bar, true);
+  });
+  core.blurBtn.addEventListener('click', () => setBarBlur(!core.blurOn));
+
+  if (matchMedia('(hover: hover)').matches) {
+    core.pin.addEventListener('pointermove', (event) => {
+      core.aim = [event.clientX / page.w - 0.5, event.clientY / page.h - 0.5];
+    });
   }
 
   function paintStill() {
-    core.engine.begin();
-    core.engine.engine(engineAt(core.hub));
-    const group = SPECS[core.set];
-    core.spots.forEach((spot, i) => {
-      core.engine.engine(engineAt(spot, { side: 1, specPower: SPEC_POWERS[i], share: group.items[i].ratio }));
-    });
+    core.engine.render({ zoom: 1, enter: 1, scenePos: core.sceneIndex, time: 0, lean: [0, 0] });
   }
 
   scene(core.el, {
     moves: true,
     measure() {
-      core.flow.style.transform = core.perf.style.transform = '';
-      const base = core.pin.getBoundingClientRect();
-      const boxOf = (node) => {
-        const r = node.getBoundingClientRect();
-        return { x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2, w: r.width, h: r.height };
-      };
-      const hub = boxOf($('#flow-core'));
-      core.hub = { x: hub.x, y: hub.y, u: hub.w / 1.05 };
-      core.lanes = FLOWS.map(([, , , exit], i) => {
-        const from = boxOf(core.from[i]);
-        const to = boxOf(core.to[exit]);
-        const stopped = exit === FILTER_INDEX;
-        const start = [from.x + from.w / 2 + (page.wide ? 9 : 6), from.y];
-        const end = [to.x - to.w / 2 - (page.wide ? 9 : 6), to.y];
-        const lane = { stopped };
-        const aside = (row) => hub.w * (Math.abs(row - 2) === 2 ? 0.1 : 0.28);
-        lane.into =
-          page.wide || i === 2
-            ? laneAcross(start, [hub.x - hub.w * 0.26, hub.y + (i - 2) * hub.h * 0.15], page.wide ? 8 : 5)
-            : laneAround(start, [hub.x - aside(i), hub.y], 5);
-        lane.out =
-          page.wide || exit === 2
-            ? laneAcross([hub.x + hub.w * 0.26, hub.y + (exit - 2) * hub.h * 0.15], end, page.wide ? 8 : 5, stopped ? 0.56 : 1)
-            : laneAround(end, [hub.x + aside(exit), hub.y], 5, { back: true, share: stopped ? 0.62 : 1 });
-        return lane;
-      });
-      const stage = boxOf($('#perf-stage'));
-      core.stage = { x: stage.x, y: stage.y, reference: Math.min(stage.w, stage.h) * 0.88 };
-      core.spots = $$('.perf-spot').map((node) => {
-        const spot = boxOf(node);
-        return { x: spot.x, y: spot.y, u: 0, reference: spot.w };
-      });
+      core.browse.style.transform = core.bars.style.transform = '';
       const { clientWidth, clientHeight } = core.pin;
       return () => {
         core.engine.resize(clientWidth, clientHeight);
         core.p = -1;
-        writeSpecs();
-        if (live) return;
-        placeRule(0, 1);
-        paintStill();
+        if (!live) paintStill();
       };
     },
     update(p, past) {
       if (!live) return;
-      const { engine, hub, stage } = core;
       const enter = unit((past + page.h) / page.h);
       core.lean = core.lean.map((value, i) => lerp(value, core.aim[i], 1 - Math.exp(-page.step / 220)));
-      const zoom = span(p, 0.045, 0.2);
-      const at = span(p, 0.27, 0.62) * FLOWS.length;
-      const active = Math.min(Math.floor(at), FLOWS.length - 1);
-      const own = at - active;
-      const metric = smooth(span(p, 0.775, 0.825)) + smooth(span(p, 0.88, 0.93));
+      const zoom = span(p, 0.04, 0.18);
+      const browseAt = span(p, 0.22, 0.62) * (core.scenes.length - 0.001);
+      const activeScene = Math.min(Math.floor(browseAt), core.scenes.length - 1);
+      const barsAt = span(p, 0.72, 0.96) * BAR_STYLES.length;
+      const autoBar = Math.min(Math.floor(barsAt), BAR_STYLES.length - 1);
 
       if (core.p !== p) {
         core.p = p;
-        show(core.intro, 1 - span(p, 0.03, 0.075), -zoom * page.h * 0.5);
-        const flowOn = smooth(span(p, 0.2, 0.255));
-        show(core.flow, flowOn * (1 - smooth(span(p, 0.625, 0.66))), (1 - flowOn) * 60);
-        const perfOn = smooth(span(p, 0.665, 0.71));
-        show(core.perf, perfOn, (1 - perfOn) * 60);
-        placeRule(active, own);
-        core.rows.forEach((row, i) => {
-          row.style.transform = `translateY(${((i - metric) * 108).toFixed(2)}%)`;
-          row.style.opacity = unit(1.6 - Math.abs(i - metric) * 2).toFixed(3);
-        });
-        core.metrics.forEach((button, i) => button.setAttribute('aria-pressed', String(i === Math.round(metric))));
+        show(core.intro, 1 - span(p, 0.03, 0.075), -zoom * page.h * 0.45);
+        const browseOn = smooth(span(p, 0.17, 0.22));
+        show(core.browse, browseOn * (1 - smooth(span(p, 0.63, 0.67))), (1 - browseOn) * 48);
+        const barsOn = smooth(span(p, 0.675, 0.72));
+        show(core.bars, barsOn, (1 - barsOn) * 48);
+        if (p >= 0.18 && p < 0.66) setBrowseScene(activeScene);
+        if (p >= 0.7 && !core.barPicked) setBarStyle(BAR_STYLES[autoBar], false);
       }
 
-      engine.begin();
-      const eye = zoom < 1 ? engine.emblem({ zoom, enter, hub }) : { ...hub, room: Infinity };
-      const side = smooth(span(p, 0.63, 0.71));
-      const m = Math.min(Math.floor(metric), SPEC_KEYS.length - 2);
-      const ratios = SPECS[core.set].items.map((item) => item.ratio);
-      const lit = [
-        FLOWS.map((_, i) => (i === active ? smooth(span(own, 0, 0.12)) * (1 - smooth(span(own, 0.92, 1))) : 0)),
-        FLOWS.map((_, i) => (i === active ? smooth(span(own, 0.44, 0.58)) * (1 - smooth(span(own, 0.92, 1))) : 0)),
-      ];
-      engine.engine(
-        engineAt(null, {
-          x: lerp(eye.x, stage.x, side),
-          y: lerp(eye.y, stage.y, side),
-          u: hub.u,
-          reference: stage.reference,
-          side,
-          room: eye.room,
-          beat: 1 + Math.sin(unit((own - 0.24) / 0.3) * Math.PI) * 0.06,
-          grow: [smooth(span(p, 0.2, 0.27)), smooth(span(p, 0.235, 0.3))],
-          lit,
-          specPower: lerp(SPEC_POWERS[m], SPEC_POWERS[m + 1], metric - m),
-          share: lerp(ratios[m], ratios[m + 1], metric - m),
-        }),
-      );
+      const scenePos = p < 0.65 ? browseAt : 5;
+      core.engine.render({ zoom, enter, scenePos, time: page.time / 1000, lean: core.lean });
     },
   });
 

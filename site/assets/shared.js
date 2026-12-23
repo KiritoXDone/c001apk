@@ -6,34 +6,6 @@ globalThis.C001apkSite = (() => {
   const ENTRY_LIMIT = 5;
   const STRINGS = globalThis.C001apkStrings || { zh: {}, en: {} };
 
-  // Verifiable repository specifications shown in Section 2 Phase 3.
-  const SPECS = {
-    arch: {
-      scopeKey: 'specScopeArch',
-      items: [
-        { key: 'first', labelKey: 'specNative', value: '100%', ratio: 0.92 },
-        { key: 'second', labelKey: 'specLangs', value: '5', ratio: 0.68 },
-        { key: 'third', labelKey: 'specMinApi', value: '7.0+', ratio: 0.82 },
-      ],
-    },
-    look: {
-      scopeKey: 'specScopeLook',
-      items: [
-        { key: 'first', labelKey: 'specColors', value: '19+', ratio: 0.86 },
-        { key: 'second', labelKey: 'specStyles', value: '9', ratio: 0.72 },
-        { key: 'third', labelKey: 'specBars', value: '4', ratio: 0.6 },
-      ],
-    },
-    eco: {
-      scopeKey: 'specScopeEco',
-      items: [
-        { key: 'first', labelKey: 'specChannels', value: '6', ratio: 0.78 },
-        { key: 'second', labelKey: 'specMcp', value: '5', ratio: 0.64 },
-        { key: 'third', labelKey: 'specOpenCi', value: '100%', ratio: 0.94 },
-      ],
-    },
-  };
-
   function translate(lang, key, params = null) {
     const dict = STRINGS[lang] || STRINGS.zh || {};
     let value = dict[key] ?? (STRINGS.zh && STRINGS.zh[key]) ?? key;
@@ -175,7 +147,6 @@ globalThis.C001apkSite = (() => {
     FIRST_PAGE,
     ENTRY_LIMIT,
     STRINGS,
-    SPECS,
     translate,
     escapeHtml,
     parseChangelog,
