@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="zh-CN" data-accent="blue" data-style="tonal">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>c001apk – 简洁、顺手、原生体验的第三方酷安客户端</title>
+  <meta name="description" content="c001apk 是基于 Kotlin、Jetpack Compose 与 Miuix 的开源第三方酷安 Android 客户端，支持 OS4 渐进模糊、宽屏分栏、AI 总结、实况照片与本地只读 MCP 服务，没有广告。">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f6fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="c001apk">
+  <meta property="og:description" content="简洁、顺手、原生体验的第三方酷安客户端。基于 Compose 与 Miuix。">
+  <meta property="og:image" content="preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="assets/palette.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var page = root.dataset.pageLang;
+      var lang = null;
+      root.classList.add('js');
+      try {
+        lang = localStorage.getItem('c001apk.lang');
+      } catch (e) {}
+      if (page === 'en') return;
+      if (lang !== 'zh' && lang !== 'en') {
+        var prefs = navigator.languages || [navigator.language || ''];
+        lang = prefs.some(function (l) { return /^zh/i.test(l); }) ? 'zh' : 'en';
+      }
+      if (page === 'zh') {
+        if (lang === 'en' && !/[?&]lang=zh(&|$)/.test(location.search)) {
+          location.replace('en/' + location.search + location.hash);
+        }
+        return;
+      }
+      root.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#download" data-i18n="skip">跳到下载</a>
+
+  <header class="top eases" id="bar">
+    <a class="brand" href="#top" aria-label="c001apk">
+      <svg class="glyph" viewBox="0 0 512 512" aria-hidden="true">
+        <g transform="translate(256 256) scale(1.36) translate(-256 -256)" fill="none" stroke="currentColor" stroke-width="46" stroke-linecap="round">
+          <path d="M214,298 A59.4,59.4 0 1,1 214,214 L298,298 A59.4,59.4 0 1,0 298,214"/>
+          <path d="M298,214 L214,298" opacity="0.45"/>
+        </g>
+      </svg>
+      <span>c001apk</span>
+    </a>
+    <div class="links">
+      <a class="pill" href="https://github.com/KiritoXDone/c001apk" id="gh-link" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-1.96c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        <span class="gh-name">GitHub</span>
+        <span id="stars" class="stars" hidden></span>
+      </a>
+      <div class="segs small" id="langs" role="group" aria-label="语言">
+        <a class="seg" data-lang="zh" href="?lang=zh" hreflang="zh-CN" lang="zh-CN" aria-current="page">中文</a>
+        <a class="seg" data-lang="en" href="en/" hreflang="en" lang="en">EN</a>
+      </div>
+    </div>
+  </header>
+
+  <nav class="rail eases" id="rail" aria-label="章节">
+    <svg id="rail-ticks" aria-hidden="true"><path/><path class="rail-past"/><path class="rail-needle"/></svg>
+    <a href="#core" data-part="core"><span data-i18n="railCore">体验</span></a>
+    <a href="#platforms" data-part="platforms"><span data-i18n="railPlatforms">宽屏</span></a>
+    <a href="#interface" data-part="interface"><span data-i18n="railUi">OS4</span></a>
+    <a href="#theme" data-part="theme"><span data-i18n="railTheme">主题</span></a>
+    <a href="#features" data-part="features"><span data-i18n="railFeatures">功能</span></a>
+    <a href="#download" data-part="download"><span data-i18n="railDownload">下载</span></a>
+    <a href="#changelog" data-part="changelog"><span data-i18n="railLog">日志</span></a>
+  </nav>
+
+  <main>
+    <section class="hero" id="top">
+      <div class="pin">
+        <svg class="form form-a" data-form="squircle" data-to="clover8" viewBox="0 0 1000 1000" aria-hidden="true"><path/></svg>
+        <svg class="form form-b" data-form="flower" data-to="sunny" viewBox="0 0 1000 1000" aria-hidden="true"><path/></svg>
+        <svg class="form form-c" data-form="cookie6" data-to="burst" viewBox="0 0 1000 1000" aria-hidden="true"><path/></svg>
+
+        <svg class="form halo" id="halo" viewBox="0 0 1000 1000" aria-hidden="true"><path/></svg>
+
+        <h1 class="word" id="word" aria-label="c001apk"><span aria-hidden="true">c</span><span aria-hidden="true">0</span><span aria-hidden="true">0</span><span aria-hidden="true">1</span><span aria-hidden="true">a</span><span aria-hidden="true">p</span><span aria-hidden="true">k</span></h1>
+
+        <div class="hero-copy" id="hero-copy">
+          <p class="lede" data-i18n="heroLede">简洁、顺手、原生体验的第三方酷安客户端。基于 Compose 与 Miuix。</p>
+          <div class="cta-row">
+            <a class="cta" id="cta" href="#download">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4.5v13m0 0-5.4-5.4m5.4 5.4 5.4-5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span id="cta-title" data-i18n="ctaDownload">下载 Android 版</span>
+            </a>
+            <p class="cta-sub"><span id="cta-sub"></span><span data-i18n="heroFree">AGPL-3.0 开源 · 无广告</span></p>
+          </div>
+          <p class="cta-note" id="cta-note" hidden></p>
+        </div>
+
+        <div class="portal" id="portal"></div>
+        <button class="start" id="start" type="button" aria-pressed="false" aria-label="切换效果状态">
+          <svg viewBox="0 0 512 512" aria-hidden="true">
+            <g transform="translate(256 256) scale(1.22) translate(-256 -256)" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round">
+              <path d="M298,214 L214,298" opacity="0.52"/>
+              <path d="M214,298 A59.4,59.4 0 1,1 214,214 L298,298 A59.4,59.4 0 1,0 298,214"/>
+            </g>
+          </svg>
+        </button>
+        <p class="chip" id="run-chip" aria-hidden="true"><i></i><span data-i18n="heroChipOff">Miuix 0.9.5</span></p>
+        <a class="scroll-hint" id="scroll-hint" href="#core">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5v11m0 0-4-4m4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="scrollHint">往下看 OS4 模糊、宽屏分栏、主题与下载</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="core field" id="core" data-accent-step="blue" aria-labelledby="core-title">
+      <div class="pin" id="core-pin">
+        <canvas class="engine" id="engine" aria-hidden="true"></canvas>
+        <div class="core-intro" id="core-intro">
+          <h2 class="giant" id="core-title">Miuix</h2>
+          <p class="big" data-i18n="coreLede">纯 Kotlin 与 Jetpack Compose 构建。动态、图文、AI 总结与实况照片，在应用内顺滑衔接。</p>
+        </div>
+        <div class="core-flow" id="core-flow">
+          <div class="flow-head">
+            <h3 class="title" data-i18n="flowTitle">一条动态，每处内容各归其位</h3>
+            <p class="sub" data-i18n="flowSub">站内链接、Markdown 正文、AI 摘要、实况媒体与本地过滤规则，全部在原生页面内直接处理。</p>
+          </div>
+          <div class="flow-map" id="flow-map" aria-hidden="true">
+            <ul class="flow-src" id="flow-src">
+              <li><b data-i18n="flowSrc1Title">图文长帖</b><span data-i18n="flowSrc1Sub">Markdown · 代码块 · 表格</span></li>
+              <li><b data-i18n="flowSrc2Title">长文摘要</b><span data-i18n="flowSrc2Sub">官方 AI / coolapk1s</span></li>
+              <li><b data-i18n="flowSrc3Title">实况与大图</b><span data-i18n="flowSrc3Sub">Live Photo · HDR / SDR</span></li>
+              <li><b data-i18n="flowSrc4Title">酷安链接</b><span data-i18n="flowSrc4Sub">/feed/ · /t/ · /product/</span></li>
+              <li><b data-i18n="flowSrc5Title">屏蔽规则</b><span data-i18n="flowSrc5Sub">关键词 · 用户 · 话题</span></li>
+            </ul>
+            <div class="flow-core" id="flow-core"><code id="flow-kind"></code></div>
+            <p class="flow-rule" id="flow-rule"></p>
+            <ul class="flow-dst" id="flow-dst">
+              <li><b data-i18n="flowDst1">原生排版与导出</b><span data-i18n="flowDst1Sub">支持 .md 与离线 HTML</span></li>
+              <li><b data-i18n="flowDst2">AI 总结卡片</b><span data-i18n="flowDst2Sub">流式生成核心要点</span></li>
+              <li><b data-i18n="flowDst3">独立全屏看图</b><span data-i18n="flowDst3Sub">缩放转场 · 实况导出</span></li>
+              <li><b data-i18n="flowDst4">miuix-nav 路由</b><span data-i18n="flowDst4Sub">卡片展开 · 预测返回</span></li>
+              <li><b data-i18n="flowDst5">静默隐藏</b><span data-i18n="flowDst5Sub">默认关闭 · 随时查看</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="core-perf" id="core-perf">
+          <h3 class="title" data-i18n="perfTitle">为顺手与透明而打磨的细节</h3>
+          <div class="perf-metrics" id="perf-metrics" role="group" aria-label="项目">
+            <button type="button" data-metric="first" data-i18n="specNative">Compose 原生</button>
+            <button type="button" data-metric="second" data-i18n="specLangs">界面语言</button>
+            <button type="button" data-metric="third" data-i18n="specMinApi">系统兼容</button>
+          </div>
+          <div class="perf-rows" id="perf-rows" role="tabpanel">
+            <div class="perf-row" data-metric="first"><p class="perf-name" data-i18n="specNative">Compose 原生</p><p class="perf-fig">100%</p><i class="perf-spot"></i></div>
+            <div class="perf-row" data-metric="second"><p class="perf-name" data-i18n="specLangs">界面语言</p><p class="perf-fig">5</p><i class="perf-spot"></i></div>
+            <div class="perf-row" data-metric="third"><p class="perf-name" data-i18n="specMinApi">系统兼容</p><p class="perf-fig">7.0+</p><i class="perf-spot"></i></div>
+          </div>
+          <div class="perf-ctl">
+            <div class="segs" id="perf-seg" role="tablist" aria-label="维度">
+              <button class="seg" type="button" role="tab" data-value="arch" aria-controls="perf-rows" aria-selected="true" data-i18n="specTabArch">原生架构</button>
+              <button class="seg" type="button" role="tab" data-value="look" aria-controls="perf-rows" data-i18n="specTabLook">OS4 外观</button>
+              <button class="seg" type="button" role="tab" data-value="eco" aria-controls="perf-rows" data-i18n="specTabEco">阅读生态</button>
+            </div>
+            <p class="perf-scope" id="perf-scope" data-i18n="specScopeArch">纯 Kotlin 与 Jetpack Compose 界面，兼容 Android 7.0 至最新系统，零广告 SDK</p>
+          </div>
+          <p class="perf-note"><span data-i18n="perfNote">全部规格均来自当前仓库源码与公开构建配置，可在项目文档中逐项核对。</span> <a href="https://github.com/KiritoXDone/c001apk/blob/main/docs/BUILDING.md" data-i18n="perfLink">查看构建与校验说明</a></p>
+          <div class="perf-stage" id="perf-stage"><p class="perf-key"><span class="key-use" data-i18n="perfKeyMain">当前项占比</span><span class="key-ref" data-i18n="perfKeyRef">完整范围</span></p></div>
+        </div>
+      </div>
+      <svg class="edge" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+    </section>
+
+    <section class="proto" id="proto" aria-labelledby="proto-title">
+      <h3 class="proto-title wrap" id="proto-title" data-i18n="protoTitle">频道与原生能力</h3>
+      <ul class="proto-row" data-drift="-1">
+        <li data-i18n="ch1">动态</li><li data-i18n="ch2">热门榜单</li><li data-i18n="ch3">数码产品库</li><li data-i18n="ch4">话题广场</li><li data-i18n="ch5">酷图壁纸</li><li data-i18n="ch6">应用频道</li><li data-i18n="ch7">AI 总结</li><li data-i18n="ch8">实况照片</li>
+      </ul>
+      <ul class="proto-row" data-drift="1">
+        <li data-i18n="ch9">OS4 渐进模糊</li><li data-i18n="ch10">液态玻璃底栏</li><li data-i18n="ch11">宽屏分栏</li><li data-i18n="ch12">Markdown 渲染</li><li data-i18n="ch13">本地关注</li><li data-i18n="ch14">内容过滤</li><li data-i18n="ch15">多账号切换</li><li data-i18n="ch16">本地 MCP 服务</li>
+      </ul>
+    </section>
+
+    <section class="plat" id="platforms" data-accent-step="indigo" aria-labelledby="plat-title">
+      <svg class="edge edge-top" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+      <div class="pin split">
+        <div class="side">
+          <h2 class="title" id="plat-title" data-i18n="platTitle">手机与大屏，顺手如一</h2>
+          <p class="sub" data-i18n="platSub">基于 OS4 与实时栏背景模糊（Blur）打造。同一套页面根据窗口宽度与字号自动切换单列或分栏。</p>
+          <div class="views" id="plat-views">
+            <div class="view on"><h3><button type="button" aria-pressed="true" data-i18n="viewMobileTitle">窄屏视图（手机）</button></h3><div class="view-text"><p data-i18n="viewMobileText">顶部采用 OS4 渐进模糊与玻璃分段标签，底部是悬浮玻璃胶囊与独立圆形搜索按钮；点击动态卡片平滑展开详情。</p></div></div>
+            <div class="view"><h3><button type="button" aria-pressed="false" data-i18n="viewDesktopTitle">宽屏视图（平板 / 折叠屏）</button></h3><div class="view-text"><p data-i18n="viewDesktopText">导航自动移至左侧栏，主页动态与独立详情双栏并行；详情区域宽度足够时，正文与评论也可双列独立滚动。</p></div></div>
+          </div>
+        </div>
+        <div class="split-stage" id="device" aria-hidden="true"></div>
+      </div>
+      <svg class="edge" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+    </section>
+
+    <section class="ui" id="interface" data-accent-step="purple">
+      <div class="pin">
+        <div class="ui-steps wrap" id="ui-steps">
+          <article>
+            <h2 class="title" data-i18n="uiTitle1">OS4 模糊材质，通透而不抢戏</h2>
+            <p class="sub" data-i18n="uiText1">深度适配 Miuix 0.9.5 与 OS4 设计语言。在 Android 13 及以上支持顶栏渐进模糊、玻璃分段标签、悬浮底栏与可选液态玻璃折射，低版本自动优雅回退实色。</p>
+            <p><a class="more-link" href="https://github.com/KiritoXDone/c001apk/blob/main/docs/MIUIX_NAVIGATION.md" data-i18n="uiLink">阅读 Miuix 导航与界面文档</a></p>
+          </article>
+          <article>
+            <h2 class="title" data-i18n="uiTitle2">层次来自明度与材质</h2>
+            <p class="sub" data-i18n="uiText2">页面背景、内容卡片、内嵌块逐级抬升，再叠加通透的 OS4 模糊玻璃顶底栏；浅色、深色与纯黑模式分别调校，视觉干净利落。</p>
+            <ul class="levels" id="levels">
+              <li><span data-i18n="lvPage">页面</span><b>#F4F6FA</b></li>
+              <li><span data-i18n="lvCard">卡片</span><b>#FFFFFF</b></li>
+              <li><span data-i18n="lvGlass">模糊栏</span><b>25 dp</b></li>
+            </ul>
+          </article>
+          <article>
+            <h2 class="title" data-i18n="uiTitle3">圆角是连续的超椭圆曲线</h2>
+            <p class="sub" data-i18n="uiText3">从卡片、弹窗、AI 总结块到玻璃胶囊底栏，统一采用 Miuix Squircle 超椭圆曲率，直边柔顺过渡进转角，告别生硬圆弧。</p>
+          </article>
+        </div>
+        <div class="ui-stage" id="ui-stage" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="theme" id="theme" aria-labelledby="theme-title">
+      <svg class="edge edge-top" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+      <div class="pin split">
+        <div class="skins" id="skins" aria-hidden="true"></div>
+        <div class="side">
+          <h2 class="title" id="theme-title" data-i18n="themeTitle">选一种颜色，整套界面跟着变</h2>
+          <p class="sub" data-i18n="themeSub">支持系统动态取色、内置与自定义主题色，搭配 9 种 Monet 调色风格及 AMOLED 纯黑深色模式。点击下方色块，整页与右侧 OS4 预览实时同步。</p>
+          <div class="swatches" id="swatches" role="radiogroup" aria-label="主题颜色"></div>
+          <div class="theme-ctl">
+            <div class="segs" id="style-seg" role="radiogroup" aria-label="调色风格">
+              <button class="seg" type="button" role="radio" data-value="tonal" data-i18n="styleTonal">色调聚焦</button>
+              <button class="seg" type="button" role="radio" data-value="vibrant" data-i18n="styleVibrant">鲜艳</button>
+              <button class="seg" type="button" role="radio" data-value="neutral" data-i18n="styleNeutral">中性</button>
+              <button class="seg" type="button" role="radio" data-value="monochrome" data-i18n="styleMonochrome">单色</button>
+            </div>
+            <div class="segs" id="mode-seg" role="radiogroup" aria-label="深色主题">
+              <button class="seg" type="button" role="radio" data-value="system" data-i18n="modeSystem">跟随系统</button>
+              <button class="seg" type="button" role="radio" data-value="light" data-i18n="modeLight">浅色</button>
+              <button class="seg" type="button" role="radio" data-value="dark" data-i18n="modeDark">深色</button>
+              <button class="seg" type="button" role="radio" data-value="pureblack" data-i18n="modePureBlack">纯黑</button>
+            </div>
+          </div>
+        </div>
+        <div class="split-stage" id="theme-stage" aria-hidden="true"></div>
+      </div>
+      <svg class="edge" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+    </section>
+
+    <section class="feat" id="features" data-accent-step="teal" aria-labelledby="feat-title">
+      <div class="pin split">
+        <div class="side">
+          <h2 class="title" id="feat-title" data-i18n="featTitle">顺手的功能，恰到好处</h2>
+          <div class="views" id="feat-views">
+            <div class="view on"><h3><button type="button" aria-pressed="true" data-i18n="feat1Title">原生阅读与 AI 总结</button></h3><div class="view-text"><p data-i18n="feat1Text">原生 Compose 渲染 Markdown 正文、代码块、表格与投票，支持导出 Markdown 与离线 HTML；动态详情自动呈现 AI 总结卡片，登录优先酷安官方 AI 助手，未登录回退 coolapk1s。</p></div></div>
+            <div class="view"><h3><button type="button" aria-pressed="false" data-i18n="feat2Title">全屏看图与实况照片</button></h3><div class="view-text"><p data-i18n="feat2Text">独立窗口打开全屏图片预览，支持缩略图缩放转场、双指缩放、长按快捷菜单与原图保存；原生支持实况照片播放与导出，以及禁用 HDR 兼容模式与上传自动转码 sRGB JPEG。</p></div></div>
+            <div class="view"><h3><button type="button" aria-pressed="false" data-i18n="feat3Title">本地关注与内容过滤</button></h3><div class="view-text"><p data-i18n="feat3Text">本地关注支持用户、话题与机型设备分类筛选，本地与云端收藏随时切换；内容过滤支持关键词、用户、话题及秋风远程规则导入，可选直接隐藏命中内容或折叠过长动态与酷币评论。</p></div></div>
+            <div class="view"><h3><button type="button" aria-pressed="false" data-i18n="feat4Title">内置本地只读 MCP 服务</button></h3><div class="view-text"><p data-i18n="feat4Text">设置内置独立 Streamable HTTP MCP 服务，支持端口配置、局域网与 Tailscale 访问开关、密钥重置及调用日志，供外部 AI 客户端安全检索动态、评论、用户与话题。</p></div></div>
+            <div class="view"><h3><button type="button" aria-pressed="false" data-i18n="feat5Title">五种语言与细致定制</button></h3><div class="view-text"><p data-i18n="feat5Text">支持简体中文、繁體中文、English、日本語与 한국어 实时切换；首页频道排序、顶底栏风格与顺序、多账号与游客模式、草稿自动保留与应用内更新一应俱全。</p></div></div>
+          </div>
+        </div>
+        <div class="split-stage deck" id="deck" aria-hidden="true">
+          <div class="deck-card">
+            <p class="deck-name"><svg viewBox="0 0 1000 1000" data-form="squircle"><path/></svg><span data-i18n="deckRead">阅读与 AI 总结</span></p>
+            <div class="v-read">
+              <div class="v-ai-box">
+                <div class="v-ai-top"><span data-i18n="mockAiTitle">AI 总结</span><small data-i18n="mockAiModel">酷安 AI 助手</small></div>
+                <p data-i18n="deckAiText">1. 原生 Compose 渲染代码块与表格；2. 登录优先调用酷安官方 AI 助手流式摘要；3. 一键导出 Markdown 与离线 HTML。</p>
+              </div>
+              <div class="v-export-row">
+                <span class="v-pill on">Markdown</span>
+                <span class="v-pill on">Offline HTML</span>
+                <span class="v-pill">Code &amp; Tables</span>
+                <span class="v-pill">coolapk1s Fallback</span>
+              </div>
+            </div>
+          </div>
+          <div class="deck-card">
+            <p class="deck-name"><svg viewBox="0 0 1000 1000" data-form="clover"><path/></svg><span data-i18n="deckViewer">全屏看图与实况</span></p>
+            <div class="v-viewer">
+              <div class="v-viewer-top"><span class="v-live-pill"><i></i>LIVE</span><span class="v-live-pill">SDR / HDR</span></div>
+              <div class="v-viewer-art" data-i18n="deckViewerArt">实况照片 · 双指缩放 · 原图直存</div>
+              <div class="v-viewer-bar"><span data-i18n="deckViewerFoot">独立窗口预览 · 无背景闪暗</span><span>HEIC → sRGB</span></div>
+            </div>
+          </div>
+          <div class="deck-card">
+            <p class="deck-name"><svg viewBox="0 0 1000 1000" data-form="sunny"><path/></svg><span data-i18n="deckFilter">过滤与关注控制</span></p>
+            <div class="v-list">
+              <div class="v-li"><span class="v-ext">FILTER</span><b data-i18n="deckFilter1">隐藏被过滤内容</b><i class="sw on"></i></div>
+              <div class="v-li"><span class="v-ext">REPLY</span><b data-i18n="deckFilter2">自动折叠酷币评论</b><i class="sw on"></i></div>
+              <div class="v-li"><span class="v-ext">FEED</span><b data-i18n="deckFilter3">折叠过长动态</b><i class="sw on"></i></div>
+              <div class="v-li"><span class="v-ext">REMOTE</span><b data-i18n="deckFilter4">导入秋风远程规则</b><i class="sw"></i></div>
+            </div>
+          </div>
+          <div class="deck-card">
+            <p class="deck-name"><svg viewBox="0 0 1000 1000" data-form="cookie6"><path/></svg><span data-i18n="deckMcp">本地 MCP 服务</span></p>
+<pre class="v-code"><code>{
+  <u>"transport"</u>: <u>"streamable-http"</u>,
+  <u>"endpoint"</u>: <u>"http://127.0.0.1:8765/mcp"</u>,
+  <u>"readOnly"</u>: <i>true</i>,
+  <u>"tools"</u>: [
+    <u>"search"</u>, <u>"get_feed"</u>,
+    <u>"get_replies"</u>, <u>"get_user"</u>, <u>"get_topic"</u>
+  ]
+}</code></pre>
+          </div>
+          <div class="deck-card">
+            <p class="deck-name"><svg viewBox="0 0 1000 1000" data-form="burst"><path/></svg><span data-i18n="deckControl">多语言与定制</span></p>
+            <div class="v-bits">
+              <div class="v-bit solid"><p><b data-i18n="deckLangTitle">五种界面语言实时切换</b><span data-i18n="deckLangSub">简中 · 繁體 · English · 日本語 · 한국어</span></p></div>
+              <div class="v-bit"><p><b data-i18n="deckBarsTitle">顶栏与底栏自由组合</b><span data-i18n="deckBarsSub">经典 · 悬浮 · OS4 渐进模糊 · 液态玻璃</span></p><i class="sw on"></i></div>
+              <div class="v-bit"><p><b data-i18n="deckAcctTitle">多账号与游客模式</b><span data-i18n="deckAcctSub">独立会话、本地关注与草稿自动保留</span></p></div>
+              <div class="v-bit"><p><b data-i18n="deckUpdateTitle">应用内更新通道</b><span data-i18n="deckUpdateSub">支持正式版与 Beta 预览版检查</span></p><kbd>APK</kbd></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="get field" id="download" data-accent-step="blue" aria-labelledby="download-title">
+      <svg class="edge edge-top" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+      <div class="get-back" aria-hidden="true"><svg class="form form-get" data-form="cookie9" data-to="sunny" viewBox="0 0 1000 1000"><path/></svg></div>
+      <div class="get-in wrap">
+        <div class="get-head">
+          <h2 class="title" id="download-title" data-i18n="dlTitle">下载</h2>
+          <p class="get-ver" id="dl-version"></p>
+          <p class="get-date" id="dl-meta"></p>
+        </div>
+        <div class="get-body">
+          <div class="get-tabs">
+            <div class="segs" id="channel-seg" role="tablist" aria-label="发布渠道">
+              <button class="seg" type="button" role="tab" id="tab-stable" data-value="stable" aria-controls="panel" aria-selected="true" data-i18n="dlChannelStable">正式版 (Release)</button>
+              <button class="seg" type="button" role="tab" id="tab-beta" data-value="beta" aria-controls="panel" data-i18n="dlChannelBeta">预览版 (Beta)</button>
+            </div>
+          </div>
+          <div class="panel" id="panel" role="tabpanel">
+            <p class="panel-hint" id="panel-hint" data-i18n="dlLead">所有安装包均由 GitHub Actions 从公开源码构建、签名并完成校验。</p>
+            <ul class="files" id="files"></ul>
+            <p class="dl-error" id="dl-error" hidden></p>
+            <div class="extras" id="extras"></div>
+            <p class="dl-links">
+              <a id="sums-link" href="https://github.com/KiritoXDone/c001apk/releases/latest" data-i18n="dlShaLink">SHA-256 校验文件</a>
+              <a id="report-link" href="https://github.com/KiritoXDone/c001apk/releases/latest" data-i18n="dlReportLink">APK 校验报告 (.apk.json)</a>
+              <a href="https://github.com/KiritoXDone/c001apk/releases" data-i18n="dlAll">在 GitHub 查看全部版本</a>
+            </p>
+          </div>
+        </div>
+      </div>
+      <svg class="edge" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+    </section>
+
+    <section class="log wrap" id="changelog" aria-labelledby="changelog-title">
+      <div class="log-head">
+        <div>
+          <h2 class="title" id="changelog-title" data-i18n="clTitle">更新记录</h2>
+          <p class="section-sub" id="cl-meta"></p>
+        </div>
+        <label class="search" for="cl-search">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="9" cy="9" r="5.75" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13.25 13.25 3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input id="cl-search" type="search" autocomplete="off" spellcheck="false" placeholder="搜索更新内容、功能或版本号" data-i18n-placeholder="clSearch">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+      </div>
+      <p class="cl-status" id="cl-status" aria-live="polite"></p>
+      <div class="timeline" id="timeline"></div>
+      <button class="cl-more" id="cl-more" type="button" hidden></button>
+    </section>
+  </main>
+
+  <footer class="foot" id="foot">
+    <svg class="edge edge-top" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+    <div class="wrap foot-in">
+      <p class="foot-text"><span data-i18n="footLicense">以 GNU AGPL v3 协议免费开源。本项目与酷安官方无隶属关系。</span> <span data-i18n="footUpdated">本页随发布自动构建与更新。</span></p>
+      <nav class="foot-links" aria-label="Links">
+        <a href="https://github.com/KiritoXDone/c001apk">GitHub</a>
+        <a href="https://github.com/KiritoXDone/c001apk/releases" data-i18n="footReleases">发布页</a>
+        <a href="https://github.com/KiritoXDone/c001apk/issues" data-i18n="footIssues">问题反馈</a>
+        <a href="https://github.com/KiritoXDone/c001apk/blob/main/docs/BUILDING.md" data-i18n="footBuilding">构建指南</a>
+        <a href="https://github.com/KiritoXDone/c001apk/blob/main/docs/MIUIX_NAVIGATION.md" data-i18n="footNavDoc">Miuix 文档</a>
+      </nav>
+    </div>
+    <p class="foot-word" id="foot-word" aria-hidden="true">c001apk</p>
+  </footer>
+
+  <script src="assets/strings.js"></script>
+  <script src="assets/shared.js"></script>
+  <script src="assets/forms.js"></script>
+  <script src="assets/core.js"></script>
+  <script src="assets/dash.js"></script>
+  <script src="assets/scene.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
