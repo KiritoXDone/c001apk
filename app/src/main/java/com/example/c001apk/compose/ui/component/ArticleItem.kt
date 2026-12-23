@@ -89,7 +89,7 @@ fun LazyListScope.ArticleItem(
         }
     itemsIndexed(
         articleList,
-        key = { _, item -> item.key },
+        key = { index, _ -> "article:$index" },
         contentType = { _, item -> item.type },
     ) { _, item ->
         ReadingSurface {

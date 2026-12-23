@@ -2,10 +2,8 @@ package com.example.c001apk.compose.logic.model
 
 import com.google.gson.Gson
 import com.google.gson.JsonParseException
-import java.util.UUID
 
 data class FeedArticleContentBean(
-    @Transient val key: String = UUID.randomUUID().toString(),
     val type: String? = null,
     val message: String? = null,
     val url: String? = null,

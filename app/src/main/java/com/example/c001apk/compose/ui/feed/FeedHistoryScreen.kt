@@ -173,7 +173,7 @@ private fun LazyListScope.revisionBody(
         post.messageCover?.takeIf(String::isNotBlank)?.let { cover ->
             item { NineImageView(pic = null, picArr = listOf(cover), feedType = null, isSingle = true) }
         }
-        items(article, key = { it.key }, contentType = { it.type }) { block ->
+        items(article, contentType = { it.type }) { block ->
             FeedArticleCard(block, onOpenLink, onCopyText)
         }
     } else {
