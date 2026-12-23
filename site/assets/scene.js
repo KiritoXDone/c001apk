@@ -6,7 +6,7 @@
   const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
   const { SPECS, translate, fillText } = globalThis.C001apkSite;
   const { create: createDash } = globalThis.C001apkDash;
-  const { shapePath } = globalThis.C001apkForms;
+  const { squirclePath } = globalThis.C001apkForms;
   const { create: createEngine, laneAcross, laneAround } = globalThis.C001apkCore;
   const stillQuery = matchMedia('(prefers-reduced-motion: reduce)');
   const darkQuery = matchMedia('(prefers-color-scheme: dark)');
@@ -21,7 +21,7 @@
     return t * t * (3 - 2 * t);
   };
   const span = (value, from, to) => unit((value - from) / (to - from));
-  const easeOutBack = (t) => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
+  const easeOut = (t) => 1 - (1 - t) ** 3;
 
   function currentLang() {
     return root.lang.startsWith('zh') ? 'zh' : 'en';
@@ -45,10 +45,6 @@
       const view = event.target.closest('.view');
       if (view) onPick([...list.children].indexOf(view));
     });
-  }
-
-  function drawForm(svg, from, to = from, t = 0) {
-    svg.firstElementChild.setAttribute('d', shapePath(from, to, t));
   }
 
   // ---- Page metrics & frame loop ----
@@ -143,8 +139,7 @@
   // ---- Theme ----
 
   const ACCENTS = ['blue', 'indigo', 'teal', 'green', 'purple', 'sakura', 'orange', 'bluegrey'];
-  const SWATCH_FORMS = ['squircle', 'clover', 'sunny', 'flower', 'cookie6', 'softBurst', 'clover8', 'cookie12'];
-  const theme = { picked: null, style: 'tonal', mode: 'system', auto: 'purple' };
+  const theme = { picked: null, style: 'tonal', mode: 'system', auto: 'blue' };
 
   function isDark() {
     if (theme.mode === 'pureblack' || theme.mode === 'dark') return true;
@@ -201,17 +196,17 @@
     });
   }
 
-  // ---- Hero: Infinity emblem portal reveal ----
+  // ---- Hero: Pure Miuix Squircle App Emblem Portal ----
 
   const hero = {
     button: $('#start'),
     portal: $('#portal'),
-    halo: $('#halo'),
+    ring: $('#hero-glass-ring'),
+    glow: $('#hero-glow'),
     copy: $('#hero-copy'),
     hint: $('#scroll-hint'),
     chip: $('#run-chip'),
     letters: $$('#word span'),
-    forms: $$('.hero .form[data-form]'),
     running: 0,
     on: false,
     touched: false,
@@ -227,8 +222,8 @@
     setText($('span', hero.chip), on ? 'heroChipOn' : 'heroChipOff');
     hero.stop?.();
     const from = hero.running;
-    hero.stop = tween(520, (t) => {
-      hero.running = lerp(from, on ? 1 : 0, easeOutBack(t));
+    hero.stop = tween(420, (t) => {
+      hero.running = lerp(from, on ? 1 : 0, easeOut(t));
       drawHero(heroAt);
     });
   }
@@ -239,38 +234,33 @@
     const box = hero.box;
     if (!box) return;
     const open = live ? smooth(span(p, 0.06, 0.8)) : 0;
-    const cover = (Math.hypot(w, h) / 0.86) * 1.04;
+    const cover = Math.hypot(w, h) * 1.15;
     const size = box.size * (cover / box.size) ** open;
     const cx = lerp(box.x, w / 2, open);
     const cy = lerp(box.y, h / 2, open);
-    const turn = p * 1.6 + hero.running * 0.28;
     const full = open > 0.995;
     if (live) {
-      hero.portal.style.clipPath = full
-        ? 'none'
-        : `path("${shapePath('squircle', 'cookie9', hero.running, { cx, cy, size, turn })}")`;
+      const power = lerp(3.7, 2.6, open);
+      hero.portal.style.clipPath = full ? 'none' : `path("${squirclePath(power, { cx, cy, size })}")`;
     }
-    hero.button.style.transform = `scale(${lerp(1, 2.35, open).toFixed(3)}) rotate(${(hero.running * 180).toFixed(1)}deg)`;
-    hero.button.style.opacity = 1 - span(open, 0.02, 0.26);
-    hero.button.style.visibility = open > 0.3 ? 'hidden' : '';
-    const haloSize = lerp(1, 1.12, unit(hero.running)) * (1 + open * 2.6);
-    hero.halo.style.transform = `translate(-50%,-50%) scale(${haloSize.toFixed(3)}) rotate(${(-p * 80 + hero.running * 30).toFixed(1)}deg)`;
-    hero.halo.style.opacity = 1 - span(open, 0.3, 0.6);
+    const pulse = 1 + hero.running * 0.04;
+    hero.button.style.transform = `scale(${(lerp(1, 2.2, open) * pulse).toFixed(3)})`;
+    hero.button.style.opacity = 1 - span(open, 0.02, 0.28);
+    hero.button.style.visibility = open > 0.32 ? 'hidden' : '';
+    const ringScale = (1 + hero.running * 0.05) * (1 + open * 1.9);
+    hero.ring.style.transform = `translate(-50%,-50%) scale(${ringScale.toFixed(3)})`;
+    hero.ring.style.opacity = 1 - span(open, 0.16, 0.45);
+    hero.glow.style.transform = `translate(-50%,-50%) scale(${(1 + open * 2.2).toFixed(3)})`;
+    hero.glow.style.opacity = 1 - span(open, 0.25, 0.55);
     if (!live) return;
     const away = span(p, 0, 0.5);
-    hero.copy.style.transform = `translateY(${(-away * h * 0.34).toFixed(1)}px)`;
+    hero.copy.style.transform = `translateY(${(-away * h * 0.32).toFixed(1)}px)`;
     hero.copy.style.opacity = 1 - span(p, 0.1, 0.3);
     hero.copy.style.visibility = p > 0.32 ? 'hidden' : '';
     hero.hint.style.opacity = hero.chip.style.opacity = 1 - span(p, 0.01, 0.1);
     hero.hint.style.visibility = p > 0.12 ? 'hidden' : '';
     hero.letters.forEach((letter, i) => {
-      letter.style.transform = `translateY(${(-p * h * (0.24 + i * 0.075)).toFixed(1)}px)`;
-    });
-    hero.forms.forEach((form, i) => {
-      const depth = [0.5, 0.85, 1.35][i];
-      const sway = [1, -1, 1][i];
-      drawForm(form, form.dataset.form, form.dataset.to, smooth(p * 1.4));
-      form.style.transform = `translateY(${(-p * h * depth).toFixed(1)}px) rotate(${(p * 120 * sway).toFixed(1)}deg)`;
+      letter.style.transform = `translateY(${(-p * h * (0.22 + i * 0.065)).toFixed(1)}px)`;
     });
   }
 
@@ -280,11 +270,11 @@
       const { offsetLeft: x, offsetTop: y, offsetWidth: size } = hero.button;
       hero.box = { x: x + size / 2, y: y + size / 2, size };
       return () => {
-        hero.halo.style.left = `${hero.box.x}px`;
-        hero.halo.style.top = `${hero.box.y}px`;
+        hero.ring.style.left = hero.glow.style.left = `${hero.box.x}px`;
+        hero.ring.style.top = hero.glow.style.top = `${hero.box.y}px`;
         if (live) return;
-        hero.button.style.setProperty('--fill', 'var(--primary)');
-        hero.button.style.clipPath = `path("${shapePath('squircle', 'cookie9', 1, { cx: size / 2, cy: size / 2, size })}")`;
+        hero.button.style.background = 'linear-gradient(155deg, #244675 0%, var(--primary) 100%)';
+        hero.button.style.clipPath = `path("${squirclePath(3.7, { cx: size / 2, cy: size / 2, size })}")`;
       };
     },
     update(p) {
@@ -293,14 +283,12 @@
       drawHero(own);
     },
   });
-  drawForm(hero.halo, 'cookie12');
-  for (const form of hero.forms) drawForm(form, form.dataset.form);
   hero.button.addEventListener('click', () => {
     hero.touched = true;
     setRunning(!hero.on);
   });
 
-  // ---- Experience: Emblem zoom -> Native Flow -> Verified Specs ----
+  // ---- Experience Studio: Emblem Zoom -> Native Glass Flow -> Squircle Gauges ----
 
   const FLOWS = [
     ['COMPOSE MD', 'feed/article', 'flowDst1', 0],
@@ -310,10 +298,8 @@
     ['FILTER', 'keyword / user / topic', 'flowDst5', 4],
   ];
   const FILTER_INDEX = 4;
-  const CORE_FORMS = ['squircle', 'clover8', 'softBurst', 'clover', 'cookie6', 'cookie12'];
-
   const SPEC_KEYS = ['first', 'second', 'third'];
-  const SPEC_FORMS = ['squircle', 'cookie9', 'sunny'];
+  const SPEC_POWERS = [3.8, 3.2, 4.2];
   const SPEC_STOPS = [0.745, 0.85, 0.97];
 
   const core = {
@@ -392,8 +378,8 @@
   function placeRule(active, own) {
     core.from.forEach((node, i) => node.classList.toggle('on', i === active));
     core.to.forEach((node, i) => node.classList.toggle('on', i === FLOWS[active][3] && own > 0.56));
-    core.rule.classList.toggle('on', own > 0.3);
-    core.kind.classList.toggle('on', own > 0.3);
+    core.rule.classList.toggle('on', own > 0.25);
+    core.kind.classList.toggle('on', own > 0.25);
     if (core.active === active) return;
     core.active = active;
     const [kind, value, dstKey] = FLOWS[active];
@@ -404,10 +390,7 @@
 
   function engineAt(spot, extra) {
     return {
-      time: page.time / 1000,
       step: page.step,
-      at: 0,
-      drift: 0,
       side: 0,
       lean: core.lean,
       room: Infinity,
@@ -417,8 +400,7 @@
       grow: [1, 1],
       lanes: core.lanes,
       lit: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]],
-      core: ['squircle', 'squircle', 0],
-      form: ['squircle', 'squircle', 0],
+      specPower: 3.6,
       share: 0.72,
       ...spot,
       ...extra,
@@ -430,8 +412,7 @@
     core.engine.engine(engineAt(core.hub));
     const group = SPECS[core.set];
     core.spots.forEach((spot, i) => {
-      const form = [SPEC_FORMS[i], SPEC_FORMS[i], 0];
-      core.engine.engine(engineAt(spot, { side: 1, form, share: group.items[i].ratio }));
+      core.engine.engine(engineAt(spot, { side: 1, specPower: SPEC_POWERS[i], share: group.items[i].ratio }));
     });
   }
 
@@ -445,7 +426,7 @@
         return { x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2, w: r.width, h: r.height };
       };
       const hub = boxOf($('#flow-core'));
-      core.hub = { x: hub.x, y: hub.y, u: hub.w / 1.1 };
+      core.hub = { x: hub.x, y: hub.y, u: hub.w / 1.05 };
       core.lanes = FLOWS.map(([, , , exit], i) => {
         const from = boxOf(core.from[i]);
         const to = boxOf(core.to[exit]);
@@ -453,19 +434,19 @@
         const start = [from.x + from.w / 2 + (page.wide ? 9 : 6), from.y];
         const end = [to.x - to.w / 2 - (page.wide ? 9 : 6), to.y];
         const lane = { stopped };
-        const aside = (row) => hub.w * (Math.abs(row - 2) === 2 ? 0.1 : 0.3);
+        const aside = (row) => hub.w * (Math.abs(row - 2) === 2 ? 0.1 : 0.28);
         lane.into =
           page.wide || i === 2
-            ? laneAcross(start, [hub.x - hub.w * 0.24, hub.y + (i - 2) * hub.h * 0.15], page.wide ? 9 : 5)
+            ? laneAcross(start, [hub.x - hub.w * 0.26, hub.y + (i - 2) * hub.h * 0.15], page.wide ? 8 : 5)
             : laneAround(start, [hub.x - aside(i), hub.y], 5);
         lane.out =
           page.wide || exit === 2
-            ? laneAcross([hub.x + hub.w * 0.24, hub.y + (exit - 2) * hub.h * 0.15], end, page.wide ? 9 : 5, stopped ? 0.56 : 1)
+            ? laneAcross([hub.x + hub.w * 0.26, hub.y + (exit - 2) * hub.h * 0.15], end, page.wide ? 8 : 5, stopped ? 0.56 : 1)
             : laneAround(end, [hub.x + aside(exit), hub.y], 5, { back: true, share: stopped ? 0.62 : 1 });
         return lane;
       });
       const stage = boxOf($('#perf-stage'));
-      core.stage = { x: stage.x, y: stage.y, reference: Math.min(stage.w, stage.h) * 0.92 };
+      core.stage = { x: stage.x, y: stage.y, reference: Math.min(stage.w, stage.h) * 0.88 };
       core.spots = $$('.perf-spot').map((node) => {
         const spot = boxOf(node);
         return { x: spot.x, y: spot.y, u: 0, reference: spot.w };
@@ -495,9 +476,9 @@
         core.p = p;
         show(core.intro, 1 - span(p, 0.03, 0.075), -zoom * page.h * 0.5);
         const flowOn = smooth(span(p, 0.2, 0.255));
-        show(core.flow, flowOn * (1 - smooth(span(p, 0.625, 0.66))), (1 - flowOn) * 70);
+        show(core.flow, flowOn * (1 - smooth(span(p, 0.625, 0.66))), (1 - flowOn) * 60);
         const perfOn = smooth(span(p, 0.665, 0.71));
-        show(core.perf, perfOn, (1 - perfOn) * 70);
+        show(core.perf, perfOn, (1 - perfOn) * 60);
         placeRule(active, own);
         core.rows.forEach((row, i) => {
           row.style.transform = `translateY(${((i - metric) * 108).toFixed(2)}%)`;
@@ -508,8 +489,6 @@
 
       engine.begin();
       const eye = zoom < 1 ? engine.emblem({ zoom, enter, hub }) : { ...hub, room: Infinity };
-      const pos = active + smooth(span(own, 0.24, 0.5));
-      const k = Math.min(Math.floor(pos), CORE_FORMS.length - 2);
       const side = smooth(span(p, 0.63, 0.71));
       const m = Math.min(Math.floor(metric), SPEC_KEYS.length - 2);
       const ratios = SPECS[core.set].items.map((item) => item.ratio);
@@ -523,15 +502,12 @@
           y: lerp(eye.y, stage.y, side),
           u: hub.u,
           reference: stage.reference,
-          at: p * 4,
-          drift: smooth(span(p, 0.3, 0.62)),
           side,
           room: eye.room,
-          beat: 1 + Math.sin(unit((own - 0.26) / 0.3) * Math.PI) * 0.09,
+          beat: 1 + Math.sin(unit((own - 0.24) / 0.3) * Math.PI) * 0.06,
           grow: [smooth(span(p, 0.2, 0.27)), smooth(span(p, 0.235, 0.3))],
           lit,
-          core: [CORE_FORMS[k], CORE_FORMS[k + 1], pos - k],
-          form: [SPEC_FORMS[m], SPEC_FORMS[m + 1], metric - m],
+          specPower: lerp(SPEC_POWERS[m], SPEC_POWERS[m + 1], metric - m),
           share: lerp(ratios[m], ratios[m + 1], metric - m),
         }),
       );
@@ -552,7 +528,7 @@
       if (!live) return;
       for (const row of $$('.proto-row')) {
         const drift = Number(row.dataset.drift);
-        const x = (past + page.h) * 0.34;
+        const x = (past + page.h) * 0.32;
         row.style.transform = `translateX(${(drift < 0 ? -x : x - page.w * 0.9).toFixed(1)}px)`;
       }
     },
@@ -585,16 +561,16 @@
     showView(plat.views, i);
   });
 
-  // ---- Interface: OS4 Glass + 3D Layers + Miuix Squircle Comb ----
+  // ---- Interface: OS4 Glass + 3D Miuix Layers + Squircle Comb ----
 
   const LEVEL_VALUES = {
-    light: ['#F4F6FA', '#FFFFFF', '25 dp'],
-    dark: ['#101010', '#1C1E22', '25 dp'],
+    light: ['#F7F7F7', '#FFFFFF', '25 dp'],
+    dark: ['#101010', '#1C1D20', '25 dp'],
     pureblack: ['#000000', '#141416', '25 dp'],
   };
   const ui = { stage: $('#ui-stage'), steps: $$('#ui-steps article'), levels: $$('#levels li') };
   ui.stage.innerHTML =
-    '<svg class="form ui-form" viewBox="0 0 1000 1000"><path/></svg>' +
+    '<div class="ui-glow" aria-hidden="true"></div>' +
     '<div class="stack">' +
       '<div class="lv lv-page"><div class="print"><i></i></div></div>' +
       '<div class="lv lv-card"><div class="print"><i></i><i></i><i></i></div></div>' +
@@ -617,8 +593,8 @@
   const stack = $('.stack', ui.stage);
   const planes = $$('.lv', ui.stage);
   const prints = $$('.print', ui.stage);
-  const uiForm = $('.ui-form', ui.stage);
-  const LEVEL_RISE = [-124, 0, 112, 194, 198];
+  const uiGlow = $('.ui-glow', ui.stage);
+  const LEVEL_RISE = [-116, 0, 108, 188, 192];
   const comb = $('.comb', ui.stage);
   const combKeys = $$('.comb-key span', ui.stage);
 
@@ -703,7 +679,7 @@
           const come = i === 0 ? 1 : smooth(span(p, stops[i - 1], stops[i - 1] + 0.07));
           const go = i === 2 ? 0 : smooth(span(p, stops[i] - 0.05, stops[i] + 0.01));
           step.style.opacity = come * (1 - go);
-          step.style.transform = `translateY(${((1 - come) * 70 - go * 70).toFixed(1)}px)`;
+          step.style.transform = `translateY(${((1 - come) * 60 - go * 60).toFixed(1)}px)`;
           step.style.visibility = come * (1 - go) < 0.02 ? 'hidden' : '';
         });
       }
@@ -712,7 +688,7 @@
       const apart = smooth(span(p, 0.23, 0.4)) * joined;
       const level = live && stepAt === 1 ? Math.min(Math.floor(span(p, 0.38, 0.6) * 3), 2) : -1;
       const litPlane = level === 2 ? 3 : level;
-      stack.style.transform = `scale(calc(var(--k) * ${lerp(0.94, 0.78, tilt).toFixed(3)})) translate(${(tilt * 6).toFixed(1)}px,${(apart * -12).toFixed(1)}px) rotateX(${(tilt * 56).toFixed(2)}deg) rotateZ(${(tilt * -42).toFixed(2)}deg)`;
+      stack.style.transform = `scale(calc(var(--k) * ${lerp(0.94, 0.78, tilt).toFixed(3)})) translate(${(tilt * 6).toFixed(1)}px,${(apart * -12).toFixed(1)}px) rotateX(${(tilt * 54).toFixed(2)}deg) rotateZ(${(tilt * -40).toFixed(2)}deg)`;
       stack.style.opacity = 1 - smooth(span(p, 0.66, 0.73));
       planes.forEach((plane, i) => {
         plane.style.transform = `translateZ(${(LEVEL_RISE[i] * apart).toFixed(1)}px)`;
@@ -721,9 +697,8 @@
       ui.levels.forEach((node, i) => node.classList.toggle('on', i === level));
       for (const print of prints) print.style.opacity = apart;
       const bloom = (live ? smooth(span(past + page.h * 0.7, 0, page.h * 0.7)) : 1) * (1 - smooth(span(p, 0.6, 0.72)));
-      drawForm(uiForm, 'squircle', 'flower', smooth(span(p, 0.05, 0.42)) * 0.55);
-      uiForm.style.transform = `translate(-50%,-50%) scale(${lerp(0.55, 1, bloom).toFixed(3)}) rotate(${(p * 110).toFixed(1)}deg)`;
-      uiForm.style.opacity = unit(bloom * 1.6).toFixed(3);
+      uiGlow.style.transform = `translate(-50%,-50%) scale(${lerp(0.7, 1.05, bloom).toFixed(3)})`;
+      uiGlow.style.opacity = unit(bloom).toFixed(3);
       const comb0 = smooth(span(p, 0.68, 0.76));
       comb.style.opacity = comb0;
       if (comb0 > 0 || !live) {
@@ -736,18 +711,17 @@
     },
   });
 
-  // ---- Theme: swatch color wave across live OS4 + Blur preview ----
+  // ---- Theme Playground: Clean Miuix Squircle Swatches + Smooth Squircle Wave ----
 
   const swatches = $('#swatches');
   swatches.innerHTML = ACCENTS.map(
     (accent) =>
       `<button class="swatch" type="button" role="radio" data-accent="${accent}" data-style="tonal" aria-checked="false">` +
-      `<svg viewBox="0 0 1000 1000" aria-hidden="true"><path/></svg><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.5 3.7 3.7 7.3-8"/></svg>` +
+      `<span class="swatch-chip"><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.5 3.7 3.7 7.3-8"/></svg></span>` +
       `<span data-i18n="color${accent[0].toUpperCase()}${accent.slice(1)}"></span></button>`,
   ).join('');
   const swatchNodes = [...swatches.children];
-  swatchNodes.forEach((node, i) => drawForm(node.firstChild, SWATCH_FORMS[i]));
-  const COLOR_WALK = ['purple', 'blue', 'teal', 'orange'];
+  const COLOR_WALK = ['blue', 'indigo', 'teal', 'purple'];
   const skins = $('#skins');
   skins.innerHTML = ['skin', 'skin-front', 'skin'].map((name) => `<div class="${name}" data-style="${theme.style}"></div>`).join('');
   const [under, front, over] = skins.children;
@@ -763,12 +737,11 @@
     front.style.visibility = over.style.visibility = moving ? 'visible' : 'hidden';
     if (!moving) return;
     const { x, y, size } = preview.origins[to];
-    const full = 2.1 * Math.hypot(Math.max(x, page.w - x), Math.max(y, page.h - y));
-    const form = SWATCH_FORMS[ACCENTS.indexOf(to)];
+    const full = 2.15 * Math.hypot(Math.max(x, page.w - x), Math.max(y, page.h - y));
     const k = smooth(t);
-    const grown = (rim) =>
-      `path("${shapePath(form, 'circle', smooth(k * 1.6 - 0.6), { cx: x, cy: y, size: size * (full / size) ** k + rim, turn: t * 1.4 })}")`;
-    front.style.clipPath = grown(64 * Math.sin(Math.PI * Math.sqrt(t)));
+    const power = lerp(3.6, 2.1, k);
+    const grown = (rim) => `path("${squirclePath(power, { cx: x, cy: y, size: size * (full / size) ** k + rim })}")`;
+    front.style.clipPath = grown(48 * Math.sin(Math.PI * Math.sqrt(t)));
     over.style.clipPath = grown(0);
   }
 
@@ -777,11 +750,11 @@
       const base = skins.getBoundingClientRect();
       const box = preview.stage.getBoundingClientRect();
       for (const node of swatchNodes) {
-        const own = node.firstChild.getBoundingClientRect();
+        const chip = $('.swatch-chip', node).getBoundingClientRect();
         preview.origins[node.dataset.accent] = {
-          x: own.left - base.left + own.width / 2,
-          y: own.top - base.top + own.height / 2,
-          size: node.firstChild.clientWidth,
+          x: chip.left - base.left + chip.width / 2,
+          y: chip.top - base.top + chip.height / 2,
+          size: chip.width,
         };
       }
       return () => {
@@ -795,11 +768,6 @@
       };
     },
     update(p) {
-      if (live) {
-        swatchNodes.forEach((node, i) => {
-          node.firstChild.style.transform = `rotate(${(p * 120 * (i % 2 ? -1 : 1)).toFixed(1)}deg)`;
-        });
-      }
       if (preview.busy) return;
       if (theme.picked) return paintSkins(theme.picked, theme.picked, 0);
       const at = span(p, 0.03, 0.97) * (COLOR_WALK.length - 1);
@@ -816,7 +784,7 @@
     preview.stop?.();
     preview.busy = from !== accent;
     if (!preview.busy) return paintSkins(accent, accent, 0);
-    preview.stop = tween(900, (t) => {
+    preview.stop = tween(720, (t) => {
       paintSkins(from, accent, t);
       if (t === 1) preview.busy = false;
     });
@@ -851,19 +819,18 @@
   darkQuery.addEventListener('change', followTheme);
   labelLevels();
 
-  // ---- Features: 3D perspective card deck ----
+  // ---- Features: 3D Miuix Squircle Card Deck ----
 
   const DECK_POSES = [
-    [0, 110, 80, -14, 0, 0],
+    [0, 100, 75, -12, 0, 0],
     [0, 0, 0, 0, 0, 1],
-    [-10, -44, -70, 14, 8, 1],
-    [10, -92, -140, 24, -8, 0.85],
-    [0, -120, -220, 32, 0, 0],
+    [-8, -42, -68, 12, 6, 1],
+    [8, -86, -134, 21, -6, 0.85],
+    [0, -112, -210, 28, 0, 0],
   ];
   const DECK_WIDTH = 320;
   const DECK_SPAN = [0.03, 0.97];
   const deck = { cards: $$('.deck-card'), views: $('#feat-views'), scale: 1, at: 0 };
-  for (const svg of $$('#deck svg[data-form]')) drawForm(svg, svg.dataset.form);
 
   function deckPose(depth) {
     const t = Math.min(Math.max(depth, -1), 3) + 1;
@@ -921,37 +888,7 @@
     else placeDeck(i);
   });
 
-  // ---- Download backdrop, organic wave edges & Footer wordmark ----
-
-  const getForm = $('.form-get');
-  drawForm(getForm, 'cookie9');
-  scene($('#download'), {
-    update(_, past) {
-      if (!live) return;
-      const seen = unit((past + page.h) / (page.h * 1.8));
-      drawForm(getForm, getForm.dataset.form, getForm.dataset.to, smooth(seen));
-      getForm.style.transform = `translateY(${((1 - seen) * page.h * 0.3).toFixed(1)}px) rotate(${(seen * 140).toFixed(1)}deg)`;
-    },
-  });
-
-  const EDGE = { height: 44, period: 132, swing: 15 };
-  const edges = $$('[data-edge]').map((svg) => ({ svg, path: svg.firstElementChild, up: svg.classList.contains('edge-top') }));
-
-  function drawEdge(edge) {
-    const { w, y, h } = page;
-    if (edge.top > y + h * 1.2 || edge.top < y - h * 0.2) return;
-    const half = EDGE.period / 2;
-    const phase = live ? (y * 0.35 * (edge.up ? -1 : 1)) % EDGE.period : 0;
-    const mid = EDGE.height / 2;
-    let x = -EDGE.period + (phase - (phase < 0 ? 0 : EDGE.period));
-    let sign = 1;
-    let d = `M${x.toFixed(1)} ${edge.up ? EDGE.height : 0}V${mid}`;
-    for (; x < w + half; x += half, sign = -sign) {
-      d += `Q${(x + half / 2).toFixed(1)} ${mid + EDGE.swing * sign * 1.4} ${(x + half).toFixed(1)} ${mid}`;
-    }
-    edge.path.setAttribute('d', `${d}V${edge.up ? EDGE.height : 0}Z`);
-    edge.svg.setAttribute('viewBox', `0 0 ${w} ${EDGE.height}`);
-  }
+  // ---- Footer wordmark ----
 
   const footWord = $('#foot-word');
   footWord.innerHTML = [...'c001apk'].map((letter) => `<span>${letter}</span>`).join('');
@@ -965,20 +902,20 @@
     },
   });
 
-  // ---- Header & Bottom Dynamic Ruler Rail ----
+  // ---- Header & Floating OS4 Glass Capsule Rail ----
 
   const bar = $('#bar');
   const rail = $('#rail');
   const [railAhead, railPast, needle] = $('#rail-ticks').children;
   const stops = $$('a[data-part]', rail).map((link) => ({ link, el: $(link.hash), top: 0 }));
-  const grounds = [['#core', 'field'], ['#platforms', 'tint'], ['#theme', 'tint'], ['#download', 'field']].map(([id, name]) => ({ name, el: $(id) }));
   const zones = $$('main > section, #foot').map((el) => ({ el, top: 0, height: 0 }));
-  const TICKS = 6;
-  const RAIL = 44;
+  const TICKS = 5;
+  const RAIL = 58;
   let barFrom = 0;
   let footTop = Infinity;
+  let railWidth = 560;
 
-  const railGap = () => Math.min(Math.max(page.w * 0.11, 88), 156);
+  const railGap = () => Math.min(Math.max(railWidth * 0.21, 76), 116);
 
   function railPlace(y) {
     const { h } = page;
@@ -991,29 +928,27 @@
     return { at: i < last ? i + smooth(span(y, leave, next - early)) : i, read: i + span(y, stops[i].top, leave) };
   }
 
-  function groundAt(y) {
-    const under = grounds.find(({ el }) => {
-      const own = scenes.find((entry) => entry.el === el);
-      return y >= own.top && y < own.top + own.height;
-    });
-    return under?.name ?? 'page';
+  function isOverStudio(y) {
+    const own = scenes.find((entry) => entry.el === core.el);
+    return own ? y >= own.top && y < own.top + own.height : false;
   }
 
   function drawRail() {
-    const { w, h, y } = page;
+    const { h, y } = page;
     const { at, read } = railPlace(y);
     const gap = railGap();
-    const from = w / 2 - at * gap;
+    const cx = railWidth / 2;
+    const from = cx - at * gap;
     const paths = ['', ''];
     for (let i = 0; i <= (stops.length - 1) * TICKS; i++) {
       const own = i / TICKS;
-      const long = (i % TICKS ? 5 : 11) + 5 * Math.exp(-(((own - at) / 0.42) ** 2));
+      const long = (i % TICKS ? 4 : 9) + 4 * Math.exp(-(((own - at) / 0.42) ** 2));
       paths[own <= read + 0.01 ? 1 : 0] += `M${(from + own * gap).toFixed(1)} 0v${long.toFixed(1)}`;
     }
     railAhead.setAttribute('d', paths[0]);
     railPast.setAttribute('d', paths[1]);
-    needle.setAttribute('d', `M${(w / 2).toFixed(1)} 0v17`);
-    const ground = groundAt(y + h - RAIL / 2);
+    needle.setAttribute('d', `M${cx.toFixed(1)} 0v14`);
+    const ground = isOverStudio(y + h - RAIL / 2) ? 'studio' : 'glass';
     if (rail.dataset.ground !== ground) rail.dataset.ground = ground;
     const now = Math.round(at);
     stops.forEach(({ link }, i) => {
@@ -1025,7 +960,6 @@
   }
 
   function chrome() {
-    for (const edge of edges) drawEdge(edge);
     easeOnScreen();
     paintTheme(accentHere());
     const y = page.scroll;
@@ -1041,7 +975,7 @@
 
   function relayout() {
     size = sizeNow();
-    for (const edge of edges) edge.top = topOf(edge.svg);
+    railWidth = rail.clientWidth || Math.min(page.w - 28, 560);
     for (const stop of stops) stop.top = topOf(stop.el);
     footTop = topOf($('#foot'));
     for (const zone of zones) {

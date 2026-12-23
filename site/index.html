@@ -6,7 +6,7 @@
   <title>c001apk – 简洁、顺手、原生体验的第三方酷安客户端</title>
   <meta name="description" content="c001apk 是基于 Kotlin、Jetpack Compose 与 Miuix 的开源第三方酷安 Android 客户端，支持 OS4 渐进模糊、宽屏分栏、AI 总结、实况照片与本地只读 MCP 服务，没有广告。">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f4f6fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
   <meta property="og:title" content="c001apk">
@@ -46,17 +46,19 @@
 
   <header class="top eases" id="bar">
     <a class="brand" href="#top" aria-label="c001apk">
-      <svg class="glyph" viewBox="0 0 512 512" aria-hidden="true">
-        <g transform="translate(256 256) scale(1.36) translate(-256 -256)" fill="none" stroke="currentColor" stroke-width="46" stroke-linecap="round">
-          <path d="M214,298 A59.4,59.4 0 1,1 214,214 L298,298 A59.4,59.4 0 1,0 298,214"/>
-          <path d="M298,214 L214,298" opacity="0.45"/>
-        </g>
-      </svg>
+      <span class="brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 512 512">
+          <g transform="translate(256 256) scale(1.22) translate(-256 -256)" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round">
+            <path d="M298,214 L214,298" opacity="0.52"/>
+            <path d="M214,298 A59.4,59.4 0 1,1 214,214 L298,298 A59.4,59.4 0 1,0 298,214"/>
+          </g>
+        </svg>
+      </span>
       <span>c001apk</span>
     </a>
     <div class="links">
       <a class="pill" href="https://github.com/KiritoXDone/c001apk" id="gh-link" aria-label="GitHub">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-1.96c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-1.96c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
         <span class="gh-name">GitHub</span>
         <span id="stars" class="stars" hidden></span>
       </a>
@@ -81,19 +83,18 @@
   <main>
     <section class="hero" id="top">
       <div class="pin">
-        <svg class="form form-a" data-form="squircle" data-to="clover8" viewBox="0 0 1000 1000" aria-hidden="true"><path/></svg>
-        <svg class="form form-b" data-form="flower" data-to="sunny" viewBox="0 0 1000 1000" aria-hidden="true"><path/></svg>
-        <svg class="form form-c" data-form="cookie6" data-to="burst" viewBox="0 0 1000 1000" aria-hidden="true"><path/></svg>
-
-        <svg class="form halo" id="halo" viewBox="0 0 1000 1000" aria-hidden="true"><path/></svg>
+        <div class="flowlight" aria-hidden="true"></div>
+        <div class="hero-glow" id="hero-glow" aria-hidden="true"></div>
+        <div class="hero-glass-ring" id="hero-glass-ring" aria-hidden="true"></div>
 
         <h1 class="word" id="word" aria-label="c001apk"><span aria-hidden="true">c</span><span aria-hidden="true">0</span><span aria-hidden="true">0</span><span aria-hidden="true">1</span><span aria-hidden="true">a</span><span aria-hidden="true">p</span><span aria-hidden="true">k</span></h1>
 
         <div class="hero-copy" id="hero-copy">
+          <p class="hero-kicker"><i></i><span>Miuix · Jetpack Compose</span></p>
           <p class="lede" data-i18n="heroLede">简洁、顺手、原生体验的第三方酷安客户端。基于 Compose 与 Miuix。</p>
           <div class="cta-row">
             <a class="cta" id="cta" href="#download">
-              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4.5v13m0 0-5.4-5.4m5.4 5.4 5.4-5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4.5v13m0 0-5.4-5.4m5.4 5.4 5.4-5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span id="cta-title" data-i18n="ctaDownload">下载 Android 版</span>
             </a>
             <p class="cta-sub"><span id="cta-sub"></span><span data-i18n="heroFree">AGPL-3.0 开源 · 无广告</span></p>
@@ -118,7 +119,7 @@
       </div>
     </section>
 
-    <section class="core field" id="core" data-accent-step="blue" aria-labelledby="core-title">
+    <section class="core studio" id="core" data-accent-step="blue" aria-labelledby="core-title">
       <div class="pin" id="core-pin">
         <canvas class="engine" id="engine" aria-hidden="true"></canvas>
         <div class="core-intro" id="core-intro">
@@ -173,7 +174,6 @@
           <div class="perf-stage" id="perf-stage"><p class="perf-key"><span class="key-use" data-i18n="perfKeyMain">当前项占比</span><span class="key-ref" data-i18n="perfKeyRef">完整范围</span></p></div>
         </div>
       </div>
-      <svg class="edge" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
     </section>
 
     <section class="proto" id="proto" aria-labelledby="proto-title">
@@ -186,9 +186,9 @@
       </ul>
     </section>
 
-    <section class="plat" id="platforms" data-accent-step="indigo" aria-labelledby="plat-title">
-      <svg class="edge edge-top" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+    <section class="plat" id="platforms" data-accent-step="blue" aria-labelledby="plat-title">
       <div class="pin split">
+        <div class="flowlight" aria-hidden="true"></div>
         <div class="side">
           <h2 class="title" id="plat-title" data-i18n="platTitle">手机与大屏，顺手如一</h2>
           <p class="sub" data-i18n="platSub">基于 OS4 与实时栏背景模糊（Blur）打造。同一套页面根据窗口宽度与字号自动切换单列或分栏。</p>
@@ -199,10 +199,9 @@
         </div>
         <div class="split-stage" id="device" aria-hidden="true"></div>
       </div>
-      <svg class="edge" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
     </section>
 
-    <section class="ui" id="interface" data-accent-step="purple">
+    <section class="ui" id="interface" data-accent-step="blue">
       <div class="pin">
         <div class="ui-steps wrap" id="ui-steps">
           <article>
@@ -214,7 +213,7 @@
             <h2 class="title" data-i18n="uiTitle2">层次来自明度与材质</h2>
             <p class="sub" data-i18n="uiText2">页面背景、内容卡片、内嵌块逐级抬升，再叠加通透的 OS4 模糊玻璃顶底栏；浅色、深色与纯黑模式分别调校，视觉干净利落。</p>
             <ul class="levels" id="levels">
-              <li><span data-i18n="lvPage">页面</span><b>#F4F6FA</b></li>
+              <li><span data-i18n="lvPage">页面</span><b>#F7F7F7</b></li>
               <li><span data-i18n="lvCard">卡片</span><b>#FFFFFF</b></li>
               <li><span data-i18n="lvGlass">模糊栏</span><b>25 dp</b></li>
             </ul>
@@ -229,7 +228,6 @@
     </section>
 
     <section class="theme" id="theme" aria-labelledby="theme-title">
-      <svg class="edge edge-top" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
       <div class="pin split">
         <div class="skins" id="skins" aria-hidden="true"></div>
         <div class="side">
@@ -253,10 +251,9 @@
         </div>
         <div class="split-stage" id="theme-stage" aria-hidden="true"></div>
       </div>
-      <svg class="edge" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
     </section>
 
-    <section class="feat" id="features" data-accent-step="teal" aria-labelledby="feat-title">
+    <section class="feat" id="features" data-accent-step="blue" aria-labelledby="feat-title">
       <div class="pin split">
         <div class="side">
           <h2 class="title" id="feat-title" data-i18n="featTitle">顺手的功能，恰到好处</h2>
@@ -270,7 +267,7 @@
         </div>
         <div class="split-stage deck" id="deck" aria-hidden="true">
           <div class="deck-card">
-            <p class="deck-name"><svg viewBox="0 0 1000 1000" data-form="squircle"><path/></svg><span data-i18n="deckRead">阅读与 AI 总结</span></p>
+            <p class="deck-name"><span class="deck-ico"><svg viewBox="0 0 24 24"><path d="M12 3.5 14 9l5.5 2L14 13l-2 5.5L10 13 4.5 11 10 9Z"/></svg></span><span data-i18n="deckRead">阅读与 AI 总结</span></p>
             <div class="v-read">
               <div class="v-ai-box">
                 <div class="v-ai-top"><span data-i18n="mockAiTitle">AI 总结</span><small data-i18n="mockAiModel">酷安 AI 助手</small></div>
@@ -285,7 +282,7 @@
             </div>
           </div>
           <div class="deck-card">
-            <p class="deck-name"><svg viewBox="0 0 1000 1000" data-form="clover"><path/></svg><span data-i18n="deckViewer">全屏看图与实况</span></p>
+            <p class="deck-name"><span class="deck-ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m20.5 15.5-5-4.5-6.5 6.5"/></svg></span><span data-i18n="deckViewer">全屏看图与实况</span></p>
             <div class="v-viewer">
               <div class="v-viewer-top"><span class="v-live-pill"><i></i>LIVE</span><span class="v-live-pill">SDR / HDR</span></div>
               <div class="v-viewer-art" data-i18n="deckViewerArt">实况照片 · 双指缩放 · 原图直存</div>
@@ -293,7 +290,7 @@
             </div>
           </div>
           <div class="deck-card">
-            <p class="deck-name"><svg viewBox="0 0 1000 1000" data-form="sunny"><path/></svg><span data-i18n="deckFilter">过滤与关注控制</span></p>
+            <p class="deck-name"><span class="deck-ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></span><span data-i18n="deckFilter">过滤与关注控制</span></p>
             <div class="v-list">
               <div class="v-li"><span class="v-ext">FILTER</span><b data-i18n="deckFilter1">隐藏被过滤内容</b><i class="sw on"></i></div>
               <div class="v-li"><span class="v-ext">REPLY</span><b data-i18n="deckFilter2">自动折叠酷币评论</b><i class="sw on"></i></div>
@@ -302,7 +299,7 @@
             </div>
           </div>
           <div class="deck-card">
-            <p class="deck-name"><svg viewBox="0 0 1000 1000" data-form="cookie6"><path/></svg><span data-i18n="deckMcp">本地 MCP 服务</span></p>
+            <p class="deck-name"><span class="deck-ico"><svg viewBox="0 0 24 24"><path d="m7 8 4 4-4 4M13 16h4"/></svg></span><span data-i18n="deckMcp">本地 MCP 服务</span></p>
 <pre class="v-code"><code>{
   <u>"transport"</u>: <u>"streamable-http"</u>,
   <u>"endpoint"</u>: <u>"http://127.0.0.1:8765/mcp"</u>,
@@ -314,7 +311,7 @@
 }</code></pre>
           </div>
           <div class="deck-card">
-            <p class="deck-name"><svg viewBox="0 0 1000 1000" data-form="burst"><path/></svg><span data-i18n="deckControl">多语言与定制</span></p>
+            <p class="deck-name"><span class="deck-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4a12 12 0 0 1 0 16M12 4a12 12 0 0 0 0 16"/></svg></span><span data-i18n="deckControl">多语言与定制</span></p>
             <div class="v-bits">
               <div class="v-bit solid"><p><b data-i18n="deckLangTitle">五种界面语言实时切换</b><span data-i18n="deckLangSub">简中 · 繁體 · English · 日本語 · 한국어</span></p></div>
               <div class="v-bit"><p><b data-i18n="deckBarsTitle">顶栏与底栏自由组合</b><span data-i18n="deckBarsSub">经典 · 悬浮 · OS4 渐进模糊 · 液态玻璃</span></p><i class="sw on"></i></div>
@@ -326,9 +323,8 @@
       </div>
     </section>
 
-    <section class="get field" id="download" data-accent-step="blue" aria-labelledby="download-title">
-      <svg class="edge edge-top" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
-      <div class="get-back" aria-hidden="true"><svg class="form form-get" data-form="cookie9" data-to="sunny" viewBox="0 0 1000 1000"><path/></svg></div>
+    <section class="get" id="download" data-accent-step="blue" aria-labelledby="download-title">
+      <div class="flowlight" aria-hidden="true"></div>
       <div class="get-in wrap">
         <div class="get-head">
           <h2 class="title" id="download-title" data-i18n="dlTitle">下载</h2>
@@ -355,7 +351,6 @@
           </div>
         </div>
       </div>
-      <svg class="edge" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
     </section>
 
     <section class="log wrap" id="changelog" aria-labelledby="changelog-title">
@@ -365,7 +360,7 @@
           <p class="section-sub" id="cl-meta"></p>
         </div>
         <label class="search" for="cl-search">
-          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="9" cy="9" r="5.75" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13.25 13.25 3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="5.75" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13.25 13.25 3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           <input id="cl-search" type="search" autocomplete="off" spellcheck="false" placeholder="搜索更新内容、功能或版本号" data-i18n-placeholder="clSearch">
           <kbd aria-hidden="true">/</kbd>
         </label>
@@ -377,7 +372,6 @@
   </main>
 
   <footer class="foot" id="foot">
-    <svg class="edge edge-top" data-edge preserveAspectRatio="none" aria-hidden="true"><path/></svg>
     <div class="wrap foot-in">
       <p class="foot-text"><span data-i18n="footLicense">以 GNU AGPL v3 协议免费开源。本项目与酷安官方无隶属关系。</span> <span data-i18n="footUpdated">本页随发布自动构建与更新。</span></p>
       <nav class="foot-links" aria-label="Links">

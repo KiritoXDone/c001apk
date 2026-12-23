@@ -1,8 +1,7 @@
 (() => {
   'use strict';
 
-  const { traceShape } = globalThis.C001apkForms;
-  const TAU = Math.PI * 2;
+  const { traceSquircle } = globalThis.C001apkForms;
   const unit = (value) => Math.min(Math.max(value, 0), 1);
   const lerp = (a, b, t) => a + (b - a) * t;
   const smooth = (value) => {
@@ -11,18 +10,18 @@
   };
 
   // Exact infinity mark geometry from app/src/main/res/drawable/ic_launcher_foreground.xml.
-  // Zooms smoothly through the right loop of the infinity ribbon straight onto the hub.
   const MARK_LOOP = new Path2D('M214,298 A59.4,59.4 0 1,1 214,214 L298,298 A59.4,59.4 0 1,0 298,214');
   const MARK_CROSS = new Path2D('M298,214 L214,298');
   const MARK_EYE = { x: 340, y: 256, r: 40 };
 
-  const LAYERS = [
-    { size: 3.1, alpha: 0.1, forms: ['squircle', 'cookie12'], turn: 0.05, by: 1.4, depth: 5 },
-    { size: 2.34, alpha: 0.14, forms: ['clover8', 'sunny'], turn: -0.07, by: -2.2, depth: 10 },
-    { size: 1.72, alpha: 0.24, forms: ['softBurst', 'squircle'], turn: 0.12, by: 3.0, depth: 16 },
+  // Concentric frosted glass Miuix squircle rings (calm, architectural, zero wavy blobs).
+  const RINGS = [
+    { scale: 2.35, fillAlpha: 0.05, strokeAlpha: 0.14, power: 3.4, depth: 5 },
+    { scale: 1.78, fillAlpha: 0.08, strokeAlpha: 0.2, power: 3.6, depth: 10 },
+    { scale: 1.34, fillAlpha: 0.13, strokeAlpha: 0.28, power: 3.8, depth: 15 },
   ];
   const TRACKS = [-1, 0, 1];
-  const DASH = [16, 19];
+  const DASH = [14, 16];
 
   function headOf([a, b, c, d], t) {
     const mix = (p, q) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)];
@@ -76,8 +75,7 @@
     let w = 0;
     let h = 0;
     let dpr = 1;
-    let field = '';
-    let paper = '';
+    let accent = '#3482ff';
 
     function resize(width, height) {
       const next = Math.min(devicePixelRatio || 1, 2);
@@ -88,8 +86,7 @@
     }
 
     function begin() {
-      field = ink.getPropertyValue('--primary');
-      paper = ink.getPropertyValue('--on-primary');
+      accent = ink.getPropertyValue('--primary').trim() || '#3482ff';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       ctx.globalAlpha = 1;
@@ -97,7 +94,7 @@
     }
 
     function emblem({ zoom, enter, hub }) {
-      const small = Math.min(w * 0.72, h * 0.78) / 340;
+      const small = Math.min(w * 0.68, h * 0.74) / 340;
       const far = Math.hypot(Math.max(hub.x, w - hub.x), Math.max(hub.y, h - hub.y));
       const k = small * ((far * 1.15) / MARK_EYE.r / small) ** smooth(zoom);
       const pull = smooth(zoom * 1.65);
@@ -111,13 +108,13 @@
         dpr * (eyeX - MARK_EYE.x * k),
         dpr * (eyeY - MARK_EYE.y * k),
       );
-      ctx.strokeStyle = paper;
+      ctx.strokeStyle = '#ebf0f7';
       ctx.lineWidth = 38;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.globalAlpha = 0.62 * (1 - smooth((zoom - 0.85) / 0.15));
+      ctx.globalAlpha = 0.56 * (1 - smooth((zoom - 0.85) / 0.15));
       ctx.stroke(MARK_CROSS);
-      ctx.globalAlpha = 1 - smooth((zoom - 0.88) / 0.12);
+      ctx.globalAlpha = 0.96 * (1 - smooth((zoom - 0.88) / 0.12));
       ctx.stroke(MARK_LOOP);
       ctx.restore();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -125,10 +122,11 @@
     }
 
     function lane(tracks, grow, lit, alpha, fine, index, step) {
-      flowed[index] += step * lerp(0.045, 0.17, lit);
+      flowed[index] += step * lerp(0.04, 0.16, lit);
       ctx.setLineDash(DASH);
-      ctx.lineWidth = lerp(3.4, 6.2, lit) * fine;
-      ctx.globalAlpha = lerp(0.28, 1, lit) * alpha;
+      ctx.strokeStyle = lit > 0.35 ? '#ffffff' : accent;
+      ctx.lineWidth = lerp(2.2, 4.4, lit) * fine;
+      ctx.globalAlpha = lerp(0.24, 0.95, lit) * alpha;
       for (const track of tracks) {
         const [a, b, c, d] = grow < 1 ? headOf(track, grow) : track;
         ctx.lineDashOffset = (track.shift ?? 0) - flowed[index];
@@ -144,46 +142,66 @@
       const [, , c, d] = track;
       const total = Math.hypot(d[0] - c[0], d[1] - c[1]) || 1;
       const [dx, dy] = [((d[0] - c[0]) / total) * fine, ((d[1] - c[1]) / total) * fine];
-      ctx.lineWidth = 7 * fine;
-      ctx.globalAlpha = lerp(0.4, 1, lit) * alpha;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5 * fine;
+      ctx.globalAlpha = lerp(0.35, 0.95, lit) * alpha;
       ctx.beginPath();
-      ctx.moveTo(d[0] + dx * 15 - dy * 21, d[1] + dy * 15 + dx * 21);
-      ctx.lineTo(d[0] + dx * 15 + dy * 21, d[1] + dy * 15 - dx * 21);
+      ctx.moveTo(d[0] + dx * 14 - dy * 18, d[1] + dy * 14 + dx * 18);
+      ctx.lineTo(d[0] + dx * 14 + dy * 18, d[1] + dy * 14 - dx * 18);
       ctx.stroke();
     }
 
     function engine(s) {
       const { x, y, u, step, side } = s;
-      ctx.strokeStyle = ctx.fillStyle = paper;
-      const [first, ...others] = LAYERS;
-      const drawLayer = (spec) => {
-        const size = Math.min(spec.size * u, s.room);
-        ctx.globalAlpha = spec.alpha * (1 - side);
-        traceShape(ctx, spec.forms[0], spec.forms[1], s.drift, {
-          cx: x + s.lean[0] * spec.depth,
-          cy: y + s.lean[1] * spec.depth,
-          size: lerp(size, s.reference * 0.9, side),
-          turn: s.time * spec.turn + s.at * spec.by,
-        });
-        ctx.fill();
-      };
-      const common = s.time * 0.08 + s.at * 1.8;
-      const even = (turn) => {
-        const gap = (((turn - common) % TAU) + TAU) % TAU;
-        return common + (gap > Math.PI ? gap - TAU : gap) * (1 - side);
-      };
 
-      ctx.globalAlpha = lerp(first.alpha, 0.25, side);
-      const outer = {
+      // Subtle accent radial glow behind the glass squircle hub
+      const glowRadius = Math.max(40, lerp(u * 1.9, s.reference * 0.72, side));
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, glowRadius);
+      glow.addColorStop(0, accent);
+      glow.addColorStop(1, 'transparent');
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, glowRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Concentric frosted glass Miuix squircle rings
+      const [first, ...others] = RINGS;
+      const outerSize = lerp(Math.min(first.scale * u, s.room), s.reference * 0.92, side);
+      const outerBox = {
         cx: x + s.lean[0] * first.depth * (1 - side),
         cy: y + s.lean[1] * first.depth * (1 - side),
-        size: lerp(Math.min(first.size * u, s.room), s.reference, side),
-        turn: even(s.time * first.turn + s.at * first.by),
+        size: outerSize,
+        turn: 0,
       };
-      const [from, to, t] = side < 1 ? ['squircle', s.form[0], side] : s.form;
-      traceShape(ctx, from, to, t, outer);
+      const outerPower = lerp(first.power, s.specPower, side);
+      traceSquircle(ctx, outerPower, outerBox);
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = lerp(first.fillAlpha, 0.14, side);
       ctx.fill();
-      if (side < 1) others.forEach(drawLayer);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = lerp(first.strokeAlpha, 0.42, side);
+      ctx.stroke();
+
+      if (side < 1) {
+        for (const ring of others) {
+          const ringSize = Math.min(ring.scale * u, s.room);
+          traceSquircle(ctx, ring.power, {
+            cx: x + s.lean[0] * ring.depth,
+            cy: y + s.lean[1] * ring.depth,
+            size: ringSize,
+            turn: 0,
+          });
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = ring.fillAlpha * (1 - side);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.25;
+          ctx.globalAlpha = ring.strokeAlpha * (1 - side);
+          ctx.stroke();
+        }
+      }
 
       if (s.lanes && side < 1) {
         const alpha = 1 - unit(side * 2.4);
@@ -194,26 +212,18 @@
         });
       }
 
-      ctx.globalAlpha = 1;
-      const inner = {
-        cx: lerp(x + s.lean[0] * 20, x, side),
-        cy: lerp(y + s.lean[1] * 20, y, side),
-        size: lerp(Math.min(1.08 * u * s.beat, s.room * 0.5), s.reference * Math.sqrt(s.share), side),
-        turn: even(s.at * 4.5),
+      // Inner solid crisp white Miuix Squircle core / Spec highlight gauge
+      const innerSize = lerp(Math.min(0.92 * u * s.beat, s.room * 0.5), s.reference * 0.92 * Math.sqrt(s.share), side);
+      const innerBox = {
+        cx: lerp(x + s.lean[0] * 18, x, side),
+        cy: lerp(y + s.lean[1] * 18, y, side),
+        size: innerSize,
+        turn: 0,
       };
-      const [a, b, k] = side <= 0 ? s.core : side < 1 ? [s.core[1], s.form[0], side] : s.form;
-      traceShape(ctx, a, b, k, inner);
+      traceSquircle(ctx, lerp(3.8, s.specPower, side), innerBox);
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = 0.96;
       ctx.fill();
-
-      if (side > 0.6) {
-        traceShape(ctx, from, to, t, outer);
-        ctx.lineWidth = 2.5;
-        for (const [color, alpha] of [[paper, 1], [field, 0.5]]) {
-          ctx.strokeStyle = color;
-          ctx.globalAlpha = (alpha * (side - 0.6)) / 0.4;
-          ctx.stroke();
-        }
-      }
     }
 
     return { resize, begin, emblem, engine };
