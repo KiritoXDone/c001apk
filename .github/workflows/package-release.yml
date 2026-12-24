@@ -87,14 +87,17 @@ jobs:
             PUBLISH_RELEASE=false
           fi
 
-          TAGS_JSON='[]'
-          RELEASES_JSON='[]'
+          mkdir -p build/ci/plan build/ci/tmp
+          TAGS_FILE="build/ci/tmp/tags.json"
+          RELEASES_FILE="build/ci/tmp/releases.json"
+          printf '[]\n' > "$TAGS_FILE"
+          printf '[]\n' > "$RELEASES_FILE"
           if [ "$RELEASE_CHANNEL" = "beta" ] || [ "$PUBLISH_RELEASE" = "true" ]; then
-            TAGS_JSON=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/tags?per_page=100" | jq -c 'add // []')
-            RELEASES_JSON=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" | jq -c 'add // []')
+            gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/tags?per_page=100" \
+              | jq -c 'add // [] | map({name, commit: {sha: .commit.sha}})' > "$TAGS_FILE"
+            gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+              | jq -c 'add // [] | map({id, tag_name, draft, prerelease, html_url})' > "$RELEASES_FILE"
           fi
-
-          mkdir -p build/ci/plan
 
           if [ "$RELEASE_CHANNEL" = "release" ]; then
             TAG="v${BASE_VERSION}"
@@ -165,8 +168,10 @@ jobs:
             TAG=$(jq -rn \
               --arg base "$BASE_VERSION" \
               --arg sha "$SHA" \
-              --argjson tags "$TAGS_JSON" \
-              --argjson releases "$RELEASES_JSON" '
+              --slurpfile tags_doc "$TAGS_FILE" \
+              --slurpfile releases_doc "$RELEASES_FILE" '
+              $tags_doc[0] as $tags |
+              $releases_doc[0] as $releases |
               ($tags | map({key: .name, value: .commit.sha}) | from_entries) as $tag_sha |
               ($releases | reduce .[] as $r ({};
                 if ($r.tag_name // "") == "" then .
@@ -221,10 +226,10 @@ jobs:
           fi
 
           if [ "$PUBLISH_RELEASE" = "true" ]; then
-            TAG_SHA=$(jq -r --arg tag "$TAG" 'map(select(.name == $tag)) | .[0].commit.sha // ""' <<<"$TAGS_JSON")
+            TAG_SHA=$(jq -r --arg tag "$TAG" 'map(select(.name == $tag)) | .[0].commit.sha // ""' "$TAGS_FILE")
             EXISTING_URL=$(jq -r --arg tag "$TAG" '
               map(select(.tag_name == $tag and (.draft | not))) | .[0].html_url // ""
-            ' <<<"$RELEASES_JSON")
+            ' "$RELEASES_FILE")
 
             if [ "$RELEASE_CHANNEL" = "release" ]; then
               EXPECTED_REF="refs/tags/${TAG}"
@@ -237,15 +242,15 @@ jobs:
                 exit 1
               fi
               if [ -z "$EXISTING_URL" ]; then
-                IS_NEWER=$(jq -rn --arg ver "$VERSION" --argjson releases "$RELEASES_JSON" '
+                IS_NEWER=$(jq -r --arg ver "$VERSION" '
                   def ver: split(".") | map(tonumber);
-                  [ $releases[]
+                  [ .[]
                     | select((.draft | not) and (.prerelease | not))
                     | (.tag_name // "")
                     | select(test("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))
                     | ltrimstr("v") | ver ] | max as $latest |
                   if $latest == null then true else ($ver | ver) > $latest end
-                ')
+                ' "$RELEASES_FILE")
                 if [ "$IS_NEWER" != "true" ]; then
                   echo "The new release must be newer than the latest published stable version." >&2
                   exit 1
@@ -640,8 +645,18 @@ jobs:
           done
           (cd "$ART_DIR" && sha256sum -c "${PREFIX}.sha256")
 
-          TAGS_JSON=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/tags?per_page=100" | jq -c 'add // []')
-          RELEASES_JSON=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" | jq -c 'add // []')
+          mkdir -p build/ci/tmp
+          TAGS_FILE="build/ci/tmp/tags.json"
+          RELEASES_FILE="build/ci/tmp/releases.json"
+          ASSETS_FILE="build/ci/tmp/assets.json"
+          METADATA_FILE="build/ci/tmp/metadata.json"
+          OBSOLETE_FILE="build/ci/tmp/obsolete.json"
+          REMAINING_TAGS_FILE="build/ci/tmp/remaining_tags.json"
+
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/tags?per_page=100" \
+            | jq -c 'add // [] | map({name, commit: {sha: .commit.sha}})' > "$TAGS_FILE"
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            | jq -c 'add // [] | map({id, tag_name, draft, prerelease, html_url})' > "$RELEASES_FILE"
 
           if [ "$CHANNEL" = "beta" ]; then
             BETA_RE='^v((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))-beta\.([1-9][0-9]*)$'
@@ -650,8 +665,13 @@ jobs:
               exit 1
             fi
             PLANNED_BASE="${BASH_REMATCH[1]}"
-            COVERED=$(jq -rn --arg base "$PLANNED_BASE" --argjson tags "$TAGS_JSON" --argjson releases "$RELEASES_JSON" '
+            COVERED=$(jq -rn \
+              --arg base "$PLANNED_BASE" \
+              --slurpfile tags_doc "$TAGS_FILE" \
+              --slurpfile releases_doc "$RELEASES_FILE" '
               def ver: split(".") | map(tonumber);
+              $tags_doc[0] as $tags |
+              $releases_doc[0] as $releases |
               ([ $releases[]
                  | select((.draft | not) and (.prerelease | not))
                  | (.tag_name // "")
@@ -665,13 +685,13 @@ jobs:
             fi
           fi
 
-          TAG_SHA=$(jq -r --arg tag "$TAG" 'map(select(.name == $tag)) | .[0].commit.sha // ""' <<<"$TAGS_JSON")
+          TAG_SHA=$(jq -r --arg tag "$TAG" 'map(select(.name == $tag)) | .[0].commit.sha // ""' "$TAGS_FILE")
           PUBLISHED_URL=$(jq -r --arg tag "$TAG" '
             map(select(.tag_name == $tag and (.draft | not))) | .[0].html_url // ""
-          ' <<<"$RELEASES_JSON")
+          ' "$RELEASES_FILE")
           DRAFT_ID=$(jq -r --arg tag "$TAG" '
             map(select(.tag_name == $tag and .draft)) | .[0].id // ""
-          ' <<<"$RELEASES_JSON")
+          ' "$RELEASES_FILE")
 
           if [ "$CHANNEL" = "release" ]; then
             EXPECTED_REF="refs/tags/${TAG}"
@@ -684,15 +704,15 @@ jobs:
               exit 1
             fi
             if [ -z "$PUBLISHED_URL" ]; then
-              IS_NEWER=$(jq -rn --arg ver "$VERSION" --argjson releases "$RELEASES_JSON" '
+              IS_NEWER=$(jq -r --arg ver "$VERSION" '
                 def ver: split(".") | map(tonumber);
-                [ $releases[]
+                [ .[]
                   | select((.draft | not) and (.prerelease | not))
                   | (.tag_name // "")
                   | select(test("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))
                   | ltrimstr("v") | ver ] | max as $latest |
                 if $latest == null then true else ($ver | ver) > $latest end
-              ')
+              ' "$RELEASES_FILE")
               if [ "$IS_NEWER" != "true" ]; then
                 echo "The new release must be newer than the latest published stable version." >&2
                 exit 1
@@ -726,7 +746,7 @@ jobs:
             MAKE_LATEST="false"
           fi
 
-          METADATA=$(jq -n \
+          jq -n \
             --arg tag "$TAG" \
             --arg sha "$SHA" \
             --arg name "${APP_NAME} v${VERSION}" \
@@ -739,15 +759,13 @@ jobs:
               body: $body,
               draft: true,
               prerelease: $prerelease
-            }')
+            }' > "$METADATA_FILE"
 
           if [ -n "$DRAFT_ID" ]; then
-            RELEASE_ID=$(printf '%s' "$METADATA" \
-              | gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${DRAFT_ID}" --input - \
+            RELEASE_ID=$(gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${DRAFT_ID}" --input "$METADATA_FILE" \
               | jq -r '.id')
           else
-            RELEASE_ID=$(printf '%s' "$METADATA" \
-              | gh api --method POST "repos/${GITHUB_REPOSITORY}/releases" --input - \
+            RELEASE_ID=$(gh api --method POST "repos/${GITHUB_REPOSITORY}/releases" --input "$METADATA_FILE" \
               | jq -r '.id')
           fi
 
@@ -757,7 +775,8 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --clobber
 
-          ASSETS_JSON=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets?per_page=100" | jq -c 'add // []')
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets?per_page=100" \
+            | jq -c 'add // [] | map({name, size, state, digest})' > "$ASSETS_FILE"
           APK_BYTES=$(wc -c < "${ART_DIR}/${PREFIX}.apk" | tr -d '[:space:]')
           SHA_BYTES=$(wc -c < "${ART_DIR}/${PREFIX}.sha256" | tr -d '[:space:]')
           APK_DIGEST="sha256:$(sha256sum "${ART_DIR}/${PREFIX}.apk" | awk '{print $1}')"
@@ -774,7 +793,7 @@ jobs:
             all(.[]; .state == "uploaded") and
             (map({key: .name, value: .size}) | from_entries) == {($apk_name): $apk_bytes, ($sha_name): $sha_bytes} and
             all(.[]; (.digest // "") == "" or .digest == (if .name == $apk_name then $apk_digest else $sha_digest end))
-          ' <<<"$ASSETS_JSON" >/dev/null
+          ' "$ASSETS_FILE" >/dev/null
 
           PUBLISHED_URL=$(jq -n \
             --argjson prerelease "$IS_PRERELEASE" \
@@ -784,14 +803,14 @@ jobs:
             | jq -r '.html_url')
           echo "Published release: ${PUBLISHED_URL}"
 
-          OBSOLETE_JSON=$(jq -nc \
+          jq -c \
             --arg current_tag "$TAG" \
             --arg current_channel "$CHANNEL" \
-            --argjson keep_count 3 \
-            --argjson releases "$RELEASES_JSON" '
+            --argjson keep_count 3 '
             def ver: split(".") | map(tonumber);
             def stable_re: "^v(?<base>(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*))$";
             def beta_re: "^v(?<base>(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*))-beta\\.(?<num>[1-9][0-9]*)$";
+            . as $releases |
             ([ $releases[]
                | select((.draft | not) and (.prerelease | not))
                | (.tag_name // "")
@@ -818,30 +837,30 @@ jobs:
               )
             | add // []
             | $covered + .
-          ')
+          ' "$RELEASES_FILE" > "$OBSOLETE_FILE"
 
-          if [ "$(jq 'length' <<<"$OBSOLETE_JSON")" -eq 0 ]; then
+          if [ "$(jq 'length' "$OBSOLETE_FILE")" -eq 0 ]; then
             echo "No obsolete beta releases to clean up."
             exit 0
           fi
 
-          REMAINING_TAGS=$(jq -nc \
+          jq -nc \
             --arg current_tag "$TAG" \
-            --argjson releases "$RELEASES_JSON" \
-            --argjson obsolete "$OBSOLETE_JSON" '
-            ($obsolete | map(.id)) as $obs_ids |
-            ([ $releases[] | select((.id as $id | $obs_ids | index($id)) == null) | .tag_name // empty ] + [$current_tag]) | unique
-          ')
+            --slurpfile releases_doc "$RELEASES_FILE" \
+            --slurpfile obsolete_doc "$OBSOLETE_FILE" '
+            ($obsolete_doc[0] | map(.id)) as $obs_ids |
+            ([ $releases_doc[0][] | select((.id as $id | $obs_ids | index($id)) == null) | .tag_name // empty ] + [$current_tag]) | unique
+          ' > "$REMAINING_TAGS_FILE"
 
-          jq -r '.[] | "\(.id)\t\(.tag)"' <<<"$OBSOLETE_JSON" | while IFS=$'\t' read -r obs_id obs_tag; do
+          jq -r '.[] | "\(.id)\t\(.tag)"' "$OBSOLETE_FILE" | while IFS=$'\t' read -r obs_id obs_tag; do
             if gh api --method DELETE "repos/${GITHUB_REPOSITORY}/releases/${obs_id}" >/dev/null 2>&1; then
               echo "Deleted obsolete beta release: ${obs_tag} (id=${obs_id})"
             else
               echo "::warning::Failed to delete obsolete beta release ${obs_tag} (id=${obs_id})"
               continue
             fi
-            HAS_TAG=$(jq -r --arg tag "$obs_tag" 'any(.[]; .name == $tag)' <<<"$TAGS_JSON")
-            STILL_USED=$(jq -r --arg tag "$obs_tag" 'index($tag) != null' <<<"$REMAINING_TAGS")
+            HAS_TAG=$(jq -r --arg tag "$obs_tag" 'any(.[]; .name == $tag)' "$TAGS_FILE")
+            STILL_USED=$(jq -r --arg tag "$obs_tag" 'index($tag) != null' "$REMAINING_TAGS_FILE")
             if [ "$HAS_TAG" = "true" ] && [ "$STILL_USED" = "false" ]; then
               if gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/${obs_tag}" >/dev/null 2>&1; then
                 echo "Deleted obsolete beta tag: ${obs_tag}"
