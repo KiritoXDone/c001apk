@@ -38,23 +38,13 @@
 !/app/src/main/assets/**/*.png
 !/app/src/test/resources/**/*.json
 
-# 构建入口、验证工具与工作流。
-!/scripts/
-!/scripts/*.py
-!/scripts/build_support/
-!/scripts/build_support/**/*.py
-!/tools/
-!/tools/*.py
+# 工作流与更新记录。
 !/.github/
 !/.github/CHANGELOG.md
 !/.github/workflows/
 !/.github/workflows/beta-release.yml
 !/.github/workflows/build-release.yml
 !/.github/workflows/package-release.yml
-!/.github/scripts/
-!/.github/scripts/release_source.py
-!/.github/scripts/release_ci.py
-!/.github/scripts/release_package.py
 
 # 长期维护文档与界面预览，不开放本地记录目录。
 !/docs/

@@ -2,7 +2,7 @@
 
 ## 环境
 
-- Python 3.12 及以上；便携 JDK 21 由预构建脚本准备，也可通过 `JAVA_HOME` 指定 JDK 21。
+- JDK 21（通过 `JAVA_HOME` 或系统 `PATH` 提供）。
 - Android SDK：`platforms;android-37.2` 和 `build-tools;36.0.0`。
 - 仓库自带的 Gradle Wrapper，依赖版本见 [版本目录](../gradle/libs.versions.toml)。
 
@@ -22,39 +22,33 @@ sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'
 
 ## 本地构建
 
-各系统统一使用 Python 脚本。脚本从自身位置定位仓库，不依赖当前工作目录；以下命令在仓库根目录执行：
+在仓库根目录直接调用 Gradle Wrapper（Windows 使用 `gradlew.bat`）：
 
 ```sh
-python scripts/prebuild.py
-python scripts/build.py doctor
-python scripts/build.py build-apk --build-type debug
-python scripts/build.py build-apk --build-type release
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
 ```
-
-工具链优先使用 `build/jdk/` 中的 JDK 21，其次使用 `JAVA_HOME` 中的 JDK 21；均不可用时自动下载 Temurin 并校验 SHA-256。可执行 `python scripts/prebuild.py --portable` 主动准备便携 JDK。下载缓存保存在 `build/tmp/`，不会覆盖已有工具链，也不修改系统 Java 配置。
 
 产物路径：
 
-| 类型 | APK 路径 |
+| 类型 | 路径 |
 | --- | --- |
-| 调试安装包 | `build/apk/debug/c001apk-debug-arm64-v8a-<版本名>.<版本号>.apk` |
-| 发布安装包 | `build/apk/release/c001apk-release-arm64-v8a-<版本名>.<版本号>.apk` |
+| 调试安装包 | `build/gradle/app/outputs/apk/debug/app-debug.apk` |
+| 发布安装包 | `build/gradle/app/outputs/apk/release/c001apk_<版本名>(<版本号>).apk` |
 | 应用中间产物与报告 | `build/gradle/app/` |
-| 项目 Gradle 缓存 | `build/cache/` |
+| Room 数据库结构 | `build/gradle/app/schemas/` |
 
-脚本从 Gradle 的 `output-metadata.json` 获取实际版本和产物名，支持版本参数覆盖。每个构建类型独立保存；同版本、同类型重新构建会更新对应安装包，旧版本保留。原始 APK 位于 `build/gradle/app/outputs/apk/<类型>/`。Room 生成的数据库结构位于 `build/gradle/app/schemas/`。
+`./gradlew clean` 只清理 `build/gradle/` 下的模块输出，不清理本地记录；不要删除整个 `build/` 来重新编译。
 
-需要其他任务时使用 `python scripts/build.py gradle <任务及参数>`。`clean` 只清理模块输出，不清理便携工具链和本地记录；不要删除整个 `build/` 来重新编译。
+Debug 构建关闭 R8 与资源裁剪，Release 构建启用 R8 与资源裁剪，使用 `app/proguard-rules.pro`。排查混淆后的堆栈时，在 `build/gradle/app/outputs/mapping/release/` 中查找该次构建的映射文件。
 
-调试构建和发布构建均启用 R8 与资源裁剪，共用 `app/proguard-rules.pro`。排查混淆后的堆栈时，在 `build/gradle/app/outputs/mapping/<variant>/` 中查找该次构建的映射文件。
+[Android 版本配置](https://developer.android.com/studio/publish/versioning?hl=zh-cn)区分展示给用户的 `versionName` 和用于判断安装升级顺序的 `versionCode`。版本名默认取自 [app/build.gradle.kts](../app/build.gradle.kts) 的 `appVersion`。可通过 `-PappVersion=X.Y.Z` 或 `-PappVersion=X.Y.Z-beta.N` 覆盖本次构建，版本名不带 Git 标签前缀 `v`。
 
-[Android 版本配置](https://developer.android.com/studio/publish/versioning?hl=zh-cn)区分展示给用户的 `versionName` 和用于判断安装升级顺序的 `versionCode`。版本名默认取自 [app/build.gradle.kts](../app/build.gradle.kts) 的 `appVersion`。使用 `--app-version X.Y.Z` 或 `--app-version X.Y.Z-beta.N` 只覆盖本次构建。版本名不带 Git 标签前缀 `v`。
-
-构建并发用 `--jobs N` 指定，默认 12，范围 1～64，透传为 Gradle `--max-workers=N`。旧 `--max-workers N` 作为入口别名保留，Gradle 任务透传时把额度参数放在任务之前：
+构建并发使用 Gradle 的 `--max-workers=N` 控制，例如：
 
 ```sh
-python scripts/build.py build-apk --build-type debug --jobs 12
-python scripts/build.py gradle --jobs 12 :app:lintDebug
+./gradlew :app:assembleDebug --max-workers=12
+./gradlew :app:lintDebug --max-workers=12
 ```
 
 应用包名为 `com.example.c001apk.compose`，最低 Android 版本为 7.0（API 24），仅包含 ARM64 原生库。
@@ -75,29 +69,25 @@ C001APK_KEY_PASSWORD
 配置后执行：
 
 ```sh
-python scripts/build.py build-apk --build-type release --require-release-signing
+./gradlew :app:assembleRelease -PrequireReleaseSigning=true
 ```
 
-`requireReleaseSigning` 会在未配置发布密钥时终止构建。密钥文件和签名凭据不要提交到仓库。
+`-PrequireReleaseSigning=true` 会在未配置发布密钥时终止构建。密钥文件和签名凭据不要提交到仓库。
 
 ## 测试与校验
 
 ```sh
-python scripts/build.py gradle :app:testDebugUnitTest :app:lintDebug
-python -B -m unittest discover -s tools -p 'test_*.py'
+./gradlew :app:testDebugUnitTest :app:lintDebug
 ```
 
 `app` 的单元测试覆盖应用业务、图片浏览和媒体播放。本地单元测试使用同版本的 DataStore JVM 核心，避免安卓桩的版本号触发不支持覆盖文件的旧版重命名分支；应用与设备测试继续使用安卓实现。图片缓存通过 Okio 执行同目录原子替换，兼容最低 API 24，磁盘读写测试不按操作系统跳过。报告位于 `build/gradle/app/reports/`。
 
-校验正式 APK，替换为实际文件路径及预期签名证书的 SHA-256 摘要：
+如需手动校验正式 APK，可直接使用 Android SDK Build Tools：
 
 ```sh
-python tools/verify_apk.py build/apk/release/<实际安装包文件名>.apk \
-  --sdk "$ANDROID_HOME" \
-  --certificate-sha256 'EXPECTED_CERTIFICATE_SHA256'
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs <APK 路径>
+"$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 <APK 路径>
 ```
-
-工具检查包名、最低 Android 版本、ABI、必需资源、原生库压缩、签名和 ZIP 对齐，并输出 JSON 报告。
 
 ZIP 的 16 千字节对齐不等于原生库的内存页兼容性。仍需在目标设备实际启动；系统提示兼容模式时，应记录相关库名，不能据此声称已经完整支持 16 千字节内存页。
 
@@ -126,7 +116,7 @@ ZIP 的 16 千字节对齐不等于原生库的内存页兼容性。仍需在目
 
 ## 发布 Beta
 
-向 `main` 分支推送涉及应用构建的新提交时，[Build Beta 工作流](../.github/workflows/beta-release.yml) 为该次推送的最后一个提交发布一份 GitHub pre-release。仅修改文档、日志或工作流脚本的提交通过 `paths-ignore` 跳过；末尾提交是 `chore(release): prepare v<version>` 版本提交或仅创建/删除分支且没有新提交时也跳过；非 `main` 分支推送不会触发 Beta 构建。连续推送会自动取消仍在验证或构建中的旧 Beta，不阻塞正式版发布，也不会中断已进入上传阶段的发布作业。
+向 `main` 分支推送涉及应用构建的新提交时，[Build Beta 工作流](../.github/workflows/beta-release.yml) 为该次推送的最后一个提交发布一份 GitHub pre-release。仅修改文档、日志或工作流的提交通过 `paths-ignore` 跳过；末尾提交是 `chore(release): prepare v<version>` 版本提交或仅创建/删除分支且没有新提交时也跳过；非 `main` 分支推送不会触发 Beta 构建。连续推送会自动取消仍在验证或构建中的旧 Beta，不阻塞正式版发布，也不会中断已进入上传阶段的发布作业。
 
 源码默认版本尚未发布时直接用它作为预览基准。已有对应的正式版标签或公开正式版时，工作流先使用下一修订号。正式版仍按本轮实际变化定级，预览序号不参与定级。
 
@@ -138,9 +128,9 @@ Latest 始终指向正式版。Beta 发布说明基于 Git 历史提取自上一
 
 在 Actions 中手动运行 `Build Release` 且选择 `main` 分支时，仅生成正式版 APK 并上传到 Artifacts；手动运行 `Build Beta` 且选择 `main` 分支时会发布 Beta，勾选 `build_only` 可仅生成构建产物。选择非 `main` 分支会跳过。
 
-预检查读取元数据和日志，固定本次提交 SHA，保存 `release-plan-<渠道>-<run_id>`。两个渠道均使用 Android ARM64、JDK 21、项目 SDK 缓存与正式签名，单元测试和 Lint 与 Release APK 的构建校验并行执行。构建和打包均校验计划中的版本名与版本号。发布前核对文件清单、大小和 SHA-256，并核对标签指向本次构建的提交。Beta 可创建自己的标签，正式版沿用推送的版本标签。附件全部上传到草稿并校验后公开，随后执行旧 Beta 清理。
+预检查读取元数据和日志，固定本次提交 SHA，保存 `release-plan-<渠道>-<run_id>`。两个渠道均使用 Android ARM64、JDK 21、项目 SDK 缓存与正式签名，单元测试和 Lint 与 Release APK 的构建校验并行执行。构建阶段校验计划中的版本名、版本号、v2 签名与预期证书摘要、16 KiB ZIP 对齐、包名、最低 API、必需资源与 ARM64 压缩原生库。发布前核对校验和并核对标签指向本次构建的提交。Beta 可创建自己的标签，正式版沿用推送的版本标签。附件全部上传到草稿并核对大小与摘要后公开，随后执行旧 Beta 清理。
 
-公开附件为 `c001apk-v<版本>-android-arm64.apk`、对应 `.apk.json` 校验报告、`.sha256` 校验和与 `.manifest.json` 文件清单，保存在本次运行的 `packages-<渠道>-android-arm64` artifact 中。
+公开附件为 `c001apk-v<版本>-android-arm64.apk` 和对应 `.sha256` 校验文件，保存在本次运行的 `packages-<渠道>-android-arm64` artifact 中。
 
 重跑失败作业会继续使用已保存的计划与产物。若计划已过期，或原计划的 Beta 序号已由其他提交发布，重跑全部作业会重新生成计划和 APK。同一提交已有 Beta 标签时复用该序号，已公开的同名 Release 保留原附件。
 
@@ -149,7 +139,7 @@ Latest 始终指向正式版。Beta 发布说明基于 Git 历史提取自上一
 应用内更新入口位于“设置 → 关于 → 应用更新”。更新仓库在构建时指定，应用内不提供自定义来源：
 
 ```sh
-python scripts/build.py build-apk --build-type release --update-repository owner/repo
+./gradlew :app:assembleRelease -PupdateRepository=owner/repo
 ```
 
 本地构建默认读取 `KiritoXDone/c001apk`，CI 默认使用当前 GitHub 仓库。应用默认检查正式版，在应用更新设置中开启 Beta 后，自动检查和手动检查都会包含 Beta。用户可以跳过指定版本，APK 下载由浏览器处理。

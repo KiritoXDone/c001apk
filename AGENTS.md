@@ -7,8 +7,7 @@
 | 位置 | 职责 |
 | --- | --- |
 | `app/` | 应用入口、导航、页面、业务逻辑、账号与网络协议，以及图片浏览和媒体播放 |
-| `tools/` | APK 身份、资源、签名与对齐校验 |
-| `scripts/` | 预构建、工具链检查、编译与产物收集 |
+| `.github/` | 更新记录以及 Beta / Release 构建、校验与发布工作流 |
 
 `app` 是唯一的 Android Gradle 模块。图片浏览和媒体播放分别位于 Kotlin 包 `com.example.c001apk.imageviewer` 与 `com.example.c001apk.media`。媒体包可以依赖看图包，这两个包都不反向依赖应用业务。Miuix 的版本和来源见 `docs/THIRD_PARTY_PORTS.md`。应用沿用自身分层，仓库维护的 Android 应用源码使用 Kotlin。
 
@@ -37,9 +36,8 @@
 ## 配置来源
 
 - `app/build.gradle.kts` 管理应用身份、唯一默认版本、Git 派生版本号和签名；`gradle/libs.versions.toml` 管理插件与依赖；`gradle/wrapper/gradle-wrapper.properties` 管理 Gradle 版本。
-- `.github/workflows/beta-release.yml` 与 `.github/workflows/build-release.yml` 共用 `.github/workflows/package-release.yml`。`.github/scripts/` 负责版本校验、发布计划、APK 收纳、Release 上传与旧 Beta 清理。
+- `.github/workflows/beta-release.yml` 与 `.github/workflows/build-release.yml` 共用 `.github/workflows/package-release.yml`，负责版本校验、发布计划、构建验签、Release 上传与旧 Beta 清理。
 - 多语言资源位于 `app/src/main/res/`；主题位于 `app/src/main/java/com/example/c001apk/compose/ui/theme/`。
-- `scripts/build_support/` 维护构建并发额度。
 - `CLAUDE.md` 只保留一行 `@AGENTS.md`。
 
 ## 代码约束
@@ -63,7 +61,6 @@
 - 新增导入不用通配符，顺序沿用文件约定；多行参数列表使用尾随逗号。
 - 缩进 4 个空格，逻辑段之间空一行；只调整与任务有关的格式，不批量重排无关文件。
 - 界面优先复用 miuix 和 `ui/component/`。文案沿用现有术语和资源键，新增键使用英文小写下划线，核对各语言的占位符类型和数量语义。
-- Python 模块、函数和变量使用小写下划线，类名使用大驼峰，常量使用大写下划线。
 - 新增交互控件应具备可访问名称；需要稳定自动化定位时添加 `testTag`。图标按钮提供有意义的 `contentDescription`。
 - 媒体访问沿用 Android URI 与现有权限处理，不照搬播放器项目专有路径类型，也不统一转小写处理所有文件路径。
 
@@ -104,27 +101,24 @@
 
 ## 工程入口
 
-环境为 Python 3.12 及以上、JDK 21 与 Android SDK。首次构建运行预构建脚本；构建脚本缺少 JDK 时也会自动准备。优先使用 `build/jdk/` 中的便携 JDK；CI 可使用 `JAVA_HOME` 指定的 JDK 21。无需切换本机默认 Java，也不把它的路径写入共享配置。
+环境为 JDK 21 与 Android SDK（通过 `ANDROID_HOME` 或被忽略的根目录 `local.properties` 配置）。无需把本机 JDK 或 SDK 路径写入共享配置。
 
 | 操作 | 命令 |
 | --- | --- |
-| 检查工程与构建条件 | `python scripts/prebuild.py` 或 `python scripts/build.py doctor` |
-| 构建 Debug | `python scripts/build.py build-apk --build-type debug` |
-| 构建 Release | `python scripts/build.py build-apk --build-type release` |
+| 构建 Debug | `./gradlew :app:assembleDebug --max-workers=12` |
+| 构建 Release | `./gradlew :app:assembleRelease --max-workers=12` |
+| 单元测试与 Lint | `./gradlew :app:testDebugUnitTest :app:lintDebug --max-workers=12` |
 
 ```text
-python scripts/prebuild.py
-python scripts/prebuild.py --portable
-python scripts/build.py doctor
-python scripts/build.py build-apk --build-type debug
-python scripts/build.py build-apk --build-type release
-python scripts/build.py gradle :app:testDebugUnitTest :app:lintDebug
-python -B -m unittest discover -s tools -p test_*.py
+./gradlew :app:assembleDebug --max-workers=12
+./gradlew :app:assembleRelease --max-workers=12
+./gradlew :app:testDebugUnitTest :app:lintDebug --max-workers=12
+./gradlew :app:assembleDebugAndroidTest --max-workers=12
 ```
 
-- 构建 APK 与执行 Gradle 任务统一使用 `scripts/build.py`。参数、签名配置和 SDK 组件见 `docs/BUILDING.md`。
-- 便携工具链位于 `build/jdk/`；应用构建输出位于 `build/gradle/app/`；收集的安装包位于 `build/apk/<构建类型>/`；项目缓存位于 `build/cache/`。
-- Gradle 的 `clean` 只清理模块输出，不清理工具链、安装包和本地记录。禁止为重新构建先删除整个 `build/`。
+- 构建 APK 与执行任务统一使用仓库自带的 Gradle Wrapper（`./gradlew`，Windows 使用 `gradlew.bat`）。参数、签名配置和 SDK 组件见 `docs/BUILDING.md`。
+- 应用构建输出位于 `build/gradle/app/`，安装包位于 `build/gradle/app/outputs/apk/<构建类型>/`。
+- Gradle 的 `clean` 只清理模块输出，不清理本地方案与过程记录。禁止为重新构建先删除整个 `build/`。
 - 保留应用包名 `com.example.c001apk.compose`、最低 API 24、目标 API 35、ARM64 ABI 与当前签名策略。
 - 应用编译 SDK 为 37.2，构建工具为 36.0.0。不要因为本机缺组件就改项目 SDK 版本。
 - 应用 Java/Kotlin 目标为 21；当前显式关闭 AGP 内置 Kotlin 和新 DSL，继续使用已有插件，不照搬参考项目的插件配置。
@@ -134,9 +128,8 @@ python -B -m unittest discover -s tools -p test_*.py
 
 ### 构建并发
 
-- `scripts/build.py build-apk` 和 `scripts/build.py gradle` 的 `--jobs N` 默认 12，接受 1～64 的整数，错误参数在环境检查前返回 2。
+- Gradle 任务通过 `--max-workers=N` 控制并发，默认 12，接受 1～64 的整数。
 - 用户指定并发数后，本次会话后续构建显式沿用该值，直到用户更改；跨上下文压缩保持，新会话恢复默认 12。
-- 共用 `scripts/build_support/concurrency.py`，将额度透传为 Gradle `--max-workers=N`。
 - 一次构建使用一个总额度，独立构建并行时先分配额度，合计不超过当前会话额度；共享 Gradle 输出按顺序执行。
 
 ## 本地方案与过程记录

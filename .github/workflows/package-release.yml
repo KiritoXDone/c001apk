@@ -14,9 +14,7 @@ permissions:
   contents: read
 
 env:
-  PYTHONDONTWRITEBYTECODE: "1"
   RELEASE_CHANNEL: ${{ inputs.channel }}
-  RELEASE_MATRIX: '{"include":[{"target":"android-arm64","runner":"ubuntu-26.04","shell":"bash","platform":"android","arch":"arm64","abi":"arm64-v8a"}]}'
 
 jobs:
   prepare:
@@ -36,7 +34,8 @@ jobs:
       should_build: ${{ steps.meta.outputs.should_build }}
       publish_release: ${{ steps.meta.outputs.publish_release }}
       version: ${{ steps.meta.outputs.version }}
-      matrix: ${{ steps.meta.outputs.matrix }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      tag: ${{ steps.meta.outputs.tag }}
     steps:
       - name: Check out release commit
         uses: actions/checkout@v7
@@ -45,23 +44,270 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Read application metadata
-        run: python .github/scripts/release_source.py --github-event
-
-      - name: Check metadata and print release notes
+      - name: Check metadata and build release plan
         id: meta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BUILD_ONLY: ${{ inputs.build_only }}
         run: |
-          extra=()
-          if [ "$BUILD_ONLY" = true ]; then extra=(--build-only); fi
-          python .github/scripts/release_ci.py prepare --channel "$RELEASE_CHANNEL" "${extra[@]}"
+          set -euo pipefail
+
+          BASE_RE='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          SHA=$(git rev-parse "${GITHUB_SHA}^{commit}")
+          VERSION_CODE=$(git rev-list --count "$SHA")
+
+          GRADLE_TEXT=$(git show "${SHA}:app/build.gradle.kts" | tr '\r\n' '  ')
+          VERSIONS=$(printf '%s\n' "$GRADLE_TEXT" \
+            | grep -oE 'val[[:space:]]+appVersion[[:space:]]*=[[:space:]]*providers[[:space:]]*\.gradleProperty\("appVersion"\)[[:space:]]*\.orElse\("[^"]+"\)[[:space:]]*\.get\(\)' \
+            | sed -E 's/^.*\.orElse\("([^"]+)"\)\.get\(\)$/\1/' || true)
+          if [ "$(printf '%s\n' "$VERSIONS" | grep -c . || true)" -ne 1 ]; then
+            echo "Expected one default appVersion provider in app/build.gradle.kts." >&2
+            exit 1
+          fi
+          BASE_VERSION=$(printf '%s\n' "$VERSIONS" | head -n 1)
+          if [[ ! "$BASE_VERSION" =~ $BASE_RE ]]; then
+            echo "Expected the application version in major.minor.patch format: $BASE_VERSION" >&2
+            exit 1
+          fi
+
+          APP_NAMES=$(git show "${SHA}:app/src/main/res/values/strings.xml" \
+            | sed -nE 's/.*<string[^>]*[[:space:]]name="app_name"[^>]*>([^<]+)<\/string>.*/\1/p')
+          if [ "$(printf '%s\n' "$APP_NAMES" | grep -c . || true)" -ne 1 ]; then
+            echo "Expected one nonempty app_name string resource." >&2
+            exit 1
+          fi
+          APP_NAME=$(printf '%s\n' "$APP_NAMES" | head -n 1)
+          if [[ ! "$APP_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "Expected an ASCII artifact name for app_name: $APP_NAME" >&2
+            exit 1
+          fi
+
+          PUBLISH_RELEASE=true
+          if [ "$BUILD_ONLY" = "true" ]; then
+            PUBLISH_RELEASE=false
+          fi
+
+          TAGS_JSON='[]'
+          RELEASES_JSON='[]'
+          if [ "$RELEASE_CHANNEL" = "beta" ] || [ "$PUBLISH_RELEASE" = "true" ]; then
+            TAGS_JSON=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/tags?per_page=100" | jq -c 'add // []')
+            RELEASES_JSON=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" | jq -c 'add // []')
+          fi
+
+          mkdir -p build/ci/plan
+
+          if [ "$RELEASE_CHANNEL" = "release" ]; then
+            TAG="v${BASE_VERSION}"
+            VERSION="$BASE_VERSION"
+            awk -v ver="$BASE_VERSION" '
+              BEGIN {
+                ver_re = ver
+                gsub(/\./, "\\.", ver_re)
+                title_re = "^(\\[v?" ver_re "\\]|v?" ver_re ")([ \t]+(-|—)[ \t]+.+)?$"
+                fence_char = ""
+                fence_len = 0
+                in_section = 0
+                matches = 0
+                n = 0
+              }
+              {
+                line = $0
+                sub(/\r$/, "", line)
+                if (line ~ /^ ? ? ?(```+|~~~+)/) {
+                  tmp = line
+                  sub(/^[ ]+/, "", tmp)
+                  ch = substr(tmp, 1, 1)
+                  len = 0
+                  while (substr(tmp, len + 1, 1) == ch) len++
+                  rest = substr(tmp, len + 1)
+                  if (fence_char == "") {
+                    fence_char = ch
+                    fence_len = len
+                  } else if (ch == fence_char && len >= fence_len && rest ~ /^[ \t]*$/) {
+                    fence_char = ""
+                    fence_len = 0
+                  }
+                  if (in_section) body[++n] = line
+                  next
+                }
+                if (fence_char == "" && line ~ /^##[ \t]+/) {
+                  title = line
+                  sub(/^##[ \t]+/, "", title)
+                  sub(/[ \t]+$/, "", title)
+                  sub(/[ \t]+#+$/, "", title)
+                  if (title ~ title_re) {
+                    matches++
+                    in_section = 1
+                  } else {
+                    in_section = 0
+                  }
+                  next
+                }
+                if (in_section) body[++n] = line
+              }
+              END {
+                if (matches != 1) {
+                  printf("Expected one changelog section for %s; found %d.\n", ver, matches) > "/dev/stderr"
+                  exit 1
+                }
+                start = 1
+                while (start <= n && body[start] ~ /^[ \t]*$/) start++
+                end = n
+                while (end >= start && body[end] ~ /^[ \t]*$/) end--
+                if (start > end) {
+                  print "Expected release notes with a nonempty body." > "/dev/stderr"
+                  exit 1
+                }
+                for (i = start; i <= end; i++) print body[i]
+              }
+            ' .github/CHANGELOG.md > build/ci/plan/notes.md
+          elif [ "$RELEASE_CHANNEL" = "beta" ]; then
+            TAG=$(jq -rn \
+              --arg base "$BASE_VERSION" \
+              --arg sha "$SHA" \
+              --argjson tags "$TAGS_JSON" \
+              --argjson releases "$RELEASES_JSON" '
+              ($tags | map({key: .name, value: .commit.sha}) | from_entries) as $tag_sha |
+              ($releases | reduce .[] as $r ({};
+                if ($r.tag_name // "") == "" then .
+                elif (.[$r.tag_name] == null) or ((.[$r.tag_name].draft // false) and (($r.draft // false) | not)) then .[$r.tag_name] = $r
+                else . end
+              )) as $rel_map |
+              (($tag_sha["v\($base)"] != null) or
+               (($rel_map["v\($base)"] != null) and (($rel_map["v\($base)"].draft // false) | not) and (($rel_map["v\($base)"].prerelease // false) | not))) as $stable_released |
+              (if $stable_released then
+                ($base | split(".") | [.[0], .[1], ((.[2] | tonumber) + 1 | tostring)] | join("."))
+               else $base end) as $target |
+              ("^v" + ($target | gsub("\\."; "\\.")) + "-beta\\.(?<num>[1-9][0-9]*)$") as $re |
+              [ (($tags | map(.name)) + ($releases | map(.tag_name // "")) | unique)[]
+                | select(test($re))
+                | { tag: ., num: (capture($re).num | tonumber) } ] as $betas |
+              ([ $betas[] | select($tag_sha[.tag] == $sha) | .num ] | max) as $matched |
+              ([ $betas[] | .num ] | max // 0) as $last |
+              "v\($target)-beta.\($matched // ($last + 1))"
+            ')
+            VERSION="${TAG#v}"
+
+            PREV_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${SHA}^" 2>/dev/null || true)
+            TAG_RE='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta\.[1-9][0-9]*)?$'
+            if [[ ! "$PREV_TAG" =~ $TAG_RE ]]; then
+              PREV_TAG=""
+            fi
+
+            if [ -n "$PREV_TAG" ] && [ "$(git rev-list --first-parent --count "${PREV_TAG}..${SHA}")" -gt 0 ]; then
+              TOTAL=$(git rev-list --first-parent --count "${PREV_TAG}..${SHA}")
+              OMITTED=0
+              if [ "$TOTAL" -gt 50 ]; then
+                OMITTED=$((TOTAL - 50))
+              fi
+              {
+                if [ "$OMITTED" -gt 0 ]; then
+                  printf -- '- … 已省略更早的 %d 条提交\n' "$OMITTED"
+                fi
+                git log --first-parent --reverse --format='%H%x1f%s' "${PREV_TAG}..${SHA}" | tail -n 50 | while IFS=$'\x1f' read -r csha subject; do
+                  printf -- '- [`%s`](https://github.com/%s/commit/%s) %s\n' "${csha:0:7}" "$GITHUB_REPOSITORY" "$csha" "${subject:0:256}"
+                done
+                printf '\n[查看完整变更 (%s...%s)](https://github.com/%s/compare/%s...%s)\n' \
+                  "$PREV_TAG" "${SHA:0:7}" "$GITHUB_REPOSITORY" "$PREV_TAG" "${SHA:0:12}"
+              } > build/ci/plan/notes.md
+            else
+              SUBJECT=$(git show -s --format='%s' "$SHA")
+              printf -- '- [`%s`](https://github.com/%s/commit/%s) %s\n' \
+                "${SHA:0:7}" "$GITHUB_REPOSITORY" "$SHA" "${SUBJECT:0:256}" > build/ci/plan/notes.md
+            fi
+          else
+            echo "Unsupported release channel: $RELEASE_CHANNEL" >&2
+            exit 1
+          fi
+
+          if [ "$PUBLISH_RELEASE" = "true" ]; then
+            TAG_SHA=$(jq -r --arg tag "$TAG" 'map(select(.name == $tag)) | .[0].commit.sha // ""' <<<"$TAGS_JSON")
+            EXISTING_URL=$(jq -r --arg tag "$TAG" '
+              map(select(.tag_name == $tag and (.draft | not))) | .[0].html_url // ""
+            ' <<<"$RELEASES_JSON")
+
+            if [ "$RELEASE_CHANNEL" = "release" ]; then
+              EXPECTED_REF="refs/tags/${TAG}"
+              if [ "$GITHUB_EVENT_NAME" != "push" ] || [ "$GITHUB_REF" != "$EXPECTED_REF" ]; then
+                echo "Publishing this application version requires a push of ${EXPECTED_REF}." >&2
+                exit 1
+              fi
+              if [ -z "$TAG_SHA" ]; then
+                echo "The pushed release tag no longer exists: ${EXPECTED_REF}." >&2
+                exit 1
+              fi
+              if [ -z "$EXISTING_URL" ]; then
+                IS_NEWER=$(jq -rn --arg ver "$VERSION" --argjson releases "$RELEASES_JSON" '
+                  def ver: split(".") | map(tonumber);
+                  [ $releases[]
+                    | select((.draft | not) and (.prerelease | not))
+                    | (.tag_name // "")
+                    | select(test("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))
+                    | ltrimstr("v") | ver ] | max as $latest |
+                  if $latest == null then true else ($ver | ver) > $latest end
+                ')
+                if [ "$IS_NEWER" != "true" ]; then
+                  echo "The new release must be newer than the latest published stable version." >&2
+                  exit 1
+                fi
+              fi
+            fi
+
+            if [ -n "$TAG_SHA" ] && [ "$TAG_SHA" != "$SHA" ]; then
+              echo "Tag ${TAG} points to ${TAG_SHA}; expected ${SHA}." >&2
+              exit 1
+            fi
+
+            if [ -n "$EXISTING_URL" ]; then
+              if [ "$TAG_SHA" != "$SHA" ]; then
+                echo "Expected the published tag to resolve to the planned commit." >&2
+                exit 1
+              fi
+              echo "Release already published: ${EXISTING_URL}"
+              echo "should_build=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          jq -n \
+            --arg repository "$GITHUB_REPOSITORY" \
+            --arg run_id "$GITHUB_RUN_ID" \
+            --arg sha "$SHA" \
+            --arg channel "$RELEASE_CHANNEL" \
+            --arg app_name "$APP_NAME" \
+            --arg base_version "$BASE_VERSION" \
+            --arg version "$VERSION" \
+            --argjson version_code "$VERSION_CODE" \
+            --arg tag "$TAG" \
+            --argjson publish_release "$PUBLISH_RELEASE" \
+            '{
+              repository: $repository,
+              run_id: $run_id,
+              sha: $sha,
+              channel: $channel,
+              app_name: $app_name,
+              base_version: $base_version,
+              version: $version,
+              version_code: $version_code,
+              tag: $tag,
+              publish_release: $publish_release
+            }' > build/ci/plan/release.json
+
+          MODE_LABEL="release"
+          if [ "$PUBLISH_RELEASE" != "true" ]; then MODE_LABEL="build only"; fi
+          SUMMARY=$(printf 'App: %s\nMode: %s\nBase version: %s\nVersion: %s\nPlanned tag: %s\nCommit: %s\n\n%s\n' \
+            "$APP_NAME" "$MODE_LABEL" "$BASE_VERSION" "$VERSION" "$TAG" "$SHA" "$(cat build/ci/plan/notes.md)")
+          TOKEN=$(if [ -r /proc/sys/kernel/random/uuid ]; then tr -d '-' </proc/sys/kernel/random/uuid; else uuidgen | tr -d '-'; fi)
+          printf '::stop-commands::%s\n%s\n::%s::\n' "$TOKEN" "$SUMMARY" "$TOKEN"
+          printf '%s\n' "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+
+          {
+            echo "should_build=true"
+            echo "publish_release=${PUBLISH_RELEASE}"
+            echo "version=${VERSION}"
+            echo "version_code=${VERSION_CODE}"
+            echo "tag=${TAG}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Save release plan
         if: steps.meta.outputs.should_build == 'true'
@@ -91,11 +337,6 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6.1.0
@@ -131,35 +372,28 @@ jobs:
       - name: Set up Gradle dependencies
         uses: gradle/actions/setup-gradle@v6.4.0
 
-      - name: Run release validation
+      - name: Run unit tests and lint
         run: |
           set -euo pipefail
           JOBS=$(nproc)
           if [ "$JOBS" -gt 16 ]; then JOBS=16; fi
-          python -B -m unittest discover -s tools -p 'test_*.py'
-          python scripts/build.py gradle --jobs "$JOBS" :app:testDebugUnitTest :app:lintDebug
+          ./gradlew --max-workers="$JOBS" :app:testDebugUnitTest :app:lintDebug
 
   build:
-    name: Build ${{ matrix.target }}
+    name: Build android-arm64
     needs: prepare
     if: needs.prepare.outputs.should_build == 'true'
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 90
     concurrency:
-      group: ${{ inputs.build_only && format('release-build-only-{0}-build-{1}-{2}', inputs.channel, matrix.target, github.run_id) || (inputs.channel == 'beta' && format('release-beta-build-{0}', matrix.target) || format('release-stable-build-{0}-{1}', github.ref_name, matrix.target)) }}
+      group: ${{ inputs.build_only && format('release-build-only-{0}-build-android-arm64-{1}', inputs.channel, github.run_id) || (inputs.channel == 'beta' && 'release-beta-build-android-arm64' || format('release-stable-build-{0}-android-arm64', github.ref_name)) }}
       cancel-in-progress: ${{ !inputs.build_only && inputs.channel == 'beta' }}
     defaults:
       run:
-        shell: ${{ matrix.shell }}
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+        shell: bash
     env:
       APP_VERSION: ${{ needs.prepare.outputs.version }}
-      TARGET_PLATFORM: ${{ matrix.platform }}
-      TARGET_ARCH: ${{ matrix.arch }}
-      TARGET_ABI: ${{ matrix.abi }}
-      TARGET_ID: ${{ matrix.target }}
+      VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
       C001APK_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       C001APK_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
       C001APK_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -171,11 +405,6 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
 
       - name: Download release plan
         uses: actions/download-artifact@v8
@@ -228,25 +457,121 @@ jobs:
           chmod 600 "$RUNNER_TEMP/c001apk-signing.jks"
           echo "C001APK_KEYSTORE_PATH=$RUNNER_TEMP/c001apk-signing.jks" >> "$GITHUB_ENV"
 
-      - name: Check build inputs
-        run: python .github/scripts/release_package.py check-environment
-
       - name: Build signed Release APK
         run: |
           set -euo pipefail
-          test "$TARGET_PLATFORM" = android && test "$TARGET_ARCH" = arm64 && test "$TARGET_ABI" = arm64-v8a
           JOBS=$(nproc)
           if [ "$JOBS" -gt 16 ]; then JOBS=16; fi
-          python scripts/build.py build-apk --build-type release --require-release-signing --app-version "$APP_VERSION" --update-repository "$GITHUB_REPOSITORY" --jobs "$JOBS"
+          ./gradlew --max-workers="$JOBS" :app:assembleRelease \
+            -PrequireReleaseSigning=true \
+            -PappVersion="$APP_VERSION" \
+            -PupdateRepository="$GITHUB_REPOSITORY"
 
       - name: Verify APK and package release files
-        run: python .github/scripts/release_package.py package
+        env:
+          SDK_ROOT: ${{ steps.sdk-env.outputs.root }}
+        run: |
+          set -euo pipefail
+
+          PLAN="build/ci/plan/release.json"
+          SHA=$(git rev-parse "${GITHUB_SHA}^{commit}")
+          test "$(jq -r '.sha' "$PLAN")" = "$SHA"
+          test "$(jq -r '.repository' "$PLAN")" = "$GITHUB_REPOSITORY"
+          test "$(jq -r '.run_id' "$PLAN")" = "$GITHUB_RUN_ID"
+          test "$(jq -r '.version' "$PLAN")" = "$APP_VERSION"
+          test "$(jq -r '.version_code' "$PLAN")" = "$VERSION_CODE"
+          APP_NAME=$(jq -r '.app_name' "$PLAN")
+
+          APK_DIR="build/gradle/app/outputs/apk/release"
+          META="${APK_DIR}/output-metadata.json"
+          test "$(jq '.elements | length' "$META")" -eq 1
+          test "$(jq -r '.elements[0].versionName' "$META")" = "$APP_VERSION"
+          test "$(jq -r '.elements[0].versionCode' "$META")" = "$VERSION_CODE"
+
+          OUTPUT_FILE=$(jq -r '.elements[0].outputFile' "$META")
+          APK_DIR_REAL=$(realpath "$APK_DIR")
+          APK=$(realpath "${APK_DIR}/${OUTPUT_FILE}")
+          case "$APK" in
+            "${APK_DIR_REAL}/"*) ;;
+            *) echo "APK metadata points outside output directory." >&2; exit 1 ;;
+          esac
+          test -f "$APK"
+
+          BUILD_TOOLS="${SDK_ROOT}/build-tools/36.0.0"
+
+          SIG_REPORT=$("${BUILD_TOOLS}/apksigner" verify --verbose --print-certs "$APK")
+          printf '%s\n' "$SIG_REPORT" | grep -qE 'Verified using v2 scheme.*:[[:space:]]*true'
+          DIGESTS=$(printf '%s\n' "$SIG_REPORT" | awk '
+            /^[[:space:]]*Signer( #[0-9]+)? certificate SHA-256 digest:[[:space:]]*[0-9a-fA-F:]+[[:space:]]*$/ {
+              sub(/^.*digest:[[:space:]]*/, "")
+              gsub(/[:[:space:]]/, "")
+              print tolower($0)
+            }
+          ' | sort -u)
+          if [ "$(printf '%s\n' "$DIGESTS" | grep -c . || true)" -ne 1 ] || [[ ! "$DIGESTS" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Expected exactly one valid signing certificate SHA-256 digest." >&2
+            exit 1
+          fi
+          EXPECTED_NORM=$(printf '%s' "$EXPECTED_CERTIFICATE" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          if [ "$DIGESTS" != "$EXPECTED_NORM" ]; then
+            echo "APK signing certificate does not match EXPECTED_CERTIFICATE." >&2
+            exit 1
+          fi
+
+          "${BUILD_TOOLS}/zipalign" -c -P 16 -v 4 "$APK" >/dev/null
+
+          BADGING=$("${BUILD_TOOLS}/aapt2" dump badging "$APK")
+          printf '%s\n' "$BADGING" | grep -qF "package: name='com.example.c001apk.compose' versionCode='${VERSION_CODE}' versionName='${APP_VERSION}'"
+          printf '%s\n' "$BADGING" | grep -qE "^(minSdkVersion|sdkVersion):'24'$"
+
+          ENTRIES=$(unzip -Z -1 "$APK")
+          for required in "okhttp3/internal/publicsuffix/publicsuffixes.gz" "org/commonmark/internal/util/entities.txt"; do
+            printf '%s\n' "$ENTRIES" | grep -qxF "$required" || {
+              echo "Required runtime resource is missing: $required" >&2
+              exit 1
+            }
+          done
+
+          unzip -Z -l "$APK" | awk '
+            NF >= 10 {
+              path = $10
+              for (i = 11; i <= NF; i++) path = path " " $i
+              if (path ~ /^lib\/.*\.so$/) {
+                count++
+                if (path !~ /^lib\/arm64-v8a\/[^\/]+$/) {
+                  printf("Unexpected native ABI entry: %s\n", path) > "/dev/stderr"
+                  exit 1
+                }
+                if (path ~ /\/libdu\.so$/) {
+                  print "Legacy native Digital Union SDK must not be packaged." > "/dev/stderr"
+                  exit 1
+                }
+                if ($7 !~ /^def/) {
+                  printf("Expected compressed native library: %s (%s)\n", path, $7) > "/dev/stderr"
+                  exit 1
+                }
+              }
+            }
+            END {
+              if (count == 0) {
+                print "Expected ARM64 native libraries in APK." > "/dev/stderr"
+                exit 1
+              }
+            }
+          '
+
+          PKG_DIR="build/ci/packages"
+          mkdir -p "$PKG_DIR"
+          PREFIX="${APP_NAME}-v${APP_VERSION}-android-arm64"
+          cp "$APK" "${PKG_DIR}/${PREFIX}.apk"
+          (cd "$PKG_DIR" && sha256sum "${PREFIX}.apk" > "${PREFIX}.sha256")
+          echo "Verified and packaged signed Android ARM64 APK: ${PREFIX}.apk"
 
       - name: Upload release packages
         uses: actions/upload-artifact@v7
         with:
-          name: packages-${{ inputs.channel }}-${{ matrix.target }}
-          path: build/ci/packages/${{ matrix.target }}/*
+          name: packages-${{ inputs.channel }}-android-arm64
+          path: build/ci/packages/*
           if-no-files-found: error
           overwrite: true
 
@@ -271,11 +596,6 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
       - name: Download release plan
         uses: actions/download-artifact@v8
         with:
@@ -285,11 +605,248 @@ jobs:
       - name: Download release packages
         uses: actions/download-artifact@v8
         with:
-          pattern: packages-${{ inputs.channel }}-*
+          name: packages-${{ inputs.channel }}-android-arm64
           path: build/ci/artifacts/
-          merge-multiple: false
 
       - name: Publish verified packages
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python .github/scripts/release_ci.py publish
+        run: |
+          set -euo pipefail
+
+          PLAN="build/ci/plan/release.json"
+          SHA=$(git rev-parse "${GITHUB_SHA}^{commit}")
+          test "$(jq -r '.sha' "$PLAN")" = "$SHA"
+          test "$(jq -r '.repository' "$PLAN")" = "$GITHUB_REPOSITORY"
+          test "$(jq -r '.run_id' "$PLAN")" = "$GITHUB_RUN_ID"
+          test "$(jq -r '.publish_release' "$PLAN")" = "true"
+
+          CHANNEL=$(jq -r '.channel' "$PLAN")
+          APP_NAME=$(jq -r '.app_name' "$PLAN")
+          VERSION=$(jq -r '.version' "$PLAN")
+          TAG=$(jq -r '.tag' "$PLAN")
+          PREFIX="${APP_NAME}-v${VERSION}-android-arm64"
+          ART_DIR="build/ci/artifacts"
+
+          ACTUAL_FILES=$(find "$ART_DIR" -mindepth 1 -maxdepth 1 -exec basename {} \; | sort)
+          EXPECTED_FILES=$(printf '%s\n%s\n' "${PREFIX}.apk" "${PREFIX}.sha256" | sort)
+          if [ "$ACTUAL_FILES" != "$EXPECTED_FILES" ]; then
+            echo "Release artifact list differs from expected files." >&2
+            exit 1
+          fi
+          for name in "${PREFIX}.apk" "${PREFIX}.sha256"; do
+            path="${ART_DIR}/${name}"
+            test ! -L "$path" && test -f "$path" && test -s "$path"
+          done
+          (cd "$ART_DIR" && sha256sum -c "${PREFIX}.sha256")
+
+          TAGS_JSON=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/tags?per_page=100" | jq -c 'add // []')
+          RELEASES_JSON=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" | jq -c 'add // []')
+
+          if [ "$CHANNEL" = "beta" ]; then
+            BETA_RE='^v((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))-beta\.([1-9][0-9]*)$'
+            if [[ ! "$TAG" =~ $BETA_RE ]]; then
+              echo "Expected a vX.Y.Z-beta.N tag in the Beta release plan: $TAG" >&2
+              exit 1
+            fi
+            PLANNED_BASE="${BASH_REMATCH[1]}"
+            COVERED=$(jq -rn --arg base "$PLANNED_BASE" --argjson tags "$TAGS_JSON" --argjson releases "$RELEASES_JSON" '
+              def ver: split(".") | map(tonumber);
+              ([ $releases[]
+                 | select((.draft | not) and (.prerelease | not))
+                 | (.tag_name // "")
+                 | select(test("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))
+                 | ltrimstr("v") | ver ] | max) as $latest |
+              (($tags | any(.name == "v\($base)")) or ($latest != null and ($base | ver) <= $latest))
+            ')
+            if [ "$COVERED" = "true" ]; then
+              echo "Skipping obsolete beta ${TAG}: a stable version already covers it."
+              exit 0
+            fi
+          fi
+
+          TAG_SHA=$(jq -r --arg tag "$TAG" 'map(select(.name == $tag)) | .[0].commit.sha // ""' <<<"$TAGS_JSON")
+          PUBLISHED_URL=$(jq -r --arg tag "$TAG" '
+            map(select(.tag_name == $tag and (.draft | not))) | .[0].html_url // ""
+          ' <<<"$RELEASES_JSON")
+          DRAFT_ID=$(jq -r --arg tag "$TAG" '
+            map(select(.tag_name == $tag and .draft)) | .[0].id // ""
+          ' <<<"$RELEASES_JSON")
+
+          if [ "$CHANNEL" = "release" ]; then
+            EXPECTED_REF="refs/tags/${TAG}"
+            if [ "$GITHUB_EVENT_NAME" != "push" ] || [ "$GITHUB_REF" != "$EXPECTED_REF" ]; then
+              echo "Publishing this application version requires a push of ${EXPECTED_REF}." >&2
+              exit 1
+            fi
+            if [ -z "$TAG_SHA" ]; then
+              echo "The pushed release tag no longer exists: ${EXPECTED_REF}." >&2
+              exit 1
+            fi
+            if [ -z "$PUBLISHED_URL" ]; then
+              IS_NEWER=$(jq -rn --arg ver "$VERSION" --argjson releases "$RELEASES_JSON" '
+                def ver: split(".") | map(tonumber);
+                [ $releases[]
+                  | select((.draft | not) and (.prerelease | not))
+                  | (.tag_name // "")
+                  | select(test("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))
+                  | ltrimstr("v") | ver ] | max as $latest |
+                if $latest == null then true else ($ver | ver) > $latest end
+              ')
+              if [ "$IS_NEWER" != "true" ]; then
+                echo "The new release must be newer than the latest published stable version." >&2
+                exit 1
+              fi
+            fi
+          fi
+
+          if [ -n "$TAG_SHA" ] && [ "$TAG_SHA" != "$SHA" ]; then
+            echo "Tag ${TAG} points to ${TAG_SHA}; expected ${SHA}." >&2
+            exit 1
+          fi
+
+          if [ -n "$PUBLISHED_URL" ]; then
+            if [ "$TAG_SHA" != "$SHA" ]; then
+              echo "Expected the published tag to resolve to the planned commit." >&2
+              exit 1
+            fi
+            echo "Release already published: ${PUBLISHED_URL}"
+            exit 0
+          fi
+
+          if [ -z "$TAG_SHA" ]; then
+            jq -n --arg ref "refs/tags/${TAG}" --arg sha "$SHA" '{ref: $ref, sha: $sha}' \
+              | gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" --input - >/dev/null
+          fi
+
+          IS_PRERELEASE=false
+          MAKE_LATEST="true"
+          if [ "$CHANNEL" = "beta" ]; then
+            IS_PRERELEASE=true
+            MAKE_LATEST="false"
+          fi
+
+          METADATA=$(jq -n \
+            --arg tag "$TAG" \
+            --arg sha "$SHA" \
+            --arg name "${APP_NAME} v${VERSION}" \
+            --rawfile body "build/ci/plan/notes.md" \
+            --argjson prerelease "$IS_PRERELEASE" \
+            '{
+              tag_name: $tag,
+              target_commitish: $sha,
+              name: $name,
+              body: $body,
+              draft: true,
+              prerelease: $prerelease
+            }')
+
+          if [ -n "$DRAFT_ID" ]; then
+            RELEASE_ID=$(printf '%s' "$METADATA" \
+              | gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${DRAFT_ID}" --input - \
+              | jq -r '.id')
+          else
+            RELEASE_ID=$(printf '%s' "$METADATA" \
+              | gh api --method POST "repos/${GITHUB_REPOSITORY}/releases" --input - \
+              | jq -r '.id')
+          fi
+
+          gh release upload "$TAG" \
+            "${ART_DIR}/${PREFIX}.apk" \
+            "${ART_DIR}/${PREFIX}.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
+
+          ASSETS_JSON=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets?per_page=100" | jq -c 'add // []')
+          APK_BYTES=$(wc -c < "${ART_DIR}/${PREFIX}.apk" | tr -d '[:space:]')
+          SHA_BYTES=$(wc -c < "${ART_DIR}/${PREFIX}.sha256" | tr -d '[:space:]')
+          APK_DIGEST="sha256:$(sha256sum "${ART_DIR}/${PREFIX}.apk" | awk '{print $1}')"
+          SHA_DIGEST="sha256:$(sha256sum "${ART_DIR}/${PREFIX}.sha256" | awk '{print $1}')"
+
+          jq -e \
+            --arg apk_name "${PREFIX}.apk" \
+            --arg sha_name "${PREFIX}.sha256" \
+            --argjson apk_bytes "$APK_BYTES" \
+            --argjson sha_bytes "$SHA_BYTES" \
+            --arg apk_digest "$APK_DIGEST" \
+            --arg sha_digest "$SHA_DIGEST" '
+            length == 2 and
+            all(.[]; .state == "uploaded") and
+            (map({key: .name, value: .size}) | from_entries) == {($apk_name): $apk_bytes, ($sha_name): $sha_bytes} and
+            all(.[]; (.digest // "") == "" or .digest == (if .name == $apk_name then $apk_digest else $sha_digest end))
+          ' <<<"$ASSETS_JSON" >/dev/null
+
+          PUBLISHED_URL=$(jq -n \
+            --argjson prerelease "$IS_PRERELEASE" \
+            --arg make_latest "$MAKE_LATEST" \
+            '{draft: false, prerelease: $prerelease, make_latest: $make_latest}' \
+            | gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" --input - \
+            | jq -r '.html_url')
+          echo "Published release: ${PUBLISHED_URL}"
+
+          OBSOLETE_JSON=$(jq -nc \
+            --arg current_tag "$TAG" \
+            --arg current_channel "$CHANNEL" \
+            --argjson keep_count 3 \
+            --argjson releases "$RELEASES_JSON" '
+            def ver: split(".") | map(tonumber);
+            def stable_re: "^v(?<base>(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*))$";
+            def beta_re: "^v(?<base>(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*))-beta\\.(?<num>[1-9][0-9]*)$";
+            ([ $releases[]
+               | select((.draft | not) and (.prerelease | not))
+               | (.tag_name // "")
+               | select(test(stable_re))
+               | capture(stable_re).base | ver ]
+             + (if $current_channel == "release" and ($current_tag | test(stable_re)) then
+                  [ $current_tag | capture(stable_re).base | ver ]
+                else [] end)
+             | max) as $latest_stable |
+            (if $current_channel == "beta" and ($current_tag | test(beta_re)) then
+               ($current_tag | capture(beta_re).base)
+             else "" end) as $current_base |
+            [ $releases[]
+              | select((.draft | not) and .prerelease and ((.tag_name // "") != $current_tag) and ((.tag_name // "") | test(beta_re)))
+              | (.tag_name | capture(beta_re)) as $m
+              | { id: .id, tag: .tag_name, base: $m.base, base_ver: ($m.base | ver), num: ($m.num | tonumber) }
+            ] as $betas |
+            [ $betas[] | select($latest_stable != null and .base_ver <= $latest_stable) | {id, tag} ] as $covered |
+            [ $betas[] | select($latest_stable == null or .base_ver > $latest_stable) ]
+            | group_by(.base)
+            | map(
+                (if .[0].base == $current_base then (if $keep_count > 1 then $keep_count - 1 else 0 end) else $keep_count end) as $limit |
+                sort_by([.num, .id]) | reverse | .[$limit:] | map({id, tag})
+              )
+            | add // []
+            | $covered + .
+          ')
+
+          if [ "$(jq 'length' <<<"$OBSOLETE_JSON")" -eq 0 ]; then
+            echo "No obsolete beta releases to clean up."
+            exit 0
+          fi
+
+          REMAINING_TAGS=$(jq -nc \
+            --arg current_tag "$TAG" \
+            --argjson releases "$RELEASES_JSON" \
+            --argjson obsolete "$OBSOLETE_JSON" '
+            ($obsolete | map(.id)) as $obs_ids |
+            ([ $releases[] | select((.id as $id | $obs_ids | index($id)) == null) | .tag_name // empty ] + [$current_tag]) | unique
+          ')
+
+          jq -r '.[] | "\(.id)\t\(.tag)"' <<<"$OBSOLETE_JSON" | while IFS=$'\t' read -r obs_id obs_tag; do
+            if gh api --method DELETE "repos/${GITHUB_REPOSITORY}/releases/${obs_id}" >/dev/null 2>&1; then
+              echo "Deleted obsolete beta release: ${obs_tag} (id=${obs_id})"
+            else
+              echo "::warning::Failed to delete obsolete beta release ${obs_tag} (id=${obs_id})"
+              continue
+            fi
+            HAS_TAG=$(jq -r --arg tag "$obs_tag" 'any(.[]; .name == $tag)' <<<"$TAGS_JSON")
+            STILL_USED=$(jq -r --arg tag "$obs_tag" 'index($tag) != null' <<<"$REMAINING_TAGS")
+            if [ "$HAS_TAG" = "true" ] && [ "$STILL_USED" = "false" ]; then
+              if gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/${obs_tag}" >/dev/null 2>&1; then
+                echo "Deleted obsolete beta tag: ${obs_tag}"
+              else
+                echo "::warning::Failed to delete obsolete beta tag ${obs_tag}"
+              fi
+            fi
+          done

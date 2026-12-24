@@ -9,7 +9,6 @@ on:
       - 'docs/**'
       - '.github/CHANGELOG.md'
       - '.github/workflows/**'
-      - '.github/scripts/**'
       - '.gitignore'
       - 'LICENSE'
       - 'renovate.json'

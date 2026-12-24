@@ -43,20 +43,19 @@
 
 构建工具版本已固定：JDK 21（miuix-nav 内联 API 的字节码要求）、Gradle 9.7.1、AGP 9.4.1、Kotlin 2.4.20、KSP 2.3.12、Hilt 2.60.1、Activity / Activity Compose 1.13.0。Activity 版本提供 miuix 窗口菜单要求的 NavigationEventDispatcher。Android SDK 需安装 `platforms;android-37.2` 和 `build-tools;36.0.0`，子模块还使用 API 34/35。
 
-工具链与 SDK 配置见[构建指南](BUILDING.md)，使用统一脚本执行：
+工具链与 SDK 配置见[构建指南](BUILDING.md)，直接使用 Gradle Wrapper 执行：
 
 ```sh
-python scripts/prebuild.py
-python scripts/build.py build-apk --build-type release
-python scripts/build.py gradle :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
-python scripts/build.py gradle :app:assembleDebugAndroidTest
+./gradlew :app:assembleRelease
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+./gradlew :app:assembleDebugAndroidTest
 # 已连接 Android 13+ 设备时：
-python scripts/build.py gradle :app:connectedDebugAndroidTest
+./gradlew :app:connectedDebugAndroidTest
 ```
 
-安装包由脚本收集到 `build/apk/release/` 与 `build/apk/debug/`；直接透传编译任务时，原始输出位于 `build/gradle/app/outputs/apk/`。配置发布密钥时调试包和发布包使用相同签名，未配置时使用本地调试签名；调试版和发布版统一使用独立包名 `com.example.c001apk.compose`；后续覆盖更新需保留同一签名密钥。Debug 关闭 R8 和资源裁剪，Release 保持启用。未配置发布密钥时，本地构建使用本机调试密钥；CI Release 强制要求发布密钥。签名配置支持环境变量及 local.properties；公开分发需保管固定发布密钥。
+构建产物位于 `build/gradle/app/outputs/apk/<构建类型>/`。配置发布密钥时调试包和发布包使用相同签名，未配置时使用本地调试签名；调试版和发布版统一使用独立包名 `com.example.c001apk.compose`；后续覆盖更新需保留同一签名密钥。Debug 关闭 R8 和资源裁剪，Release 保持启用。未配置发布密钥时，本地构建使用本机调试密钥；CI Release 强制要求发布密钥。签名配置支持环境变量及 local.properties；公开分发需保管固定发布密钥。
 
-版本名取自 `app/build.gradle.kts`，构建脚本支持 `--app-version x.y.z`；需要完整 Git 历史以生成正确的版本号。网络环境需要代理时，Gradle/JVM 应配置对应代理属性。
+版本名取自 `app/build.gradle.kts`，构建时支持 `-PappVersion=x.y.z`；需要完整 Git 历史以生成正确的版本号。网络环境需要代理时，Gradle/JVM 应配置对应代理属性。
 
 ## 验证范围
 
@@ -70,9 +69,9 @@ python scripts/build.py gradle :app:connectedDebugAndroidTest
 
 ## 分发校验
 
-`python3 tools/verify_apk.py <APK> --sdk <Android SDK> --certificate-sha256 <预期证书摘要>` 核对独立包名、版本、Android 13 下限、ARM64 原生数盟库、压缩、v2/v3 签名和 16 KiB zipalign。证书解析兼容不同 Build Tools 输出前缀，不允许用 Source Stamp 代替实际签名者。
+CI 在打包阶段通过 Android SDK 的 `apksigner`、`zipalign`、`aapt2` 与 `unzip` 核对独立包名、版本、最低 API 24、ARM64 压缩原生库（且不含 `libdu.so`）、必需资源、v2 签名、预期证书摘要和 16 KiB zipalign。证书解析兼容不同 Build Tools 输出前缀，不允许用 Source Stamp 代替实际签名者。
 
-CI 支持手动构建；推送 `vMAJOR.MINOR.PATCH` 标签会执行测试、Lint、Release 构建和签名校验，再自动发布 APK、校验报告和 SHA256SUMS。也可从 `main` 手动运行 `Publish Release` 并指定已有标签，使用当前工作流重试该标签源码的发布。Release 要求 `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD` 和 `SIGNING_CERT_SHA256`，缺失或签名不符即失败；Debug 使用调试密钥。Gradle 支持同名 `C001APK_` 环境变量及既有 `local.properties`，密钥不打包进源码或产物。
+CI 支持手动构建；推送 `vMAJOR.MINOR.PATCH` 标签会执行测试、Lint、Release 构建和签名校验，再自动发布 APK 与 `.sha256` 校验文件。Release 要求 `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD` 和 `SIGNING_CERT_SHA256`，缺失或签名不符即失败；Debug 使用调试密钥。Gradle 支持同名 `C001APK_` 环境变量及既有 `local.properties`，密钥不打包进源码或产物。
 
 ## 本轮上游功能移植
 

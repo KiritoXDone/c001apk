@@ -67,11 +67,11 @@
 
 ## 安装
 
-前往 [Releases](https://github.com/KiritoXDone/c001apk/releases/latest) 下载。项目源码完全开源，所有安装包均由 GitHub Actions 从源码公开构建并签名，随包附带 SHA-256 校验值、APK 校验报告与文件清单；应用内可通过 **设置 → 关于 → 应用更新** 检查最新正式版。
+前往 [Releases](https://github.com/KiritoXDone/c001apk/releases/latest) 下载。项目源码完全开源，所有安装包均由 GitHub Actions 从源码公开构建并签名，随包附带 SHA-256 校验文件；应用内可通过 **设置 → 关于 → 应用更新** 检查最新正式版。
 
 | 发布渠道 | 触发方式 | 系统与架构 | 安装包与说明 |
 | --- | --- | --- | --- |
-| **正式版（Release）** | 推送 `vMAJOR.MINOR.PATCH` 标签 | Android 7.0+，`arm64-v8a` | 应用内更新默认跟踪，附带 `.sha256`、`.apk.json` 与 `.manifest.json` |
+| **正式版（Release）** | 推送 `vMAJOR.MINOR.PATCH` 标签 | Android 7.0+，`arm64-v8a` | 应用内更新默认跟踪，附带 `.sha256` 校验文件 |
 | **预览版（Beta）** | `main` 分支推送[符合条件的提交](docs/BUILDING.md#发布-beta) | Android 7.0+，`arm64-v8a` | 标签为 `vX.Y.Z-beta.N`，与正式版共用构建、校验与签名流程 |
 
 - 包名 `com.example.c001apk.compose`，同包名、同签名的版本可直接覆盖升级并保留数据；其他客户端的数据不会自动迁移。
@@ -79,16 +79,15 @@
 
 ## 从源码构建
 
-需要 **Python 3.12 及以上**和 Android SDK（通过 `ANDROID_HOME` 或根目录 `local.properties` 的 `sdk.dir` 指定）。请克隆完整 Git 历史；脚本优先使用 `build/jdk/` 中的便携 JDK 21，也支持 `JAVA_HOME` 指定的 JDK 21，缺失时自动下载并校验。
+需要 **JDK 21** 和 **Android SDK**（通过 `ANDROID_HOME` 或根目录 `local.properties` 的 `sdk.dir` 指定）。请克隆完整 Git 历史以生成正确的 `versionCode`：
 
 ```sh
 git clone https://github.com/KiritoXDone/c001apk.git
 cd c001apk
-python scripts/prebuild.py
-python scripts/build.py build-apk --build-type debug
+./gradlew :app:assembleDebug
 ```
 
-调试安装包输出至 `build/apk/debug/`。更多说明见项目文档：[构建与发布](docs/BUILDING.md) · [Miuix 界面与导航](docs/MIUIX_NAVIGATION.md) · [功能移植记录](docs/TWILIGHT_PORT.md) · [账号收藏](docs/ACCOUNT_COLLECTIONS.md) · [第三方代码与素材](docs/THIRD_PARTY_PORTS.md) · [图标来源](docs/THIRD_PARTY_ICONS.md)。
+调试安装包输出至 `build/gradle/app/outputs/apk/debug/`。更多说明见项目文档：[构建与发布](docs/BUILDING.md) · [Miuix 界面与导航](docs/MIUIX_NAVIGATION.md) · [功能移植记录](docs/TWILIGHT_PORT.md) · [账号收藏](docs/ACCOUNT_COLLECTIONS.md) · [第三方代码与素材](docs/THIRD_PARTY_PORTS.md) · [图标来源](docs/THIRD_PARTY_ICONS.md)。
 
 ## 贡献
 
