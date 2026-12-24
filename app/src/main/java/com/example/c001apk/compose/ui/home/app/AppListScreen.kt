@@ -20,6 +20,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.c001apk.compose.ui.component.AdaptiveCardColumn
+import com.example.c001apk.compose.ui.component.categoryTabScroll
 import com.example.c001apk.compose.ui.component.pullToRefreshTexts
 import com.example.c001apk.compose.util.longVersionCodeCompat
 
@@ -60,7 +61,7 @@ fun AppListScreen(
         refreshTexts = pullToRefreshTexts(),
     ) {
         AdaptiveCardColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().categoryTabScroll(lazyListState),
             state = lazyListState,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding =

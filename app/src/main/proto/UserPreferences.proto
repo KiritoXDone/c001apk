@@ -59,7 +59,8 @@ message UserPreferences {
   int32 readingMode = 53;
   bool floatingNavigationBar = 54;
   bool blurBars = 55;
-  bool collapseTabsOnScroll = 56;
+  reserved 56;
+  reserved "collapseTabsOnScroll";
   bool hideTradeLinkHint = 57;
   // Negative flags keep both existing sections visible when upgrading older preferences.
   bool hideHomeCarousel = 58;
@@ -94,6 +95,8 @@ message UserPreferences {
   // 负向开关，保证升级后默认保持启动自动加载首页动态。
   bool disableAutoLoadHomeFeed = 83;
   string topicSortType = 84;
+  // 未设置时仅固定分类栏，旧版的标签栏隐藏偏好不参与判断。
+  bool keepTabHeadersVisible = 85;
 }
 
 enum ThemeType{

@@ -155,7 +155,8 @@
     <string name="settings_bar_order">하단 바 순서</string>
     <string name="settings_blur_bars">바 배경 흐리게 하기</string>
     <string name="settings_blur_bars_needs_android13">Android 13 이상 필요</string>
-    <string name="settings_collapse_tabs">스크롤 시 탭 접기</string>
+    <string name="settings_pin_category_tabs_only">스크롤 시 카테고리 탭만 고정</string>
+    <string name="settings_pin_category_tabs_only_summary">홈과 주제 및 기기 상세 페이지에서 제목 표시줄이 콘텐츠와 함께 스크롤됩니다</string>
     <string name="settings_font_size">글꼴 크기</string>
     <string name="settings_content_size">콘텐츠 크기</string>
     <string name="settings_feed_photo_layout">큰 이미지 게시물 레이아웃</string>

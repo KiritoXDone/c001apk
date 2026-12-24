@@ -30,7 +30,7 @@ python .codex/skills/app-debug/scripts/run.py prefs.set --key includeBeta --valu
 | `readingMode` | 整数 |
 | `topBarStyle` | `classic`、`classic_contour`、`os4` |
 | `bottomBarStyle` | `classic`、`floating`、`os4`、`liquid_glass` |
-| `showHomeCarousel`、`showHomeChannels`、`showSquare`、`recordHistory`、`checkUpdate`、`collapseTabsOnScroll` | `true`、`false` |
+| `showHomeCarousel`、`showHomeChannels`、`showSquare`、`recordHistory`、`checkUpdate`、`pinCategoryTabsOnly` | `true`、`false` |
 | `includeBeta` | `true` 同时检查正式版和 Beta 版，`false` 仅检查正式版。此设置适用于 c001apk 的自动和手动检查 |
 | `useLargeFeedDetailImages` | `true` 使用大图布局，`false` 使用原布局 |
 | `foldLongFeeds`、`autoLoadHomeFeed` | `true`、`false` |
@@ -40,6 +40,8 @@ python .codex/skills/app-debug/scripts/run.py prefs.set --key includeBeta --valu
 | `foldCoinReplies` | `true`、`false` |
 
 `includeBeta` 通过 `AppUpdates.setIncludeBeta` 保存，其他偏好通过 `UserPreferencesRepository` 写入 DataStore。未知键或非法值返回错误。改过主题、字号等可见项后，用 `screenshot.take` 或 `control.list` 核对界面已按新值渲染，再按需要恢复原值。
+
+`pinCategoryTabsOnly` 默认开启。首页上滑仅固定分类栏，话题与数码详情先将大标题收进顶栏，再上滑收起导航栏。重选已滚动的分类先回顶，在页首重选可刷新的分类才刷新。关闭后保留标题栏，单分类详情始终保留导航栏。
 
 `liquid_glass` 对应“液态玻璃”底栏。Android 13 及以上开启 `blurBars` 时显示背景折射；关闭模糊或较旧系统保留胶囊、选中项和交互。核对主题、字号、未读角标和底栏排序后，恢复原偏好。
 

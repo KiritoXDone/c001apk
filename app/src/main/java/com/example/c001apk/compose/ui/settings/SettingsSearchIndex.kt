@@ -38,7 +38,7 @@ internal fun settingsSectionSearchLabelRes(section: SettingsSection): List<Int> 
         R.string.settings_bottom_bar_style,
         R.string.settings_bar_order,
         R.string.settings_blur_bars,
-        R.string.settings_collapse_tabs,
+        R.string.settings_pin_category_tabs_only,
         R.string.settings_feed_photo_layout,
         R.string.settings_font_size,
         R.string.settings_content_size,

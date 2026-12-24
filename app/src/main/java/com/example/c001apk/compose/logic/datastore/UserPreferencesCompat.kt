@@ -76,7 +76,7 @@ data class UserPreferencesCompat(
     val topBarStyle: TopBarStyle = TopBarStyle.ClassicContour,
     val bottomBarStyle: BottomBarStyle? = null,
     val blurBars: Boolean = false,
-    val collapseTabsOnScroll: Boolean = false,
+    val pinCategoryTabsOnly: Boolean = true,
     val hideTradeLinkHint: Boolean = false,
     val showHomeCarousel: Boolean = true,
     val showHomeChannels: Boolean = true,
@@ -165,7 +165,7 @@ data class UserPreferencesCompat(
         topBarStyle = TopBarStyle.fromStoredId(original.topBarStyle),
         bottomBarStyle = BottomBarStyle.fromStoredId(original.bottomBarStyle),
         blurBars = original.blurBars,
-        collapseTabsOnScroll = original.collapseTabsOnScroll,
+        pinCategoryTabsOnly = !original.keepTabHeadersVisible,
         hideTradeLinkHint = original.hideTradeLinkHint,
         showHomeCarousel = !original.hideHomeCarousel,
         showHomeChannels = !original.hideHomeChannels,
@@ -275,7 +275,7 @@ data class UserPreferencesCompat(
             .setTopBarStyle(topBarStyle.storedId)
             .setBottomBarStyle(bottomBarStyle?.storedId.orEmpty())
             .setBlurBars(blurBars)
-            .setCollapseTabsOnScroll(collapseTabsOnScroll)
+            .setKeepTabHeadersVisible(!pinCategoryTabsOnly)
             .setHideTradeLinkHint(hideTradeLinkHint)
             .setHideHomeCarousel(!showHomeCarousel)
             .setHideHomeChannels(!showHomeChannels)

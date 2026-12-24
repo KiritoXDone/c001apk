@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.ui.component.LocalTabContentPadding
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
-import com.example.c001apk.compose.ui.component.excludeFromCollapsingTabs
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -48,8 +47,7 @@ internal fun CategorySidebar(
         state = state,
         modifier = modifier.fillMaxHeight()
             .background(MiuixTheme.colorScheme.surface)
-            .selectableGroup()
-            .excludeFromCollapsingTabs(),
+            .selectableGroup(),
         contentPadding = PaddingValues(
             top = paddingValues.calculateTopPadding() +
                 LocalTabContentPadding.current.calculateTopPadding(),

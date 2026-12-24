@@ -8,9 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.model.TopBarStyle
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -37,22 +34,11 @@ fun MiuixScaffold(
     // 无顶栏与底栏时没有任何组件采样背景，跳过全屏离屏录制以节省 GPU 填充率。
     val backdrop = rememberBarBackdrop(blurBars && (topBar != null || bottomBar != null))
     val topBarStyle = LocalUserPreferences.current.topBarStyle
-    val collapseTabs = LocalUserPreferences.current.collapseTabsOnScroll
-    val tabScrollThreshold = with(LocalDensity.current) { 12.dp.toPx() }
-    val tabState =
-        remember(collapseTabs, tabScrollThreshold) {
-            if (collapseTabs) CollapsingTabsState(tabScrollThreshold) else null
-        }
     val scrollRequests = topBarScrollRequests ?: remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
-    CompositionLocalProvider(
-        LocalCollapsingTabs provides tabState,
-        LocalTopBarScroll provides scrollRequests,
-    ) {
-        TopBarScrollEffect { tabState?.expand() }
+    CompositionLocalProvider(LocalTopBarScroll provides scrollRequests) {
         Scaffold(
             modifier =
                 modifier
-                    .then(if (tabState != null) Modifier.nestedScroll(tabState) else Modifier)
                     .windowInsetsPadding(
                         WindowInsets.displayCutout
                             .union(WindowInsets.navigationBars)

@@ -23,10 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -34,6 +32,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
@@ -42,6 +41,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
@@ -51,8 +51,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
 import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
-import com.example.c001apk.compose.ui.component.CollapsingTabsState
-import com.example.c001apk.compose.ui.component.LocalCollapsingTabs
 import com.example.c001apk.compose.ui.component.LocalBarBackdrop
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.MiuixHeader
@@ -64,7 +62,6 @@ import com.example.c001apk.compose.ui.component.TopBarScrollEffect
 import com.example.c001apk.compose.ui.component.TopBarScrollPage
 import com.example.c001apk.compose.ui.component.topBarTap
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -356,12 +353,10 @@ class TopBarScrollTest {
     @Test fun doubleTapScrollsOnlyActivePageAndPreservesSingleTap() {
         val firstActive = mutableStateOf(true)
         val lists = arrayOfNulls<LazyListState>(2)
-        lateinit var tabs: CollapsingTabsState
         var singles = 0
         compose.setContent {
             CompositionLocalProvider(
-                LocalUserPreferences provides
-                    UserPreferencesCompat.default().copy(collapseTabsOnScroll = true),
+                LocalUserPreferences provides UserPreferencesCompat.default(),
             ) {
                 MiuixTheme {
                     MiuixScaffold(
@@ -375,7 +370,6 @@ class TopBarScrollTest {
                         },
                     ) { padding ->
                         MiuixTabScaffold(listOf("列表"), 0, {}) {
-                            tabs = LocalCollapsingTabs.current!!
                             Row {
                                 repeat(2) { index ->
                                     TopBarScrollPage(firstActive.value == (index == 0)) {
@@ -383,7 +377,7 @@ class TopBarScrollTest {
                                         lists[index] = state
                                         TopBarScrollEffect { state.animateScrollToItem(0) }
                                         LazyColumn(
-                                            modifier = Modifier.weight(1f),
+                                            modifier = Modifier.weight(1f).testTag("page$index"),
                                             state = state,
                                             contentPadding = padding,
                                         ) {
@@ -399,19 +393,19 @@ class TopBarScrollTest {
         }
         compose.onNodeWithText("动态").performTouchInput { click() }
         compose.mainClock.advanceTimeBy(400)
-        compose.runOnIdle {
-            assertEquals(1, singles)
-            tabs.onPostScroll(Offset(0f, -100f), Offset.Zero, NestedScrollSource.UserInput)
-            assertFalse(tabs.visible)
-        }
+        compose.runOnIdle { assertEquals(1, singles) }
+        compose.onNodeWithTag("page0").performTouchInput { swipeUp() }
+        compose.onNodeWithText("列表").assertIsDisplayed()
+        compose.onNodeWithText("动态").assertIsDisplayed()
+        compose.runOnIdle { assertTrue(lists[0]!!.firstVisibleItemIndex > 15) }
         compose.onNodeWithText("动态").performTouchInput { doubleClick() }
         compose.runOnIdle {
             assertEquals(0, lists[0]!!.firstVisibleItemIndex)
             assertEquals(15, lists[1]!!.firstVisibleItemIndex)
             assertEquals(1, singles)
-            assertTrue(tabs.visible)
             firstActive.value = false
         }
+        compose.onNodeWithText("列表").assertIsDisplayed()
         compose.runOnIdle { assertEquals(15, lists[1]!!.firstVisibleItemIndex) }
         compose.onNodeWithText("动态").performTouchInput { doubleClick() }
         compose.runOnIdle { assertEquals(0, lists[1]!!.firstVisibleItemIndex) }

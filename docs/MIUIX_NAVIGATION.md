@@ -25,9 +25,11 @@ Home / Following / Profile are peer sections, not entries in the back history. T
 
 Top tabs use the same Miuix pager helper and read selection directly from the pager's target page. Taps and swipes update selection without waiting for the pager to settle. The OS4 track scrolls when the labels overflow and otherwise supports dragging the selection indicator. Loading states, list expansion, dialogs, and image viewers retain their component-specific behavior; they are not forced into the page back stack.
 
-话题、数码详情的标签栏与首页采用相同的轮廓配置和间距，并作为 Scaffold 顶栏的固定底部。简介仍由原生折叠工具栏控制，顶栏为其保留实时高度，简介收起时标签随之上移，最终停在标题下方；标签不参与滚动隐藏。标题、简介区域与标签共用整块顶栏材质，只采样正文。正文随简介位移，并为固定标题和标签保留初始内容留白。普通顶栏沿用背景模糊，OS4 沿用渐进模糊；关闭模糊或设备不支持时使用主题实色。简介收起、标题显现、分页和重复选择刷新仍沿用原有状态与滚动 API。
+首页与有多个分类的话题、数码详情共用 `CategoryTabScaffold`。默认开启“滚动时仅固定分类栏”，正文上滑时标题栏随之移出，分类栏停在状态栏和屏幕开孔下方。详情页先由原生折叠工具栏收起简介，大标题在导航栏内渐显为小标题，继续上滑才移出导航栏。排序行留在列表中。关闭开关或详情页没有分类栏时，导航栏常驻，简介仍可折叠。
 
-首页话题、数码的左侧分类栏使用连续背景和统一的最小 48 dp 行高，并关闭侧栏越界拉伸。列表保留完整视口，顶栏与底栏的避让使用内部内容留白，滚动条目可经过栏位后方参与背景采样。左侧原生嵌套滚动只标记本次来源，不消费滚动距离，也不触发外层标签收起；右侧内容继续遵循滚动收起偏好。点击分类仅在需要时通过原生可见区域请求完整显示该行，保留稳定条目锚点和数码各分类的右侧保存状态。
+列表回到开头后，下拉依次展开标题栏和简介，剩余距离交给下拉刷新。吸顶时重选当前分类先回顶并展开页头，已在顶部时按页面原有能力刷新。切换分类保留各列表的位置。标题、简介区域与分类栏共用整块顶栏材质，只采样正文。普通顶栏沿用背景模糊，OS4 沿用渐进模糊，关闭模糊或设备不支持时使用主题实色。
+
+首页话题、数码的左侧分类栏使用连续背景和统一的最小 48 dp 行高，并关闭侧栏越界拉伸。列表使用内部内容留白避让固定栏位，滚动条目可经过栏位后方参与背景采样。仅当前页右侧正文驱动标题栏位移，侧栏独立滚动。点击分类仅在需要时通过原生可见区域请求完整显示该行，保留稳定条目锚点和数码各分类的右侧保存状态。
 
 The bottom bar and large-screen rail share a persistent display order. Selection, refresh triggers,
 account-switch navigation and unread badges use stable page IDs rather than display positions. Sorting

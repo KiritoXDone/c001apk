@@ -2,9 +2,6 @@ package com.example.c001apk.compose.ui.component
 
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -36,7 +33,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -174,7 +170,6 @@ internal fun rememberPagerTabAnnouncerState(
     return state
 }
 
-/** Shared collapse behavior for native tab styles hosted in the page header. */
 @Composable
 fun MiuixTabRow(
     tabs: List<String>,
@@ -187,20 +182,14 @@ fun MiuixTabRow(
     if (tabs.isEmpty()) return
     val selected = selectedTabIndex.coerceIn(tabs.indices)
     val topBarStyle = LocalUserPreferences.current.topBarStyle
-    AnimatedVisibility(
-        visible = LocalCollapsingTabs.current?.visible ?: true,
-        enter = expandVertically(expandFrom = Alignment.Top),
-        exit = shrinkVertically(shrinkTowards = Alignment.Top),
-    ) {
-        when (topBarStyle) {
-            TopBarStyle.Classic, TopBarStyle.ClassicContour ->
-                ClassicTabRow(
-                    tabs, selected, onTabSelected, modifier,
-                    withContour = topBarStyle == TopBarStyle.ClassicContour,
-                    unreadCounts = unreadCounts,
-                )
-            TopBarStyle.OS4 -> Os4TabRow(tabs, selected, onTabSelected, modifier, withContour, unreadCounts)
-        }
+    when (topBarStyle) {
+        TopBarStyle.Classic, TopBarStyle.ClassicContour ->
+            ClassicTabRow(
+                tabs, selected, onTabSelected, modifier,
+                withContour = topBarStyle == TopBarStyle.ClassicContour,
+                unreadCounts = unreadCounts,
+            )
+        TopBarStyle.OS4 -> Os4TabRow(tabs, selected, onTabSelected, modifier, withContour, unreadCounts)
     }
 }
 

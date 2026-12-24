@@ -112,7 +112,11 @@ fun CommonScreen(
             val columns = ReadingLayout.columns(maxWidth.value, scale)
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(columns),
-                modifier = listModifier.fillMaxSize().scrollEndHaptic(),
+                modifier = listModifier.fillMaxSize()
+                    .categoryTabScroll(lazyListState) {
+                        !hasHeader || lazyListState.firstVisibleItemIndex > 0
+                    }
+                    .scrollEndHaptic(),
                 contentPadding =
                     PaddingValues(
                         top = contentTopPadding,

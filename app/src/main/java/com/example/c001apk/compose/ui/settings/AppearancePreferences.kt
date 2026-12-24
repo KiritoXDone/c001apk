@@ -120,10 +120,11 @@ internal fun LazyListScope.appearancePreferences(
                 onValueChanged = viewModel::setBlurBars,
             )
             SwitchListItem(
-                value = prefs.collapseTabsOnScroll,
+                value = prefs.pinCategoryTabsOnly,
                 leadingImageVector = MiuixIconVectors.collapseList,
-                headlineText = stringResource(R.string.settings_collapse_tabs),
-                onValueChanged = viewModel::setCollapseTabsOnScroll,
+                headlineText = stringResource(R.string.settings_pin_category_tabs_only),
+                supportingText = stringResource(R.string.settings_pin_category_tabs_only_summary),
+                onValueChanged = viewModel::setPinCategoryTabsOnly,
             )
         }
     }

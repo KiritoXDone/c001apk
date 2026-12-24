@@ -22,17 +22,18 @@ import org.junit.Test
 
 class BarPreferencesTest {
     @Test
-    fun freshAndExistingPreferencesStartWithEffectsOff() {
+    fun freshAndExistingPreferencesPinOnlyCategoriesByDefault() {
         val fresh = UserPreferencesCompat.default()
-        // An older file has no fields 54–56; proto3 must decode all as false.
+        // 新旧用户都默认仅固定分类栏，旧版第 56 号字段不再影响滚动。
         val existing = UserPreferencesCompat(UserPreferences.getDefaultInstance())
-        for (preferences in listOf(fresh, existing)) {
+        val legacy = UserPreferencesCompat(UserPreferences.parseFrom(byteArrayOf(0xc0.toByte(), 0x03, 0x01)))
+        for (preferences in listOf(fresh, existing, legacy)) {
             assertFalse(preferences.floatingNavigationBar)
             assertEquals(TopBarStyle.ClassicContour, preferences.topBarStyle)
             assertNull(preferences.bottomBarStyle)
             assertEquals(BottomBarStyle.Classic, preferences.effectiveBottomBarStyle)
             assertFalse(preferences.blurBars)
-            assertFalse(preferences.collapseTabsOnScroll)
+            assertTrue(preferences.pinCategoryTabsOnly)
         }
     }
 
@@ -40,17 +41,17 @@ class BarPreferencesTest {
     fun independentChoicesSurviveSerializationAndUnrelatedChanges() {
         for (floating in listOf(false, true)) {
             for (blur in listOf(false, true)) {
-                for (collapseTabs in listOf(false, true)) {
+                for (pinOnly in listOf(false, true)) {
                     val saved = UserPreferencesCompat.default().copy(
                         floatingNavigationBar = floating,
                         blurBars = blur,
-                        collapseTabsOnScroll = collapseTabs,
+                        pinCategoryTabsOnly = pinOnly,
                     )
                     val bytes = saved.copy(contentScale = 0.8f).toProto().toByteArray()
                     val restored = UserPreferencesCompat(UserPreferences.parseFrom(bytes))
                     assertEquals(floating, restored.floatingNavigationBar)
                     assertEquals(blur, restored.blurBars)
-                    assertEquals(collapseTabs, restored.collapseTabsOnScroll)
+                    assertEquals(pinOnly, restored.pinCategoryTabsOnly)
                     assertEquals(0.8f, restored.contentScale)
                 }
             }
@@ -138,9 +139,9 @@ class BarPreferencesTest {
                     accountsVersion = 1,
                     accountRevision = 7,
                     fontScale = 1.2f,
-                    collapseTabsOnScroll = true,
                 )
             }
+            repository.setPinCategoryTabsOnly(false)
             repository.setBlurBars(true)
             for (topStyle in TopBarStyle.entries) {
                 repository.setTopBarStyle(topStyle)
@@ -153,7 +154,7 @@ class BarPreferencesTest {
                     assertTrue(saved.blurBars)
                     assertEquals(account, saved.savedAccounts.single())
                     assertEquals(1.2f, saved.fontScale)
-                    assertTrue(saved.collapseTabsOnScroll)
+                    assertFalse(saved.pinCategoryTabsOnly)
                     val onDisk = UserPreferencesCompat(UserPreferences.parseFrom(file.readBytes()))
                     assertEquals(topStyle, onDisk.topBarStyle)
                     assertEquals(bottomStyle, onDisk.bottomBarStyle)
@@ -192,7 +193,7 @@ class BarPreferencesTest {
             assertEquals(account.token, restored.token)
             assertEquals(7L, restored.accountRevision)
             assertEquals(1.2f, restored.fontScale)
-            assertTrue(restored.collapseTabsOnScroll)
+            assertFalse(restored.pinCategoryTabsOnly)
         } finally {
             firstScope.coroutineContext[Job]!!.cancelAndJoin()
             secondScope.coroutineContext[Job]!!.cancelAndJoin()

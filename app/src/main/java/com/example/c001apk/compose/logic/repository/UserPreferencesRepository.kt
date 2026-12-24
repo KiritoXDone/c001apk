@@ -45,8 +45,8 @@ constructor(
 
     suspend fun setBlurBars(value: Boolean) = userPreferencesDataSource.setBlurBars(value)
 
-    suspend fun setCollapseTabsOnScroll(value: Boolean) =
-        userPreferencesDataSource.setCollapseTabsOnScroll(value)
+    suspend fun setPinCategoryTabsOnly(value: Boolean) =
+        userPreferencesDataSource.setPinCategoryTabsOnly(value)
 
     suspend fun setUseLargeFeedDetailImages(value: Boolean) =
         userPreferencesDataSource.setUseLargeFeedDetailImages(value)

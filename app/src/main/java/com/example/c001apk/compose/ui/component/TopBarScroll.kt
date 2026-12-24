@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 internal val LocalTopBarScroll = staticCompositionLocalOf<MutableSharedFlow<Unit>?> { null }
-private val LocalTopBarScrollActive = compositionLocalOf { true }
+internal val LocalTopBarScrollActive = compositionLocalOf { true }
 
 /** Pager neighbours stay composed, but only the visible page should move. */
 @Composable

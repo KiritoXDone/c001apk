@@ -94,8 +94,8 @@ constructor(
         viewModelScope.launch { userPreferencesRepository.setBlurBars(value) }
     }
 
-    fun setCollapseTabsOnScroll(value: Boolean) {
-        viewModelScope.launch { userPreferencesRepository.setCollapseTabsOnScroll(value) }
+    fun setPinCategoryTabsOnly(value: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setPinCategoryTabsOnly(value) }
     }
 
     fun setUseLargeFeedDetailImages(value: Boolean) {

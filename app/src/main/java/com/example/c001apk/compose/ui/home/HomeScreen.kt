@@ -41,6 +41,8 @@ import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.logic.model.AppItem
 import com.example.c001apk.compose.logic.model.HomeMenu
 import com.example.c001apk.compose.logic.model.UpdateCheckItem
+import com.example.c001apk.compose.ui.component.CategoryTabScaffold
+import com.example.c001apk.compose.ui.component.LocalTopBarScroll
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
 import com.example.c001apk.compose.ui.component.MiuixActionButton as TextButton
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
@@ -276,36 +278,51 @@ fun HomeScreen(
                 }
         }
 
-        Scaffold(
+        val isCatalog by remember(pagerState, tabList) {
+            derivedStateOf {
+                val type = tabList[pagerState.currentPage]
+                type == TabType.TOPIC || type == TabType.PRODUCT
+            }
+        }
+        CategoryTabScaffold(
             modifier = Modifier.fillMaxSize(),
             topBar = {
-                androidx.compose.foundation.layout.Column {
-                    HomeTopBar(
-                        onSearch = onSearch,
-                        showSearchAction = showSearchAction,
-                        actions = {
-                            HomeTopBarActions(
-                                pagerState = pagerState,
-                                tabList = tabList,
-                                hideHomePublishButton = prefs.hideHomePublishButton,
-                                checkUpdate = prefs.checkUpdate,
-                                context = context,
-                                onCheckUpdate = onCheckUpdate,
-                            )
-                        },
-                    )
-                    MiuixPagerTabRow(
-                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-                        withContour = true,
-                        tabs = tabTitles,
-                        pagerState = pagerState,
-                        onReselect = onRefresh,
-                    )
-                }
+                HomeTopBar(
+                    onSearch = onSearch,
+                    showSearchAction = showSearchAction,
+                    actions = {
+                        HomeTopBarActions(
+                            pagerState = pagerState,
+                            tabList = tabList,
+                            hideHomePublishButton = prefs.hideHomePublishButton,
+                            checkUpdate = prefs.checkUpdate,
+                            context = context,
+                            onCheckUpdate = onCheckUpdate,
+                        )
+                    },
+                )
             },
+            tabs = { onReselect ->
+                MiuixPagerTabRow(
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+                    withContour = true,
+                    tabs = tabTitles,
+                    pagerState = pagerState,
+                    onReselect = onReselect,
+                )
+            },
+            onRefresh = if (isCatalog) null else onRefresh,
+            refreshRequested = refreshState,
             contentWindowInsets =
                 ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
         ) { paddingValues ->
+            val requests = LocalTopBarScroll.current
+            LaunchedEffect(refreshState, isCatalog) {
+                if (refreshState && isCatalog) {
+                    resetRefreshState()
+                    requests?.tryEmit(Unit)
+                }
+            }
             val pagePadding =
                 androidx.compose.foundation.layout.PaddingValues(
                     top = paddingValues.calculateTopPadding(),

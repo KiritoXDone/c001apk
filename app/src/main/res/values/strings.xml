@@ -155,7 +155,8 @@
     <string name="settings_bar_order">底栏排序</string>
     <string name="settings_blur_bars">栏背景模糊</string>
     <string name="settings_blur_bars_needs_android13">需要 Android 13 及以上</string>
-    <string name="settings_collapse_tabs">滚动时收起标签栏</string>
+    <string name="settings_pin_category_tabs_only">滚动时仅固定分类栏</string>
+    <string name="settings_pin_category_tabs_only_summary">首页、话题和数码详情页的标题栏随内容滚动</string>
     <string name="settings_font_size">字体大小</string>
     <string name="settings_content_size">内容大小</string>
     <string name="settings_feed_photo_layout">大图动态布局</string>

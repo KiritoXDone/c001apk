@@ -63,8 +63,8 @@ constructor(
         it.copy(blurBars = value)
     }
 
-    suspend fun setCollapseTabsOnScroll(value: Boolean) = userPreferences.updateData {
-        it.copy(collapseTabsOnScroll = value)
+    suspend fun setPinCategoryTabsOnly(value: Boolean) = userPreferences.updateData {
+        it.copy(pinCategoryTabsOnly = value)
     }
 
     suspend fun setUseLargeFeedDetailImages(value: Boolean) = userPreferences.updateData {

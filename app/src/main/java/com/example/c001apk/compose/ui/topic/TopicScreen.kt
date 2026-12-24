@@ -5,12 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -55,6 +55,7 @@ import com.example.c001apk.compose.util.CookieUtil.isLogin
 import com.example.c001apk.compose.util.ReportType
 import com.example.c001apk.compose.util.ShareType
 import com.example.c001apk.compose.util.makeToast
+import me.onebone.toolbar.CollapsingToolbarState
 import me.onebone.toolbar.rememberCollapsingToolbarScaffoldState
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -88,10 +89,8 @@ fun TopicScreen(
     val ratings = viewModel.productRatings
     var showRatings by rememberSaveable(id) { mutableStateOf(false) }
     val detailState = key(topicData != null) { rememberCollapsingToolbarScaffoldState() }
-    val showTopBarTitle by remember(detailState) {
-        derivedStateOf { detailState.toolbarState.progress < TOP_BAR_TITLE_REVEAL_PROGRESS }
-    }
-    var titleBarHeight by remember { mutableIntStateOf(0) }
+    var titleHeightPx by remember { mutableIntStateOf(0) }
+    val titleBarHeightPx = titleHeightPx + WindowInsets.statusBars.union(WindowInsets.displayCutout).getTop(density)
     var dropdownMenuExpanded by remember { mutableStateOf(false) }
     var menuHeld by remember { mutableStateOf(false) }
     val tabList = viewModel.tabList.orEmpty()
@@ -107,32 +106,16 @@ fun TopicScreen(
 
     TopicDetailLayout(
         state = detailState,
-        topBarHeightPx = titleBarHeight,
+        topBarHeightPx = titleBarHeightPx,
         modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                modifier = Modifier.onSizeChanged { titleBarHeight = it.height },
-                windowInsets =
-                    WindowInsets.systemBars.only(
-                        WindowInsetsSides.Start + WindowInsetsSides.Top,
-                    ),
+                modifier = Modifier.onSizeChanged { titleHeightPx = it.height },
                 navigationIcon = {
                     BackButton { onBackClick() }
                 },
                 title = {
-                    if (showTopBarTitle) {
-                        Text(
-                            text = topicData?.title.orEmpty(),
-                            modifier = Modifier.graphicsLayer {
-                                val reveal = (1f - detailState.toolbarState.progress / TOP_BAR_TITLE_REVEAL_PROGRESS)
-                                    .coerceIn(0f, 1f)
-                                alpha = reveal
-                                translationY = 6.dp.toPx() * (1f - reveal)
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    TopicTopBarTitle(topicData?.title.orEmpty(), detailState.toolbarState)
                 },
                 actions = {
                     if (viewModel.topicState is LoadingState.Success) {
@@ -280,14 +263,16 @@ fun TopicScreen(
                 )
             }
         },
-        tabs = {
-            if (topicData != null && pagerState != null && tabList.size > 1) {
+        hasTabs = pagerState != null && tabList.size > 1,
+        onRefresh = { refreshState = true },
+        tabs = { onReselect ->
+            if (pagerState != null) {
                 MiuixPagerTabRow(
                     tabs = tabList.map { it.title.orEmpty() },
                     pagerState = pagerState,
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
                     withContour = true,
-                    onReselect = { refreshState = true },
+                    onReselect = onReselect,
                 )
             }
         },
@@ -326,7 +311,7 @@ fun TopicScreen(
                         ) { index ->
                             TopBarScrollPage(pagerState.currentPage == index) {
                                 TopicContentScreen(
-                                    refreshState = refreshState,
+                                    refreshState = refreshState && pagerState.currentPage == index,
                                     resetRefreshState = { refreshState = false },
                                     paddingValues = listPadding,
                                     listModifier = listModifier,
@@ -338,7 +323,7 @@ fun TopicScreen(
                                     productTitle = viewModel.title,
                                     productLogo = viewModel.productLogo,
                                     productConfigRows = viewModel.productConfigRows,
-                                    productSheetTopPadding = with(density) { titleBarHeight.toDp() },
+                                    productSheetTopPadding = with(density) { titleBarHeightPx.toDp() },
                                     onViewUser = onViewUser,
                                     onViewFeed = onViewFeed,
                                     onOpenLink = onOpenLink,
@@ -367,4 +352,22 @@ fun TopicScreen(
         context.makeToast(it)
         viewModel.resetToastText()
     }
+}
+
+@Composable
+internal fun TopicTopBarTitle(title: String, description: CollapsingToolbarState) {
+    val visible by remember(description) {
+        derivedStateOf { description.progress < TOP_BAR_TITLE_REVEAL_PROGRESS }
+    }
+    if (!visible) return
+    Text(
+        text = title,
+        modifier = Modifier.graphicsLayer {
+            val reveal = (1f - description.progress / TOP_BAR_TITLE_REVEAL_PROGRESS).coerceIn(0f, 1f)
+            alpha = reveal
+            translationY = 6.dp.toPx() * (1f - reveal)
+        },
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }

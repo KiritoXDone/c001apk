@@ -307,7 +307,7 @@ internal class DebugAutomation(
             .put("recordHistory", preferences.recordHistory)
             .put("checkUpdate", preferences.checkUpdate)
             .put("includeBeta", entryPoint.appUpdates().preferences.value.includeBeta)
-            .put("collapseTabsOnScroll", preferences.collapseTabsOnScroll)
+            .put("pinCategoryTabsOnly", preferences.pinCategoryTabsOnly)
             .put("useLargeFeedDetailImages", preferences.useLargeFeedDetailImages)
             .put("foldLongFeeds", preferences.foldLongFeeds)
             .put("autoLoadHomeFeed", preferences.autoLoadHomeFeed)
@@ -357,7 +357,7 @@ internal class DebugAutomation(
             "recordHistory" -> repository.setRecordHistory(value.toFlag())
             "checkUpdate" -> repository.setCheckUpdate(value.toFlag())
             "includeBeta" -> onMain { entryPoint.appUpdates().setIncludeBeta(value.toFlag()) }
-            "collapseTabsOnScroll" -> repository.setCollapseTabsOnScroll(value.toFlag())
+            "pinCategoryTabsOnly" -> repository.setPinCategoryTabsOnly(value.toFlag())
             "useLargeFeedDetailImages" -> repository.setUseLargeFeedDetailImages(value.toFlag())
             "foldLongFeeds" -> repository.setFoldLongFeeds(value.toFlag())
             "autoLoadHomeFeed" -> repository.setAutoLoadHomeFeed(value.toFlag())
