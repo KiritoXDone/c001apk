@@ -137,7 +137,6 @@ jobs:
           JOBS=$(nproc)
           if [ "$JOBS" -gt 16 ]; then JOBS=16; fi
           python -B -m unittest discover -s tools -p 'test_*.py'
-          python scripts/build.py sync-skills --check
           python scripts/build.py gradle --jobs "$JOBS" :app:testDebugUnitTest :app:lintDebug
 
   build:

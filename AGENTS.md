@@ -37,10 +37,10 @@
 ## 配置来源
 
 - `app/build.gradle.kts` 管理应用身份、唯一默认版本、Git 派生版本号和签名；`gradle/libs.versions.toml` 管理插件与依赖；`gradle/wrapper/gradle-wrapper.properties` 管理 Gradle 版本。
-- `.github/CHANGELOG.md` 按版本章节保存正式版日志。`.github/workflows/beta-release.yml` 在 `main` 分支推送应用构建相关的新提交时发布 Beta 预发布版（以 `chore(release): prepare v<version>` 为末尾提交或仅修改文档/技能/工作流时跳过，连续推送会自动取消进行中的旧 Beta 构建）。`.github/workflows/build-release.yml` 在推送与源码版本一致的 `vMAJOR.MINOR.PATCH` 标签时发布正式版，两者共用 `.github/workflows/package-release.yml`。`.github/scripts/` 负责云端元数据、发布计划、APK 收纳、Release 上传与旧 Beta 清理。
+- `.github/CHANGELOG.md` 按版本章节保存正式版日志。`.github/workflows/beta-release.yml` 在 `main` 分支推送应用构建相关的新提交时发布 Beta 预发布版（以 `chore(release): prepare v<version>` 为末尾提交或仅修改文档或工作流时跳过，连续推送会自动取消进行中的旧 Beta 构建）。`.github/workflows/build-release.yml` 在推送与源码版本一致的 `vMAJOR.MINOR.PATCH` 标签时发布正式版，两者共用 `.github/workflows/package-release.yml`。`.github/scripts/` 负责云端元数据、发布计划、APK 收纳、Release 上传与旧 Beta 清理。
 - 多语言资源位于 `app/src/main/res/`；主题位于 `app/src/main/java/com/example/c001apk/compose/ui/theme/`。
-- `scripts/build_support/` 维护构建并发额度与技能同步；技能同步独立于 SDK、JDK 和应用状态。
-- `CLAUDE.md` 只保留一行 `@AGENTS.md`。`.codex/skills/` 为主源，修改后立即通过同步入口更新 `.claude/skills/` 并检查文件集合与字节一致；独立镜像改动先归入主源。
+- `scripts/build_support/` 维护构建并发额度。
+- `CLAUDE.md` 只保留一行 `@AGENTS.md`。
 
 ## 代码约束
 
@@ -62,7 +62,8 @@
 - `let` 用于可空链式操作，`apply` 用于初始化，`use` 用于资源管理。
 - 新增导入不用通配符，顺序沿用文件约定；多行参数列表使用尾随逗号。
 - 缩进 4 个空格，逻辑段之间空一行；只调整与任务有关的格式，不批量重排无关文件。
-- 界面优先复用 miuix 和 `ui/component/`，文案遵循当前功能的资源组织方式。
+- 界面优先复用 miuix 和 `ui/component/`。文案沿用现有术语和资源键，新增键使用英文小写下划线，核对各语言的占位符类型和数量语义。
+- Python 模块、函数和变量使用小写下划线，类名使用大驼峰，常量使用大写下划线。
 - 新增交互控件应具备可访问名称；需要稳定自动化定位时添加 `testTag`。图标按钮提供有意义的 `contentDescription`。
 - 媒体访问沿用 Android URI 与现有权限处理，不照搬播放器项目专有路径类型，也不统一转小写处理所有文件路径。
 
@@ -82,19 +83,9 @@
 - 独立修改完成且必要验证通过后及时创建本地提交，依赖尚未完成的关联改动保留到同一目标完成。
 - 根目录 `.gitignore` 默认忽略，只放行明确目录内的必要扩展名及少数固定文件。新增文件先用 `git check-ignore --no-index -v <路径>` 核对最终匹配规则；需要新的构建输入时精确补充白名单，不使用 `git add -f` 绕过规则。
 - 已有受控文件不会因新增忽略规则自动退出索引。调整规则时核对所有受控路径，保留 Gradle Wrapper、源码、资源、测试样本、许可证、维护文档与工作流。模块内不要另建重复的忽略规则。
-
-## 技能使用
-
-- 新增、重命名或审查函数、变量、类型、常量等代码标识符时，阅读 code-style skill。
-- 新增或修改界面文案、翻译键或多语言资源时，阅读 translation skill。
-- 设计或调整 UI、绘制控件、修改界面样式与交互动画时，阅读 ui-design skill。
-- 创建或修改本地提交时，阅读 commit skill。
-- 推送提交、分支或标签时，阅读 git-push skill。
-- 更新版本或整理发布日志时，阅读 version-bump skill。
-- 回复 Git issue 时，阅读 issue-reply skill。
-- 准备、创建、更新、描述或审查 PR 时，阅读 pull-request skill。
-- 审查隐私性或本机独特路径时，阅读 privacy-review skill。
-- 调试应用、验证功能、操作页面或控件、启停调试应用、截图，以及业务逻辑新增或变更、补充业务调试指令时，阅读 app-debug skill。
+- 提交说明使用英文，按 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/) 写成 `type(scope): summary`。提交前核对完整暂存差异，运行 `git diff --cached --check` 和 `git ls-files --cached --ignored --exclude-standard`，后者应无输出。
+- 推送前核对远端、目标引用、全部待推送提交与敏感信息。无关改动单独处理。明确指定来源和目标，完成后核对远端 SHA。改写已公开历史或删除远端引用前确认授权范围。
+- PR 说明目的、影响和实际验证结果。关联或回复 issue 前核对原文，使用讨论语言，完整解决后才使用关闭关键词。核对对外发布的目标、内容和授权。
 
 ## 工程入口
 
@@ -105,8 +96,6 @@
 | 检查工程与构建条件 | `python scripts/prebuild.py` 或 `python scripts/build.py doctor` |
 | 构建 Debug | `python scripts/build.py build-apk --build-type debug` |
 | 构建 Release | `python scripts/build.py build-apk --build-type release` |
-| 同步技能镜像 | `python scripts/build.py sync-skills` |
-| 核对技能镜像 | `python scripts/build.py sync-skills --check` |
 
 ```text
 python scripts/prebuild.py
@@ -125,8 +114,8 @@ python -B -m unittest discover -s tools -p test_*.py
 - 应用编译 SDK 为 37.2，构建工具为 36.0.0。不要因为本机缺组件就改项目 SDK 版本。
 - 应用 Java/Kotlin 目标为 21；当前显式关闭 AGP 内置 Kotlin 和新 DSL，继续使用已有插件，不照搬参考项目的插件配置。
 - 本项目没有 `ktlintFormat`、`ktlintCheck`、`versionCatalogUpdate` 任务，不写不存在的检查命令。
-- 纯文档或技能调整无需编译，除非用户要求。构建、源码、资源或清单改动运行相关已有检查与编译；没有实际执行或没有测试用例，不能报告通过。
-- 不默认新增测试文件；优先使用现有测试。模拟器验收区分编译成功、安装成功、启动成功与功能验证。
+- 纯文档调整无需编译，除非用户要求。构建、源码、资源或清单改动运行相关已有检查与编译；没有实际执行或没有测试用例，不能报告通过。
+- 行为变更同步更新相关测试，优先复用现有用例，按需补充回归覆盖。模拟器验收区分编译成功、安装成功、启动成功与功能验证。
 
 ### 构建并发
 
@@ -149,7 +138,7 @@ python -B -m unittest discover -s tools -p test_*.py
 
 ## 并行编写
 
-- 主 agent 维护唯一覆盖清单、前置门槛与跨文件接口。工程基线和独立技能同步通过后，按独立模块或能力并行编写。
+- 主 agent 维护唯一覆盖清单、前置门槛与跨文件接口。检查工程基线后，按独立模块或能力并行编写。
 - 派发前明确目标、编辑范围、依赖、接口、返回结果和验收条件；共享文件由单一负责人编辑，同一文件的改动按顺序安排。
-- 元数据来源、技能镜像同步、目标产物目录、应用实例和设备操作由单一负责人管理；子 agent 修改技能源后交给同步负责人立即同步。
+- 元数据来源、目标产物目录、应用实例和设备操作由单一负责人管理。
 - 子 agent 返回结果后，主 agent 阅读实际差异并核对验证证据；任务派发或代理报告不能代替验收。提交与推送由主 agent 汇总操作。
