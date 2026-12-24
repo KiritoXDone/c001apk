@@ -11,11 +11,14 @@ import subprocess
 import uuid
 from pathlib import Path
 
+from release_source import BASE_VERSION
+
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 ROOT = Path(__file__).resolve().parents[2]
 CI = ROOT / "build" / "ci"
 PLAN = CI / "plan"
-BASE_VERSION = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+STABLE_TAG = re.compile(rf"v({BASE_VERSION})")
+BETA_TAG = re.compile(rf"v({BASE_VERSION})-beta\.([1-9][0-9]*)")
 KEEP_BETA_RELEASES = 3
 MAX_BETA_NOTE_COMMITS = 50
 
@@ -156,7 +159,7 @@ def previous_release_tag(sha):
     if proc.returncode != 0:
         return None
     tag = proc.stdout.strip()
-    if re.fullmatch(rf"v{BASE_VERSION}(?:-beta[1-9][0-9]*)?", tag) is None:
+    if not (STABLE_TAG.fullmatch(tag) or BETA_TAG.fullmatch(tag)):
         return None
     return tag
 
@@ -199,33 +202,35 @@ def beta_tag(base_version, sha, tags, releases):
     matching_sha_numbers = []
     last_number = 0
     for tag in tags.keys() | releases.keys():
-        match = re.fullmatch(rf"v({BASE_VERSION})-beta([1-9][0-9]*)", tag)
+        match = BETA_TAG.fullmatch(tag)
         if not match or match[1] != base_version:
             continue
         number = int(match[2])
         last_number = max(last_number, number)
         if tags.get(tag) == sha:
             matching_sha_numbers.append(number)
-    if matching_sha_numbers:
-        return f"v{base_version}-beta{max(matching_sha_numbers)}"
-    return f"v{base_version}-beta{last_number + 1}"
+    number = max(matching_sha_numbers, default=last_number + 1)
+    return f"v{base_version}-beta.{number}"
 
 
-def select_obsolete_betas(all_releases, current_tag=None, current_channel=None, keep_count=KEEP_BETA_RELEASES):
+def latest_stable_version(all_releases, publishing_tag=None):
     stable_versions = []
     for rel in all_releases:
         if rel.get("draft") or rel.get("prerelease"):
             continue
         tag = rel.get("tag_name") or ""
-        match = re.fullmatch(rf"v({BASE_VERSION})", tag)
+        match = STABLE_TAG.fullmatch(tag)
         if match:
             stable_versions.append(parse_version_tuple(match[1]))
-    if current_channel == "release" and current_tag:
-        match = re.fullmatch(rf"v({BASE_VERSION})", current_tag)
+    if publishing_tag:
+        match = STABLE_TAG.fullmatch(publishing_tag)
         if match:
             stable_versions.append(parse_version_tuple(match[1]))
-    latest_stable = max(stable_versions) if stable_versions else None
+    return max(stable_versions, default=None)
 
+
+def select_obsolete_betas(all_releases, current_tag=None, current_channel=None, keep_count=KEEP_BETA_RELEASES):
+    latest_stable = latest_stable_version(all_releases, current_tag if current_channel == "release" else None)
     by_series = {}
     obsolete = []
     for rel in all_releases:
@@ -234,7 +239,7 @@ def select_obsolete_betas(all_releases, current_tag=None, current_channel=None, 
         tag = rel.get("tag_name") or ""
         if tag == current_tag:
             continue
-        match = re.fullmatch(rf"v({BASE_VERSION})-beta([1-9][0-9]*)", tag)
+        match = BETA_TAG.fullmatch(tag)
         if not match:
             continue
         base_tuple = parse_version_tuple(match[1])
@@ -247,7 +252,7 @@ def select_obsolete_betas(all_releases, current_tag=None, current_channel=None, 
     for base_tuple, items in by_series.items():
         limit = keep_count
         if current_channel == "beta" and current_tag:
-            cur_match = re.fullmatch(rf"v({BASE_VERSION})-beta([1-9][0-9]*)", current_tag)
+            cur_match = BETA_TAG.fullmatch(current_tag)
             if cur_match and parse_version_tuple(cur_match[1]) == base_tuple:
                 limit = max(0, keep_count - 1)
         items.sort(key=lambda entry: (entry[0], entry[1]), reverse=True)
@@ -295,17 +300,22 @@ def cleanup_old_betas(
                 print(f"::warning::Failed to delete obsolete beta tag {tag}: exit {error.returncode}")
 
 
-def check_tag(tags, plan):
+def check_tag(tags, releases, plan):
     if plan["channel"] == "release":
         ref = f"refs/tags/{plan['tag']}"
         if os.environ["GITHUB_EVENT_NAME"] != "push" or os.environ["GITHUB_REF"] != ref:
             raise ValueError(f"Publishing this application version requires a push of {ref}.")
         if plan["tag"] not in tags:
             raise ValueError(f"The pushed release tag no longer exists: {ref}.")
+        release = releases.get(plan["tag"])
+        if not release or release["draft"]:
+            latest = latest_stable_version(releases.values())
+            if latest is not None and parse_version_tuple(plan["version"]) <= latest:
+                raise ValueError("The new release must be newer than the latest published stable version.")
 
-    existing = tags.get(plan["tag"])
-    if existing is not None and existing != plan["sha"]:
-        raise ValueError(f"Tag {plan['tag']} points to {existing}; expected {plan['sha']}.")
+    tag_sha = tags.get(plan["tag"])
+    if tag_sha is not None and tag_sha != plan["sha"]:
+        raise ValueError(f"Tag {plan['tag']} points to {tag_sha}; expected {plan['sha']}.")
 
 
 def release_commit():
@@ -341,7 +351,7 @@ def prepare(args):
     (PLAN / "notes.md").write_text(notes, encoding="utf-8")
 
     if plan["publish_release"]:
-        check_tag(tags, plan)
+        check_tag(tags, releases, plan)
     summary = (
         f"App: {plan['app_name']}\nMode: {'release' if plan['publish_release'] else 'build only'}\n"
         f"Base version: {plan['base_version']}\n"
@@ -430,11 +440,15 @@ def publish(_args):
     repository = plan["repository"]
     tags, releases, all_releases = remote_state(repository)
     if plan["channel"] == "beta":
-        planned_base = plan["version"].split("-beta", 1)[0]
-        if is_stable_released(planned_base, tags, releases):
-            print(f"Skipping obsolete beta {plan['tag']}: stable release v{planned_base} already exists.")
+        match = BETA_TAG.fullmatch(plan["tag"])
+        if not match:
+            raise ValueError("Expected a vX.Y.Z-beta.N tag in the Beta release plan.")
+        planned_base = match[1]
+        latest = latest_stable_version(all_releases)
+        if f"v{planned_base}" in tags or (latest is not None and parse_version_tuple(planned_base) <= latest):
+            print(f"Skipping obsolete beta {plan['tag']}: a stable version already covers it.")
             return
-    check_tag(tags, plan)
+    check_tag(tags, releases, plan)
     release = releases.get(plan["tag"])
     if release and not release["draft"]:
         if tags.get(plan["tag"]) != plan["sha"]:

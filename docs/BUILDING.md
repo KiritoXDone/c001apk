@@ -48,7 +48,9 @@ python scripts/build.py build-apk --build-type release
 
 调试构建和发布构建均启用 R8 与资源裁剪，共用 `app/proguard-rules.pro`。排查混淆后的堆栈时，在 `build/gradle/app/outputs/mapping/<variant>/` 中查找该次构建的映射文件。
 
-版本名默认取自 [app/build.gradle.kts](../app/build.gradle.kts)，可通过 `--app-version x.y.z` 或 `--app-version x.y.z-betaN` 指定。构建并发用 `--jobs N` 指定，默认 12，范围 1～64；透传为 Gradle `--max-workers=N`。旧 `--max-workers N` 作为入口别名保留，Gradle 任务透传时把额度参数放在任务之前：
+[Android 版本配置](https://developer.android.com/studio/publish/versioning?hl=zh-cn)区分展示给用户的 `versionName` 和用于判断安装升级顺序的 `versionCode`。版本名默认取自 [app/build.gradle.kts](../app/build.gradle.kts) 的 `appVersion`。使用 `--app-version X.Y.Z` 或 `--app-version X.Y.Z-beta.N` 只覆盖本次构建。版本名不带 Git 标签前缀 `v`。
+
+构建并发用 `--jobs N` 指定，默认 12，范围 1～64，透传为 Gradle `--max-workers=N`。旧 `--max-workers N` 作为入口别名保留，Gradle 任务透传时把额度参数放在任务之前：
 
 ```sh
 python scripts/build.py build-apk --build-type debug --jobs 12
@@ -117,15 +119,18 @@ ZIP 的 16 千字节对齐不等于原生库的内存页兼容性。仍需在目
 
 ## 发布正式版
 
-1. 更新 `app/build.gradle.kts` 中 `appVersion` 的默认版本，并在 [.github/CHANGELOG.md](../.github/CHANGELOG.md) 顶部追加 `## <版本> — <日期>` 和对应更新记录。
-2. 以 `chore(release): prepare v<version>` 为标题创建版本提交，再将该提交作为分支末尾推送到 `main` 并推送 `vMAJOR.MINOR.PATCH` 标签。版本提交的分支推送跳过 Beta。例如，发布 1.9.0 时可用 `git tag v1.9.0 <版本提交>` 创建标签，再用 `git push origin refs/tags/v1.9.0` 推送。
-3. 工作流核对标签、源码默认版本和对应日志，构建并签名 APK，在该标签下发布正式版并标记为 Latest。轻量标签和附注标签均可使用。
+1. 按[版本号提升规则](../AGENTS.md#版本号提升规则)选定目标版本。核对上次正式版标签到待发布提交之间的实际差异。同一轮已有待发版本时，仍以上次正式版为基线，避免重复递增。
+2. 更新 `app/build.gradle.kts` 中 `appVersion` 的默认值，并在[更新记录](../.github/CHANGELOG.md)顶部写入唯一、非空的 `## X.Y.Z — YYYY-MM-DD` 章节。用简体中文说明用户能感知的变化，不重复列出中间修正和已撤销的功能。
+3. 以 `chore(release): prepare v<version>` 为标题创建独立版本提交。将其作为本次 `main` 推送的末尾提交以跳过 Beta，再推送指向该提交的 `vMAJOR.MINOR.PATCH` 标签。轻量标签和附注标签均可使用。
+4. 推送前用 `git rev-list --count HEAD` 确认 `versionCode` 高于已分发的旧包。工作流核对标签、源码版本和对应日志，拒绝发布倒退的正式版。发布成功后核对 Latest、标签指向和签名 APK。失败时重跑原提交，后续修复使用新版本，不移动已发布标签。
 
 ## 发布 Beta
 
 向 `main` 分支推送涉及应用构建的新提交时，[Build Beta 工作流](../.github/workflows/beta-release.yml) 为该次推送的最后一个提交发布一份 GitHub pre-release。仅修改文档、日志或工作流脚本的提交通过 `paths-ignore` 跳过；末尾提交是 `chore(release): prepare v<version>` 版本提交或仅创建/删除分支且没有新提交时也跳过；非 `main` 分支推送不会触发 Beta 构建。连续推送会自动取消仍在验证或构建中的旧 Beta，不阻塞正式版发布，也不会中断已进入上传阶段的发布作业。
 
-Beta 标签形如 `v1.8.1-beta1`。每个基础版本从 `beta1` 开始，下一版取该版本已有 Beta 标签或 Release 的最大序号加 1。源码版本已有公开正式版或正式版标签时，Beta 预览下一补丁版本。例如发布 `1.8.0` 后，后续两个新提交依次发布为 `1.8.1-beta1`、`1.8.1-beta2`。APK 的 `versionCode` 始终取构建提交的完整 Git 历史计数。
+源码默认版本尚未发布时直接用它作为预览基准。已有对应的正式版标签或公开正式版时，工作流先使用下一修订号。正式版仍按本轮实际变化定级，预览序号不参与定级。
+
+Beta 标签使用 `vX.Y.Z-beta.N`。每个基础版本从 `beta.1` 开始，新提交取该版本已有 Beta 标签或 Release 的最大序号加 1。序号是独立的数字字段，按 [SemVer 优先级](https://semver.org/lang/zh-CN/) 排序，例如 `1.9.1-beta.9 < 1.9.1-beta.10 < 1.9.1`。客户端和工作流仅识别这种 Beta 格式。旧客户端可通过正式版升级后继续跟踪 Beta。
 
 Latest 始终指向正式版。Beta 发布说明基于 Git 历史提取自上一个版本标签到当前提交的变更摘要和比较链接；同一基础版本下的同一提交已有 Beta 时复用其标签。每次发布完成后会自动清理已被正式版覆盖的旧 Beta（Release 及对应标签），当前待发布系列最多保留最近 3 个 Beta。
 

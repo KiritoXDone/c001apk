@@ -12,6 +12,7 @@ from pathlib import Path
 
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 ROOT = Path(__file__).resolve().parents[2]
+BASE_VERSION = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
 
 
 def git(*args):
@@ -33,7 +34,7 @@ def read_application_metadata(ref):
     )
     if len(versions) != 1:
         raise ValueError("Expected one default appVersion provider in app/build.gradle.kts.")
-    if re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", versions[0]) is None:
+    if re.fullmatch(BASE_VERSION, versions[0]) is None:
         raise ValueError("Expected the application version in major.minor.patch format.")
     try:
         resources = ET.fromstring(read_text(ref, "app/src/main/res/values/strings.xml"))

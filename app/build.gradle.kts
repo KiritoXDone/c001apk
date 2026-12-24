@@ -23,7 +23,10 @@ val gitCommitCount =
         .map { it.trim().toInt() }
 val appVersion = providers.gradleProperty("appVersion").orElse("1.8.5").get()
 
-require(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:-beta[1-9][0-9]*)?").matches(appVersion))
+val versionPart = "(?:0|[1-9][0-9]*)"
+require(Regex("""$versionPart\.$versionPart\.$versionPart(?:-beta\.[1-9][0-9]*)?""").matches(appVersion)) {
+    "Expected appVersion in X.Y.Z or X.Y.Z-beta.N format, with N starting at 1."
+}
 
 val updateRepository =
     providers.gradleProperty("updateRepository").orElse("KiritoXDone/c001apk").get()

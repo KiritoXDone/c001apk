@@ -17,11 +17,13 @@ data class AppVersion(
             { it.betaNumber == null }, AppVersion::betaNumber,
         )
 
-    override fun toString() = "$major.$minor.$patch" + (betaNumber?.let { "-beta$it" } ?: "")
+    override fun toString() = "$major.$minor.$patch" + (betaNumber?.let { "-beta.$it" } ?: "")
 
     companion object {
+        private const val VERSION_PART = "(0|[1-9][0-9]*)"
         private val pattern = Regex(
-            """v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(?:beta([1-9][0-9]*)|release|miuix))?(?:\+[A-Za-z0-9.-]+)?""",
+            """v?$VERSION_PART\.$VERSION_PART\.$VERSION_PART(?:-beta\.([1-9][0-9]*))?""" +
+                """(?:\+[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?""",
         )
 
         fun parse(value: String): AppVersion? {

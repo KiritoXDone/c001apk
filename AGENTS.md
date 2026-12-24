@@ -37,7 +37,7 @@
 ## 配置来源
 
 - `app/build.gradle.kts` 管理应用身份、唯一默认版本、Git 派生版本号和签名；`gradle/libs.versions.toml` 管理插件与依赖；`gradle/wrapper/gradle-wrapper.properties` 管理 Gradle 版本。
-- `.github/CHANGELOG.md` 按版本章节保存正式版日志。`.github/workflows/beta-release.yml` 在 `main` 分支推送应用构建相关的新提交时发布 Beta 预发布版（以 `chore(release): prepare v<version>` 为末尾提交或仅修改文档或工作流时跳过，连续推送会自动取消进行中的旧 Beta 构建）。`.github/workflows/build-release.yml` 在推送与源码版本一致的 `vMAJOR.MINOR.PATCH` 标签时发布正式版，两者共用 `.github/workflows/package-release.yml`。`.github/scripts/` 负责云端元数据、发布计划、APK 收纳、Release 上传与旧 Beta 清理。
+- `.github/workflows/beta-release.yml` 与 `.github/workflows/build-release.yml` 共用 `.github/workflows/package-release.yml`。`.github/scripts/` 负责版本校验、发布计划、APK 收纳、Release 上传与旧 Beta 清理。
 - 多语言资源位于 `app/src/main/res/`；主题位于 `app/src/main/java/com/example/c001apk/compose/ui/theme/`。
 - `scripts/build_support/` 维护构建并发额度。
 - `CLAUDE.md` 只保留一行 `@AGENTS.md`。
@@ -86,6 +86,21 @@
 - 提交说明使用英文，按 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/) 写成 `type(scope): summary`。提交前核对完整暂存差异，运行 `git diff --cached --check` 和 `git ls-files --cached --ignored --exclude-standard`，后者应无输出。
 - 推送前核对远端、目标引用、全部待推送提交与敏感信息。无关改动单独处理。明确指定来源和目标，完成后核对远端 SHA。改写已公开历史或删除远端引用前确认授权范围。
 - PR 说明目的、影响和实际验证结果。关联或回复 issue 前核对原文，使用讨论语言，完整解决后才使用关闭关键词。核对对外发布的目标、内容和授权。
+
+## 版本号提升规则
+
+正式版采用 [SemVer 2.0.0](https://semver.org/lang/zh-CN/) 的 `MAJOR.MINOR.PATCH`。三段按整数比较，不补前导零。兼容性以正式版公开的接口、链接、数据格式和升级路径为准。以已公开的最高正式版为基线，确认其标签提交在当前历史中。比较最终保留的变化，按影响最高的一档递增一次，右侧各段归零。
+
+| 级别 | 本项目的判断依据 | 从 1.8.5 升级 |
+| --- | --- | --- |
+| 主版本 | 破坏对外兼容性，如移除公开的 MCP 工具、无法读取旧版导出数据。提交标题在作用域后加 `!`，尾注用 `BREAKING CHANGE:` 说明影响和迁移方式 | `2.0.0` |
+| 次版本 | 兼容地新增功能，或将公开接口标记为弃用。例如新增问答、评分和编辑历史 | `1.9.0` |
+| 修订号 | 仅修复问题并保持兼容，如修复查看图文时的闪退 | `1.8.6` |
+| 不升版 | 仅改文档、测试、构建流程、无外部行为变化的重构或已完全回退的功能 | 保持原版本 |
+
+- 提交类型帮助定位变化，版本取决于实际影响。兼容修复再多也只升修订号，如 `1.8.9 → 1.8.10`。已发布的版本不可覆盖。
+- Beta 使用 `X.Y.Z-beta.N`，序号从 1 开始，按数字递增。预览版不占用正式版号。Android 的 `versionCode` 由完整 Git 历史计数生成，不手动修改。
+- 准备发版时才更新默认 `appVersion`，与 `.github/CHANGELOG.md` 对应章节一起独立提交为 `chore(release): prepare v<version>`。按[构建与发布](docs/BUILDING.md#发布正式版)核对标签、提交和产物。
 
 ## 工程入口
 

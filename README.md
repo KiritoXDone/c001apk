@@ -72,7 +72,7 @@
 | 发布渠道 | 触发方式 | 系统与架构 | 安装包与说明 |
 | --- | --- | --- | --- |
 | **正式版（Release）** | 推送 `vMAJOR.MINOR.PATCH` 标签 | Android 7.0+，`arm64-v8a` | 应用内更新默认跟踪，附带 `.sha256`、`.apk.json` 与 `.manifest.json` |
-| **预览版（Beta）** | `main` 分支推送新提交 | Android 7.0+，`arm64-v8a` | 发布为 Pre-release，与正式版共用同一套构建、校验与签名流程 |
+| **预览版（Beta）** | `main` 分支推送[符合条件的提交](docs/BUILDING.md#发布-beta) | Android 7.0+，`arm64-v8a` | 标签为 `vX.Y.Z-beta.N`，与正式版共用构建、校验与签名流程 |
 
 - 包名 `com.example.c001apk.compose`，同包名、同签名的版本可直接覆盖升级并保留数据；其他客户端的数据不会自动迁移。
 - 栏背景模糊效果需要 **Android 13 及以上**，并在外观设置中开启。
