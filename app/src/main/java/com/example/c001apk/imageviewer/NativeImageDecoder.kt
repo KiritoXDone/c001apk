@@ -12,6 +12,7 @@ import android.graphics.Movie
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Animatable
+import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
@@ -90,7 +91,12 @@ internal object NativeImageDecoder {
             if (scale < 1.0) {
                 decoder.setTargetSize(max(1, (width * scale).toInt()), max(1, (height * scale).toInt()))
             }
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            if (!info.isAnimated) {
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        }
+        if (drawable is AnimatedImageDrawable) {
+            drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
         }
         return DecodedNativeImage(drawable, width, height)
     }
