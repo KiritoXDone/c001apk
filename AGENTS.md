@@ -38,7 +38,6 @@
 - `app/build.gradle.kts` 管理应用身份、唯一默认版本、Git 派生版本号和签名；`gradle/libs.versions.toml` 管理插件与依赖；`gradle/wrapper/gradle-wrapper.properties` 管理 Gradle 版本。
 - `.github/workflows/beta-release.yml` 与 `.github/workflows/build-release.yml` 共用 `.github/workflows/package-release.yml`，负责版本校验、发布计划、构建验签、Release 上传与旧 Beta 清理。
 - 多语言资源位于 `app/src/main/res/`；主题位于 `app/src/main/java/com/example/c001apk/compose/ui/theme/`。
-- `CLAUDE.md` 只保留一行 `@AGENTS.md`。
 
 ## 代码约束
 
