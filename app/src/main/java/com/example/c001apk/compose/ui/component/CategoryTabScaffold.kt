@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -98,21 +100,51 @@ internal fun Modifier.categoryTabScroll(
     return if (behavior == null) this else nestedScroll(behavior.nestedScrollConnection)
 }
 
+@Composable
+internal fun CategoryFeedPager(
+    tabs: List<String>,
+    topBar: @Composable () -> Unit,
+    content: @Composable (
+        index: Int,
+        padding: PaddingValues,
+        refreshState: Boolean,
+        resetRefreshState: () -> Unit,
+    ) -> Unit,
+) {
+    val pager = rememberPagerState { tabs.size }
+    var refreshPage by remember { mutableStateOf<Int?>(null) }
+    CategoryTabScaffold(
+        topBar = topBar,
+        tabCount = tabs.size,
+        tabs = { onReselect ->
+            MiuixPagerTabRow(tabs = tabs, pagerState = pager, onReselect = onReselect)
+        },
+        onRefresh = { refreshPage = pager.currentPage },
+    ) { padding ->
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
+            TopBarScrollPage(pager.currentPage == index) {
+                content(index, padding, refreshPage == index) { refreshPage = null }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalToolbarApi::class)
 @Composable
 internal fun CategoryTabScaffold(
     topBar: @Composable () -> Unit,
+    tabCount: Int,
     tabs: @Composable (onReselect: () -> Unit) -> Unit,
     onRefresh: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    hasTabs: Boolean = true,
     onTabsHeightChanged: (Int) -> Unit = {},
     description: CollapsingToolbarState? = null,
     refreshRequested: Boolean = false,
     contentWindowInsets: WindowInsets = MiuixScaffoldDefaults.contentWindowInsets,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val enabled = hasTabs && LocalUserPreferences.current.pinCategoryTabsOnly
+    val hasTabs = tabCount > 0
+    val enabled = tabCount > 1 && LocalUserPreferences.current.pinCategoryTabsOnly
     val bar = rememberTopAppBarState(initialHeightOffsetLimit = 0f)
     val header = remember(bar, description, enabled) { CategoryHeader(bar, description, enabled) }
     val requests = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }

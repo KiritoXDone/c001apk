@@ -25,7 +25,9 @@ Home / Following / Profile are peer sections, not entries in the back history. T
 
 Top tabs use the same Miuix pager helper and read selection directly from the pager's target page. Taps and swipes update selection without waiting for the pager to settle. The OS4 track scrolls when the labels overflow and otherwise supports dragging the selection indicator. Loading states, list expansion, dialogs, and image viewers retain their component-specific behavior; they are not forced into the page back stack.
 
-首页与有多个分类的话题、数码详情共用 `CategoryTabScaffold`。默认开启“滚动时仅固定分类栏”，正文上滑时标题栏随之移出，分类栏停在状态栏和屏幕开孔下方。详情页先由原生折叠工具栏收起简介，大标题在导航栏内渐显为小标题，继续上滑才移出导航栏。排序行留在列表中。关闭开关或详情页没有分类栏时，导航栏常驻，简介仍可折叠。
+首页、话题详情、数码详情、酷图详情、订阅号和通用专题页共用“滚动时仅固定分类栏”开关，默认开启。仅当页面有多个分类且当前正文可滚动时，`CategoryTabScaffold` 才允许标题栏随正文移出，分类栏停在状态栏和屏幕开孔下方。关闭开关、没有分类或只有一个分类时，标题栏常驻。通用专题页的单个分类仍可点击回顶和刷新。
+
+话题和数码详情先由原生折叠工具栏收起简介，大标题在导航栏内渐显为小标题，继续上滑才移出导航栏。标题栏常驻时仍可折叠简介，排序行留在列表中。酷图详情、订阅号和带分类的通用专题页共用 `CategoryFeedPager`，刷新请求只发给当前分类。
 
 列表回到开头后，下拉依次展开标题栏和简介，剩余距离交给下拉刷新。吸顶时重选当前分类先回顶并展开页头，已在顶部时按页面原有能力刷新。切换分类保留各列表的位置。标题、简介区域与分类栏共用整块顶栏材质，只采样正文。普通顶栏沿用背景模糊，OS4 沿用渐进模糊，关闭模糊或设备不支持时使用主题实色。
 

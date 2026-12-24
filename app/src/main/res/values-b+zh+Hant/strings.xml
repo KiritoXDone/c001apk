@@ -156,7 +156,7 @@
     <string name="settings_blur_bars">欄背景模糊</string>
     <string name="settings_blur_bars_needs_android13">需要 Android 13 及以上</string>
     <string name="settings_pin_category_tabs_only">滾動時僅固定分類欄</string>
-    <string name="settings_pin_category_tabs_only_summary">首頁、話題和數碼詳情頁的標題欄隨內容滾動</string>
+    <string name="settings_pin_category_tabs_only_summary">首頁、話題、數碼等頁面有多個分類時，標題欄隨內容捲動</string>
     <string name="settings_font_size">字型大小</string>
     <string name="settings_content_size">內容大小</string>
     <string name="settings_feed_photo_layout">大圖動態版面</string>

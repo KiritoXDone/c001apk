@@ -302,6 +302,7 @@ fun HomeScreen(
                     },
                 )
             },
+            tabCount = tabList.size,
             tabs = { onReselect ->
                 MiuixPagerTabRow(
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),

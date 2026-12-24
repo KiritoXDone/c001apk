@@ -14,9 +14,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -35,13 +34,12 @@ import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
 import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.ui.component.CategoryFeedPager
 import com.example.c001apk.compose.ui.component.CategoryTabScaffold
 import com.example.c001apk.compose.ui.component.MiuixHeader
-import com.example.c001apk.compose.ui.component.MiuixPagerTabRow
 import com.example.c001apk.compose.ui.component.MiuixTabRow
 import com.example.c001apk.compose.ui.component.MiuixTopBar
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
-import com.example.c001apk.compose.ui.component.TopBarScrollPage
 import com.example.c001apk.compose.ui.component.categoryTabScroll
 import com.example.c001apk.compose.ui.home.topic.CategorySidebar
 import com.example.c001apk.compose.ui.topic.TopicDetailLayout
@@ -64,9 +62,9 @@ class CollapsingTabsTest {
     @Test
     fun categoryTabsStayPinnedAcrossPagesAndReselectScrollsBeforeRefreshing() {
         val enabled = mutableStateOf(true)
-        val labels = listOf("动态", "热门", "应用")
-        val lists = arrayOfNulls<LazyListState>(labels.size)
-        var refreshes = 0
+        val labels = mutableStateOf(listOf("动态", "热门", "应用"))
+        val lists = arrayOfNulls<LazyListState>(labels.value.size)
+        val refreshedPages = mutableListOf<Int>()
         compose.setContent {
             CompositionLocalProvider(
                 LocalUserPreferences provides UserPreferencesCompat.default().copy(
@@ -75,28 +73,26 @@ class CollapsingTabsTest {
                 ),
             ) {
                 MiuixTheme {
-                    val pager = rememberPagerState { labels.size }
-                    CategoryTabScaffold(
+                    CategoryFeedPager(
+                        tabs = labels.value,
                         topBar = { MiuixTopBar("主页") },
-                        tabs = { onReselect ->
-                            MiuixPagerTabRow(labels, pager, onReselect = onReselect)
-                        },
-                        onRefresh = { refreshes++ },
-                    ) { padding ->
-                        HorizontalPager(state = pager) { page ->
-                            TopBarScrollPage(pager.currentPage == page) {
-                                val list = rememberLazyListState()
-                                lists[page] = list
-                                TopBarScrollEffect { list.animateScrollToItem(0) }
-                                LazyColumn(
-                                    modifier = Modifier.fillMaxSize().categoryTabScroll(list).testTag("page$page"),
-                                    state = list,
-                                    contentPadding = padding,
-                                ) {
-                                    items(if (page == 2) 1 else 80) {
-                                        Text("内容 $page/$it", Modifier.height(80.dp))
-                                    }
-                                }
+                    ) { page, padding, refreshState, resetRefreshState ->
+                        val list = rememberLazyListState()
+                        lists[page] = list
+                        TopBarScrollEffect { list.animateScrollToItem(0) }
+                        LaunchedEffect(refreshState) {
+                            if (refreshState) {
+                                refreshedPages += page
+                                resetRefreshState()
+                            }
+                        }
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize().categoryTabScroll(list).testTag("page$page"),
+                            state = list,
+                            contentPadding = padding,
+                        ) {
+                            items(if (page == 2) 1 else 80) {
+                                Text("内容 $page/$it", Modifier.height(80.dp))
                             }
                         }
                     }
@@ -125,10 +121,10 @@ class CollapsingTabsTest {
         compose.runOnIdle {
             assertEquals(0, lists[0]!!.firstVisibleItemIndex)
             assertTrue(lists[1]!!.firstVisibleItemIndex > 0)
-            assertEquals(0, refreshes)
+            assertTrue(refreshedPages.isEmpty())
         }
         compose.onNodeWithText("动态").performClick()
-        compose.runOnIdle { assertEquals(1, refreshes) }
+        compose.runOnIdle { assertEquals(listOf(0), refreshedPages) }
 
         swipeUp("page0")
         compose.onNodeWithText("应用").performClick()
@@ -144,8 +140,27 @@ class CollapsingTabsTest {
         compose.onNodeWithText("热门").performClick()
         compose.runOnIdle {
             assertEquals(0, lists[1]!!.firstVisibleItemIndex)
-            assertEquals(1, refreshes)
+            assertEquals(listOf(0), refreshedPages)
         }
+        compose.onNodeWithText("热门").performClick()
+        compose.runOnIdle { assertEquals(listOf(0, 1), refreshedPages) }
+
+        compose.onNodeWithText("动态").performClick()
+        compose.runOnIdle { enabled.value = true }
+        swipeUp("page0")
+        compose.onNodeWithText("主页").assertIsNotDisplayed()
+        compose.runOnIdle { labels.value = listOf("动态") }
+        compose.onNodeWithText("主页").assertIsDisplayed()
+        swipeUp("page0")
+        compose.onNodeWithText("主页").assertIsDisplayed()
+        compose.onNodeWithText("动态").assertIsDisplayed()
+        compose.onNodeWithText("动态").performClick()
+        compose.runOnIdle {
+            assertEquals(0, lists[0]!!.firstVisibleItemIndex)
+            assertEquals(listOf(0, 1), refreshedPages)
+        }
+        compose.onNodeWithText("动态").performClick()
+        compose.runOnIdle { assertEquals(listOf(0, 1, 0), refreshedPages) }
     }
 
     @Test
@@ -156,6 +171,7 @@ class CollapsingTabsTest {
             MiuixTheme {
                 CategoryTabScaffold(
                     topBar = { MiuixTopBar("主页") },
+                    tabCount = 2,
                     tabs = { onReselect -> MiuixTabRow(listOf("话题", "数码"), 0, { onReselect() }) },
                     onRefresh = null,
                 ) { padding ->
@@ -198,7 +214,7 @@ class CollapsingTabsTest {
         lateinit var list: LazyStaggeredGridState
         lateinit var pull: PullToRefreshState
         var refreshes = 0
-        val hasTabs = mutableStateOf(true)
+        val tabCount = mutableIntStateOf(2)
         compose.setContent {
             MiuixTheme {
                 val state = rememberCollapsingToolbarScaffoldState()
@@ -218,7 +234,7 @@ class CollapsingTabsTest {
                     descriptionHeader = { modifier ->
                         Box(modifier.fillMaxWidth().height(132.dp)) { Text("大标题") }
                     },
-                    hasTabs = hasTabs.value,
+                    tabCount = tabCount.intValue,
                     tabs = { onReselect ->
                         MiuixTabRow(listOf("讨论", "问答"), 0, { onReselect() })
                     },
@@ -285,10 +301,12 @@ class CollapsingTabsTest {
         compose.onNodeWithText("大标题").assertIsDisplayed()
         compose.onNodeWithText("讨论").performClick()
         compose.runOnIdle { assertEquals(1, refreshes) }
-        compose.runOnIdle { hasTabs.value = false }
-        swipeUp("feed")
-        compose.onNodeWithText("小标题").assertIsDisplayed()
-        compose.onNodeWithText("讨论").assertDoesNotExist()
+        for (count in listOf(1, 0)) {
+            compose.runOnIdle { tabCount.intValue = count }
+            swipeUp("feed")
+            compose.onNodeWithText("小标题").assertIsDisplayed()
+            compose.onNodeWithText("讨论").assertDoesNotExist()
+        }
     }
 
     private fun tabTop(label: String): Float =

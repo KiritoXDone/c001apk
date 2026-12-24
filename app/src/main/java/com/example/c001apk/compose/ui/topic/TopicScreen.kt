@@ -263,7 +263,7 @@ fun TopicScreen(
                 )
             }
         },
-        hasTabs = pagerState != null && tabList.size > 1,
+        tabCount = pagerState?.pageCount ?: 0,
         onRefresh = { refreshState = true },
         tabs = { onReselect ->
             if (pagerState != null) {

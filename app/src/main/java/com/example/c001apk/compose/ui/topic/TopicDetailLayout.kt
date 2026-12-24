@@ -33,7 +33,7 @@ internal fun TopicDetailLayout(
     modifier: Modifier,
     topBar: @Composable () -> Unit,
     descriptionHeader: @Composable (Modifier) -> Unit,
-    hasTabs: Boolean,
+    tabCount: Int,
     tabs: @Composable (onReselect: () -> Unit) -> Unit,
     onRefresh: () -> Unit,
     content: @Composable (PaddingValues, Modifier) -> Unit,
@@ -61,7 +61,7 @@ internal fun TopicDetailLayout(
         CategoryTabScaffold(
             modifier = Modifier.align(Alignment.TopStart).fillMaxSize(),
             topBar = topBar,
-            hasTabs = hasTabs,
+            tabCount = if (tabCount > 1) tabCount else 0,
             description = state.toolbarState,
             tabs = tabs,
             onTabsHeightChanged = { tabsHeightPx = it },
