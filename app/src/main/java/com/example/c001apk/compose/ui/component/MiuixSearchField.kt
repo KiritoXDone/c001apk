@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -53,6 +54,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -319,14 +321,21 @@ fun MiuixSearchTextField(
 @Composable
 internal fun MiuixSearchPillContainer(
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val cornerRadius = MiuixSearchFieldDefaults.CornerRadius
+    val clickModifier = if (onClick != null) {
+        Modifier.clickable(role = Role.Button, onClick = onClick)
+    } else {
+        Modifier
+    }
     Row(
         modifier = modifier
             .heightIn(min = MiuixSearchFieldDefaults.MinHeight)
             .squircleClip(cornerRadius)
-            .squircleBackground(MiuixTheme.colorScheme.surfaceContainerHigh, cornerRadius),
+            .squircleBackground(MiuixTheme.colorScheme.surfaceContainerHigh, cornerRadius)
+            .then(clickModifier),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

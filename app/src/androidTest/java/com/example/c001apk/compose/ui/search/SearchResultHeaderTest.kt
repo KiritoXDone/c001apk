@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -26,8 +28,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
@@ -155,5 +159,36 @@ class SearchResultHeaderTest {
         field.performImeAction()
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
         compose.runOnIdle { assertEquals(listOf("新关键词"), submitted) }
+    }
+
+    @SdkSuppress(minSdkVersion = 26)
+    @Test
+    fun pressingSearchPillClipsIndicationInsideRoundedCorners() {
+        compose.setContent {
+            C001apkComposeTheme(darkTheme = true, materialYou = false, pureBlack = true) {
+                MiuixScaffold(topBar = {
+                    SearchResultHeader("Pixel 9", {}, {}, {}, "")
+                }) { }
+            }
+        }
+        val pill = compose.onNodeWithContentDescription("搜索关键词，点击编辑")
+        val before = pill.captureToImage().toPixelMap()
+        pill.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(250)
+        compose.waitForIdle()
+        val pressed = pill.captureToImage().toPixelMap()
+        val corners = listOf(
+            0 to 0,
+            before.width - 1 to 0,
+            0 to before.height - 1,
+            before.width - 1 to before.height - 1,
+        )
+        for ((x, y) in corners) {
+            assertEquals("Corner ($x,$y) red changed while pressed", before[x, y].red, pressed[x, y].red, 0.004f)
+            assertEquals("Corner ($x,$y) green changed while pressed", before[x, y].green, pressed[x, y].green, 0.004f)
+            assertEquals("Corner ($x,$y) blue changed while pressed", before[x, y].blue, pressed[x, y].blue, 0.004f)
+        }
+        pill.performTouchInput { up() }
+        compose.onNode(hasSetTextAction()).assertIsFocused()
     }
 }

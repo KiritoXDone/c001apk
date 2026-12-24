@@ -1,6 +1,5 @@
 package com.example.c001apk.compose.ui.search
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -25,7 +24,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -127,8 +125,8 @@ internal fun SearchResultHeader(
             MiuixSearchPillContainer(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(role = Role.Button) { editing = true }
                     .semantics { contentDescription = editDescription },
+                onClick = { editing = true },
             ) {
                 SearchFieldIcon()
                 Text(
