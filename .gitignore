@@ -51,21 +51,10 @@
 !/.github/workflows/beta-release.yml
 !/.github/workflows/build-release.yml
 !/.github/workflows/package-release.yml
-!/.github/workflows/pages.yml
 !/.github/scripts/
 !/.github/scripts/release_source.py
 !/.github/scripts/release_ci.py
 !/.github/scripts/release_package.py
-
-# 项目官网静态源码与图标资源。
-!/site/
-!/site/index.html
-!/site/favicon.svg
-!/site/icon.png
-!/site/preview.png
-!/site/assets/
-!/site/assets/*.css
-!/site/assets/*.js
 
 # 长期维护文档与界面预览，不开放本地记录目录。
 !/docs/
