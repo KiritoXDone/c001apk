@@ -21,7 +21,7 @@ val gitCommitCount =
         .standardOutput
         .asText
         .map { it.trim().toInt() }
-val appVersion = providers.gradleProperty("appVersion").orElse("1.8.5").get()
+val appVersion = providers.gradleProperty("appVersion").orElse("1.9.0").get()
 
 val versionPart = "(?:0|[1-9][0-9]*)"
 require(Regex("""$versionPart\.$versionPart\.$versionPart(?:-beta\.[1-9][0-9]*)?""").matches(appVersion)) {
