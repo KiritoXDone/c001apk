@@ -1,6 +1,7 @@
 package com.example.c001apk.compose.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
@@ -8,24 +9,28 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
 import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.MiuixNavigationScaffold
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import top.yukonga.miuix.kmp.basic.Text
-import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 class NavigationAppearanceTest {
     private val compose = createComposeRule()
@@ -110,5 +115,78 @@ class NavigationAppearanceTest {
         compose.onNodeWithContentDescription("我的，未读 99+ 条").assertIsDisplayed()
         compose.runOnIdle { unread.intValue = 0 }
         compose.onNodeWithText("99+", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun bottomBarsSinkWhenSystemBottomInsetIsZero() {
+        val preferences = mutableStateOf(UserPreferencesCompat.default())
+        val bottomInsetPx = mutableIntStateOf(0)
+        var inset24Px = 0
+        var lastBottomPadding: Dp = 0.dp
+        compose.setContent {
+            val density = LocalDensity.current
+            inset24Px = with(density) { 24.dp.roundToPx() }
+            CompositionLocalProvider(LocalUserPreferences provides preferences.value) {
+                C001apkComposeTheme(materialYou = false) {
+                    MiuixNavigationScaffold(
+                        items = listOf(
+                            MiuixIconVectors.desktop to "首页",
+                            MiuixIconVectors.favoritesFill to "关注",
+                            MiuixIconVectors.contactsBook to "我的",
+                        ),
+                        selectedIndex = 0,
+                        wide = false,
+                        unreadCount = 0,
+                        onSelect = {},
+                        bottomWindowInsets = WindowInsets(bottom = bottomInsetPx.intValue),
+                    ) { padding ->
+                        lastBottomPadding = padding.calculateBottomPadding()
+                        Box(Modifier.fillMaxSize().padding(padding)) { Text("页面内容") }
+                    }
+                }
+            }
+        }
+        for (style in BottomBarStyle.entries) {
+            compose.runOnIdle {
+                preferences.value = preferences.value.copy(
+                    bottomBarStyle = style,
+                    floatingNavigationBar = style == BottomBarStyle.Floating,
+                    blurBars = false,
+                )
+                bottomInsetPx.intValue = inset24Px
+            }
+            compose.waitForIdle()
+            val tabNode = when (style) {
+                BottomBarStyle.Classic -> compose.onNodeWithText("首页")
+                BottomBarStyle.Floating, BottomBarStyle.OS4, BottomBarStyle.LiquidGlass ->
+                    compose.onNodeWithContentDescription("首页")
+            }
+            val heightWithInset = lastBottomPadding
+            val tabBottomWithInset = tabNode.fetchSemanticsNode().boundsInRoot.bottom
+
+            compose.runOnIdle { bottomInsetPx.intValue = 0 }
+            compose.waitForIdle()
+            val heightWithoutInset = lastBottomPadding
+            val tabBottomWithoutInset = tabNode.fetchSemanticsNode().boundsInRoot.bottom
+
+            assertEquals(
+                "Expected $style bottom bar height to shrink by 24dp",
+                24f,
+                (heightWithInset - heightWithoutInset).value,
+                1f,
+            )
+            assertEquals(
+                "Expected $style tab to sink by 24dp",
+                inset24Px.toFloat(),
+                tabBottomWithoutInset - tabBottomWithInset,
+                2f,
+            )
+            if (style == BottomBarStyle.Classic) {
+                assertTrue(
+                    "Expected Classic bar without bottom inset to avoid 24dp floor, got $heightWithoutInset",
+                    heightWithoutInset < 64.dp,
+                )
+            }
+        }
     }
 }

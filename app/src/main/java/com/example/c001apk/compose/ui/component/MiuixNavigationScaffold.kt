@@ -1,5 +1,7 @@
 package com.example.c001apk.compose.ui.component
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -10,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -66,6 +69,7 @@ fun MiuixNavigationScaffold(
     onSearch: (() -> Unit)? = null,
     contentModifier: Modifier = Modifier,
     bottomBarModifier: Modifier = Modifier,
+    bottomWindowInsets: WindowInsets = navigationBarBottomInsets(),
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val prefs = LocalUserPreferences.current
@@ -92,7 +96,10 @@ fun MiuixNavigationScaffold(
                     val container = if (prefs.pureBlack && !isLight) MiuixTheme.colorScheme.surface
                         else MiuixTheme.colorScheme.surfaceContainer
                     when (bottomStyle) {
-                        BottomBarStyle.Classic -> NavigationBar(color = LocalBarColor.current) {
+                        BottomBarStyle.Classic -> ClassicNavigationBar(
+                            color = LocalBarColor.current,
+                            bottomWindowInsets = bottomWindowInsets,
+                        ) {
                             items.forEachIndexed { index, item ->
                                 NavigationBarItem(
                                     selected = selectedIndex == index,
@@ -110,6 +117,7 @@ fun MiuixNavigationScaffold(
                             CapsuleNavigationBar(
                                 preferredWidth = preferredItemWidth * items.size + spacing +
                                     FloatingNavigationBarDefaults.HorizontalPadding * 2,
+                                bottomWindowInsets = bottomWindowInsets,
                             ) { modifier, width ->
                                 val itemWidth = ((width - FloatingNavigationBarDefaults.HorizontalPadding * 2 - spacing) /
                                     items.size).coerceAtLeast(0.dp)
@@ -177,6 +185,7 @@ fun MiuixNavigationScaffold(
                                     itemHorizontalPadding = GlassNavigationBarDefaults.IndicatorOverhang + 8.dp,
                                     horizontalPadding = GlassNavigationBarDefaults.ContentPaddingHorizontal,
                                 ) + actionWidth,
+                                bottomWindowInsets = bottomWindowInsets,
                             ) { modifier, _ ->
                                 MiuixTheme(colors = MiuixTheme.colorScheme.copy(surfaceContainer = container.copy(alpha = 1f))) {
                                     GlassNavigationBar(
@@ -241,6 +250,7 @@ fun MiuixNavigationScaffold(
                             CapsuleNavigationBar(
                                 modifier = bottomBarModifier,
                                 preferredWidth = preferredBarWidth + actionWidth,
+                                bottomWindowInsets = bottomWindowInsets,
                             ) { modifier, width ->
                                 val contentHeight = remember(
                                     width, preferredContentHeight, items, labelStyle, density, measurer, hasSearch,
@@ -334,6 +344,38 @@ fun MiuixNavigationScaffold(
         ) { padding ->
             Box(Modifier.fillMaxSize().consumeWindowInsets(padding).then(contentModifier)) { content(padding) }
         }
+    }
+}
+
+@Composable
+internal fun navigationBarBottomInsets(): WindowInsets =
+    WindowInsets.navigationBars
+        .union(WindowInsets.displayCutout)
+        .union(WindowInsets.captionBar)
+
+@Composable
+private fun ClassicNavigationBar(
+    color: Color,
+    bottomWindowInsets: WindowInsets,
+    content: @Composable RowScope.() -> Unit,
+) {
+    // Miuix NavigationBar 默认保留 24 dp 最小底部占位，关闭系统小横条后不会下沉，此处改为跟随真实底部安全区。
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(color),
+    ) {
+        NavigationBar(
+            color = Color.Transparent,
+            defaultWindowInsetsPadding = false,
+            content = content,
+        )
+        Spacer(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(Unit) { detectTapGestures {} }
+                .windowInsetsPadding(bottomWindowInsets.only(WindowInsetsSides.Bottom)),
+        )
     }
 }
 

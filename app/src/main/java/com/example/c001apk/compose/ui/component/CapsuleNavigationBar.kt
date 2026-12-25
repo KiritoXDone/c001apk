@@ -5,12 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -22,22 +21,20 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+private val CAPSULE_NAVIGATION_BAR_BOTTOM_MARGIN = 16.dp
+
 @Composable
 internal fun CapsuleNavigationBar(
     preferredWidth: Dp,
     modifier: Modifier = Modifier,
+    bottomWindowInsets: WindowInsets = navigationBarBottomInsets(),
     content: @Composable (Modifier, Dp) -> Unit,
 ) {
-    val bottomInset =
-        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
-            .asPaddingValues()
-            .calculateBottomPadding()
-    val bottomPadding = if (bottomInset == 0.dp) 32.dp else bottomInset + 16.dp
-
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth()
+            .windowInsetsPadding(bottomWindowInsets.only(WindowInsetsSides.Bottom))
             .padding(horizontal = 24.dp)
-            .padding(bottom = bottomPadding),
+            .padding(bottom = CAPSULE_NAVIGATION_BAR_BOTTOM_MARGIN),
         contentAlignment = Alignment.BottomCenter,
     ) {
         val animatedWidth by animateDpAsState(
