@@ -6,7 +6,7 @@ enum class TopBarStyle(val storedId: String) {
     OS4("os4");
 
     companion object {
-        fun fromStoredId(id: String): TopBarStyle = entries.firstOrNull { it.storedId == id } ?: ClassicContour
+        fun fromStoredId(id: String): TopBarStyle = entries.firstOrNull { it.storedId == id } ?: OS4
     }
 }
 

@@ -89,7 +89,7 @@ class NavigationAppearanceTest {
                     )
                 }
                 val floating = style == BottomBarStyle.Floating || (style == null && legacyFloating)
-                val glass = style == BottomBarStyle.OS4
+                val glass = style == BottomBarStyle.OS4 || (style == null && !legacyFloating)
                 (if (floating || glass) compose.onNodeWithContentDescription("关注")
                     else compose.onNodeWithText("关注")).performClick()
                 compose.runOnIdle { assertEquals(1, selected.intValue) }

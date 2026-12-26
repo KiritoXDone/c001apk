@@ -29,9 +29,9 @@ class BarPreferencesTest {
         val legacy = UserPreferencesCompat(UserPreferences.parseFrom(byteArrayOf(0xc0.toByte(), 0x03, 0x01)))
         for (preferences in listOf(fresh, existing, legacy)) {
             assertFalse(preferences.floatingNavigationBar)
-            assertEquals(TopBarStyle.ClassicContour, preferences.topBarStyle)
+            assertEquals(TopBarStyle.OS4, preferences.topBarStyle)
             assertNull(preferences.bottomBarStyle)
-            assertEquals(BottomBarStyle.Classic, preferences.effectiveBottomBarStyle)
+            assertEquals(BottomBarStyle.OS4, preferences.effectiveBottomBarStyle)
             assertFalse(preferences.blurBars)
             assertTrue(preferences.pinCategoryTabsOnly)
         }
@@ -63,10 +63,10 @@ class BarPreferencesTest {
         for (floating in listOf(false, true)) {
             val old = UserPreferences.newBuilder().setFloatingNavigationBar(floating).build()
             val restored = UserPreferencesCompat(UserPreferences.parseFrom(old.toByteArray()))
-            assertEquals(TopBarStyle.ClassicContour, restored.topBarStyle)
+            assertEquals(TopBarStyle.OS4, restored.topBarStyle)
             assertNull(restored.bottomBarStyle)
             assertEquals(
-                if (floating) BottomBarStyle.Floating else BottomBarStyle.Classic,
+                if (floating) BottomBarStyle.Floating else BottomBarStyle.OS4,
                 restored.effectiveBottomBarStyle,
             )
             assertEquals("", restored.toProto().bottomBarStyle)
@@ -111,10 +111,10 @@ class BarPreferencesTest {
                 .setFloatingNavigationBar(floating)
                 .build()
             val restored = UserPreferencesCompat(unknown)
-            assertEquals(TopBarStyle.ClassicContour, restored.topBarStyle)
+            assertEquals(TopBarStyle.OS4, restored.topBarStyle)
             assertNull(restored.bottomBarStyle)
             assertEquals(
-                if (floating) BottomBarStyle.Floating else BottomBarStyle.Classic,
+                if (floating) BottomBarStyle.Floating else BottomBarStyle.OS4,
                 restored.effectiveBottomBarStyle,
             )
         }

@@ -97,7 +97,11 @@ class NavigationOrderTest {
                     order.value = newOrder
                     floating.value = style == 1
                     rail.value = style == 2
-                    bottomStyle.value = if (style == 3) BottomBarStyle.OS4 else null
+                    bottomStyle.value = when (style) {
+                        0 -> BottomBarStyle.Classic
+                        3 -> BottomBarStyle.OS4
+                        else -> null
+                    }
                     unread.intValue = 3
                     state.homeRefreshing = false
                     state.followRefreshing = false

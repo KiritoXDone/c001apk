@@ -73,7 +73,7 @@ data class UserPreferencesCompat(
     val defaultSearchOrder: String = "COMPREHENSIVE",
     val readingMode: Int = 0,
     val floatingNavigationBar: Boolean = false,
-    val topBarStyle: TopBarStyle = TopBarStyle.ClassicContour,
+    val topBarStyle: TopBarStyle = TopBarStyle.OS4,
     val bottomBarStyle: BottomBarStyle? = null,
     val blurBars: Boolean = false,
     val pinCategoryTabsOnly: Boolean = true,
@@ -194,7 +194,7 @@ data class UserPreferencesCompat(
     )
 
     val effectiveBottomBarStyle: BottomBarStyle
-        get() = bottomBarStyle ?: if (floatingNavigationBar) BottomBarStyle.Floating else BottomBarStyle.Classic
+        get() = bottomBarStyle ?: if (floatingNavigationBar) BottomBarStyle.Floating else BottomBarStyle.OS4
 
     override fun toString() = "UserPreferencesCompat(credentials=redacted)"
 
