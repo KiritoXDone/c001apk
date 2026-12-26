@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-accent="default" data-pure-black="false" data-blur="true">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>c001apk — 原生 Miuix OS4 第三方酷安客户端</title>
+  <meta name="description" content="简洁、顺手、原生体验的第三方酷安客户端。基于 Kotlin、Jetpack Compose 与 Miuix OS4，支持宽屏双栏阅读、AI 总结、数码评分、编辑历史、本地只读 MCP 服务与五种界面语言。" />
+  <meta name="theme-color" content="#3482ff" />
+  <meta property="og:title" content="c001apk — 原生 Miuix OS4 第三方酷安客户端" />
+  <meta property="og:description" content="基于 Kotlin、Jetpack Compose 与 Miuix OS4 的开源第三方酷安客户端。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://kiritoxdone.github.io/c001apk/" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("c001apk_theme");
+        if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+        document.documentElement.setAttribute("data-pure-black", localStorage.getItem("c001apk_pure_black") === "true" ? "true" : "false");
+        document.documentElement.setAttribute("data-accent", localStorage.getItem("c001apk_accent") || "default");
+        document.documentElement.setAttribute("data-blur", localStorage.getItem("c001apk_blur") === "false" ? "false" : "true");
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/sections.css" />
+  <link rel="stylesheet" href="css/simulator.css" />
+</head>
+<body>
+  <!-- OS4 Floating Glass Top Header -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a class="brand-pill os4-glass" href="#overview" aria-label="c001apk 返回顶部">
+        <img class="brand-icon" src="assets/favicon.svg" alt="" width="30" height="30" />
+        <span>c001apk</span>
+        <span class="brand-badge tabular-nums" id="brand-version-badge">v1.9.0</span>
+      </a>
+
+      <nav class="header-nav os4-glass" id="header-nav" aria-label="页面导航">
+        <div class="header-nav-indicator" id="header-nav-indicator" aria-hidden="true"></div>
+        <a href="#overview" class="is-active" data-i18n="nav.overview">概览</a>
+        <a href="#studio" data-i18n="nav.studio">交互体验</a>
+        <a href="#gallery" data-i18n="nav.gallery">实机预览</a>
+        <a href="#features" data-i18n="nav.features">核心特性</a>
+        <a href="#download" data-i18n="nav.download">下载</a>
+      </nav>
+
+      <div class="header-actions">
+        <!-- Anchored Theme / Palette GlassTransformPopup -->
+        <div class="popup-anchor">
+          <button
+            type="button"
+            class="os4-circle-btn os4-glass"
+            id="theme-popup-btn"
+            aria-label="外观与主题配色"
+            aria-expanded="false"
+            aria-controls="theme-popup"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+          </button>
+          <div class="glass-popup" id="theme-popup" role="dialog" aria-label="外观设置">
+            <div class="popup-section">
+              <div class="popup-label" data-i18n="popup.theme">深色主题</div>
+              <div class="popup-segmented">
+                <button type="button" data-theme-mode="light" data-i18n="popup.light">浅色</button>
+                <button type="button" data-theme-mode="dark" data-i18n="popup.dark">深色</button>
+                <button type="button" data-theme-mode="pureBlack" data-i18n="popup.pureBlack">纯黑</button>
+              </div>
+            </div>
+            <div class="popup-section">
+              <div class="popup-label" data-i18n="popup.accent">主题颜色</div>
+              <div class="palette-dots">
+                <button type="button" class="palette-dot" style="background:#3482ff" data-accent-choice="default" aria-label="Miuix 默认蓝"></button>
+                <button type="button" class="palette-dot" style="background:#244675" data-accent-choice="sapphire" aria-label="图标深海蓝"></button>
+                <button type="button" class="palette-dot" style="background:#2e9e44" data-accent-choice="green" aria-label="酷安绿"></button>
+                <button type="button" class="palette-dot" style="background:#7254d8" data-accent-choice="purple" aria-label="鸢尾紫"></button>
+                <button type="button" class="palette-dot" style="background:#e45d7b" data-accent-choice="sakura" aria-label="樱花粉"></button>
+                <button type="button" class="palette-dot" style="background:#eb7c15" data-accent-choice="orange" aria-label="活力橙"></button>
+                <button type="button" class="palette-dot" style="background:#0c9488" data-accent-choice="teal" aria-label="青黛绿"></button>
+                <button type="button" class="palette-dot" style="background:#577487" data-accent-choice="bluegrey" aria-label="蓝灰"></button>
+              </div>
+            </div>
+            <div class="popup-section">
+              <div class="popup-row">
+                <span data-i18n="popup.blur">栏背景模糊</span>
+                <button type="button" class="miuix-switch" id="popup-blur-switch" role="switch" aria-checked="true" aria-label="切换栏背景模糊"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Anchored 5-Language Dropdown Popup -->
+        <div class="popup-anchor">
+          <button
+            type="button"
+            class="os4-circle-btn os4-glass"
+            id="lang-popup-btn"
+            aria-label="切换语言"
+            aria-expanded="false"
+            aria-controls="lang-popup"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6h10M9 4v2m0 0c-.5 4.2-2.7 7.6-5.5 9.5M6.5 9.5c1.5 2.4 3.7 4.4 6.2 5.7M13.5 19l3.2-8.5L20 19m-5.3-2.5h4.2" />
+            </svg>
+          </button>
+          <div class="glass-popup" id="lang-popup" style="min-width:190px;padding:8px" role="menu" aria-label="界面语言">
+            <div class="popup-menu-list" id="lang-popup-list"></div>
+          </div>
+        </div>
+
+        <!-- GitHub Link Button -->
+        <a
+          class="os4-circle-btn os4-glass"
+          href="https://github.com/KiritoXDone/c001apk"
+          target="_blank"
+          rel="noopener"
+          aria-label="GitHub 仓库"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.59 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-1.04-.01-1.88-2.78.62-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.31.1-2.72 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.25 10.25 0 0 0 22 12.25C22 6.59 17.52 2 12 2Z" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- SECTION 1: HERO (HyperOS FlowLight + OS4 Interactive Stage) -->
+    <section class="hero" id="overview">
+      <canvas class="flowlight-canvas" id="flowlight-canvas" aria-hidden="true"></canvas>
+      <div class="hero-fade-bottom" aria-hidden="true"></div>
+
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <button type="button" class="hero-app-icon-btn" id="hero-app-icon" title="点击重播启动页展开动效" aria-label="重播 c001apk 无穷符号启动动画">
+            <svg class="hero-app-icon-svg" viewBox="0 0 512 512" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="heroIconBg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#2B5288" />
+                  <stop offset="100%" stop-color="#1E3C66" />
+                </linearGradient>
+                <linearGradient id="heroIconCross" x1="298" y1="214" x2="214" y2="298" gradientUnits="userSpaceOnUse">
+                  <stop offset="12%" stop-color="#EBF0F7" />
+                  <stop offset="34%" stop-color="#9CB5D6" />
+                  <stop offset="50%" stop-color="#6989B5" />
+                  <stop offset="66%" stop-color="#9CB5D6" />
+                  <stop offset="88%" stop-color="#EBF0F7" />
+                </linearGradient>
+              </defs>
+              <rect width="512" height="512" rx="124" fill="url(#heroIconBg)" />
+              <g class="infinity-mark">
+                <g transform="translate(256 256) scale(0.92) translate(-256 -256)">
+                  <path d="M298,214 L214,298" stroke="url(#heroIconCross)" stroke-width="40" stroke-linecap="round" />
+                  <path d="M214,298 A59.4,59.4 0 1,1 214,214 L298,298 A59.4,59.4 0 1,0 298,214" stroke="#EBF0F7" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" />
+                </g>
+              </g>
+            </svg>
+          </button>
+
+          <div class="hero-status-pill os4-glass">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="tabular-nums" id="hero-version-tag">v1.9.0</span>
+            <span>·</span>
+            <span data-i18n="hero.pill">Miuix OS4 · 默认焕新 · Android 7.0+</span>
+          </div>
+
+          <h1 class="hero-title">c001apk</h1>
+          <p class="hero-tagline" data-i18n="hero.tagline">简洁、顺手、原生体验的第三方酷安客户端</p>
+          <p class="hero-desc" data-i18n="hero.desc">
+            基于 Kotlin、Jetpack Compose 与 Miuix 深度打造。现已默认采用 OS4 玻璃顶栏与悬浮胶囊底栏，内置宽屏双栏阅读、AI 总结、编辑历史、数码评分与只读 MCP 服务。
+          </p>
+
+          <div class="hero-ctas">
+            <a class="miuix-btn miuix-btn-primary" href="#download">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" />
+              </svg>
+              <span data-i18n="hero.ctaDownload">下载最新版本</span>
+            </a>
+            <a class="miuix-btn miuix-btn-glass" href="#studio">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="6" y="3" width="12" height="18" rx="3" />
+                <path d="M10 17h4" />
+              </svg>
+              <span data-i18n="hero.ctaStudio">在线体验界面</span>
+            </a>
+            <a class="miuix-btn miuix-btn-glass" href="https://github.com/KiritoXDone/c001apk" target="_blank" rel="noopener">
+              <span data-i18n="hero.ctaGithub">GitHub 源码</span>
+            </a>
+          </div>
+
+          <div class="hero-chips">
+            <span class="hero-chip" data-i18n="hero.chip1">Kotlin + Compose</span>
+            <span class="hero-chip" data-i18n="hero.chip2">Miuix OS4 玻璃组件</span>
+            <span class="hero-chip" data-i18n="hero.chip3">宽屏双栏阅读</span>
+            <span class="hero-chip" data-i18n="hero.chip4">GNU AGPL v3 开源</span>
+          </div>
+        </div>
+
+        <!-- Hero Right Stage: Real AboutScreen FlowLight + Orbiting OS4 Glass Widgets -->
+        <div class="hero-stage" id="hero-stage">
+          <div class="hero-phone-stack" id="hero-phone-stack">
+            <div class="hero-phone-frame">
+              <div class="hero-phone-camera" aria-hidden="true"></div>
+              <div class="hero-phone-screen">
+                <img class="img-light" src="assets/screenshots/feed-light.webp" alt="c001apk 浅色 OS4 主页动态" />
+                <img class="img-dark" src="assets/screenshots/feed-dark.webp" alt="c001apk 深色 OS4 主页动态" />
+              </div>
+            </div>
+
+            <!-- Floating Interactive Theme & Palette Widget -->
+            <div class="hero-float-widget hero-widget-theme os4-glass">
+              <div class="hero-widget-theme-row">
+                <div>
+                  <div class="hero-widget-title" data-i18n="hero.widgetTheme">外观主题</div>
+                  <div class="hero-widget-sub" data-i18n="hero.widgetDark">深色模式</div>
+                </div>
+                <button type="button" class="miuix-switch" id="hero-dark-switch" role="switch" aria-checked="false" aria-label="切换明暗主题"></button>
+              </div>
+              <div style="display:flex;gap:7px">
+                <button type="button" class="palette-dot" style="width:20px;height:20px;background:#3482ff" data-hero-accent="default" aria-label="蓝色"></button>
+                <button type="button" class="palette-dot" style="width:20px;height:20px;background:#2e9e44" data-hero-accent="green" aria-label="绿色"></button>
+                <button type="button" class="palette-dot" style="width:20px;height:20px;background:#7254d8" data-hero-accent="purple" aria-label="紫色"></button>
+                <button type="button" class="palette-dot" style="width:20px;height:20px;background:#e45d7b" data-hero-accent="sakura" aria-label="樱花粉"></button>
+                <button type="button" class="palette-dot" style="width:20px;height:20px;background:#eb7c15" data-hero-accent="orange" aria-label="橙色"></button>
+              </div>
+            </div>
+
+            <!-- Floating AI Summary Glass Card -->
+            <div class="hero-float-widget hero-widget-ai os4-glass">
+              <div class="hero-widget-ai-head">
+                <span class="hero-widget-ai-badge">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+                  </svg>
+                  <span data-i18n="hero.widgetAi">AI 总结</span>
+                </span>
+                <span class="hero-widget-ai-model">Gemma 4 26B</span>
+              </div>
+              <p class="hero-widget-ai-text" data-i18n="hero.widgetAiText">
+                红米 Note 18 系列起售价 1499 元；OPPO A7 Ultra 主打抗摔长续航；尊界 V800 公布调查结果。
+              </p>
+            </div>
+
+            <!-- Floating MCP / OS4 Live Capability Pill -->
+            <div class="hero-float-widget hero-widget-bar os4-glass" style="padding:10px 14px;border-radius:18px;background:var(--glass-bg);border:1px solid var(--glass-outline);box-shadow:inset 0 1px 0 var(--glass-stroke),var(--glass-shadow)" aria-hidden="true">
+              <span class="status-dot"></span>
+              <div style="line-height:1.3">
+                <div style="font-size:12px;font-weight:700;color:var(--on-surface)">MCP · Streamable HTTP</div>
+                <div style="font-size:10.5px;color:var(--on-surface-secondary)">Tailscale LAN · Read-Only</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: LIVE INTERACTIVE c001apk OS4 APP STUDIO -->
+    <section class="section studio-section" id="studio">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-eyebrow" data-i18n="studio.eyebrow">以真实页面构建</span>
+          <h2 class="section-title" data-i18n="studio.title">亲手操作 c001apk 的 OS4 界面与动效</h2>
+          <p class="section-desc" data-i18n="studio.desc">
+            这不是静态截图。直接点击卡片触发无缝展开过渡、拖动液态玻璃底栏、切换手机与平板宽屏分栏，或在模拟器的「设置 → 外观」中实时定制整个站点的主题。
+          </p>
+        </div>
+
+        <!-- Studio Live Control Strip -->
+        <div class="studio-controls" data-reveal>
+          <div class="control-group" role="group" aria-label="设备形态切换">
+            <span class="control-group-label" data-i18n="studio.formFactor">设备形态</span>
+            <button type="button" class="control-pill-btn is-active" data-sim-form="phone" data-i18n="studio.phone">手机窄屏</button>
+            <button type="button" class="control-pill-btn" data-sim-form="tablet" data-i18n="studio.tablet">平板宽屏分栏</button>
+          </div>
+
+          <div class="control-group" role="group" aria-label="底栏样式切换">
+            <span class="control-group-label" data-i18n="studio.bottomBar">底栏样式</span>
+            <button type="button" class="control-pill-btn is-active" data-sim-bottom-ctrl="os4" data-i18n="studio.styleOs4">OS4</button>
+            <button type="button" class="control-pill-btn" data-sim-bottom-ctrl="liquid_glass" data-i18n="studio.styleLiquid">液态玻璃</button>
+            <button type="button" class="control-pill-btn" data-sim-bottom-ctrl="floating" data-i18n="studio.styleFloating">悬浮</button>
+            <button type="button" class="control-pill-btn" data-sim-bottom-ctrl="classic" data-i18n="studio.styleClassic">经典</button>
+          </div>
+
+          <div class="control-group" role="group" aria-label="顶栏样式切换">
+            <span class="control-group-label" data-i18n="studio.topBar">顶栏样式</span>
+            <button type="button" class="control-pill-btn is-active" data-sim-top-ctrl="os4" data-i18n="studio.styleOs4">OS4</button>
+            <button type="button" class="control-pill-btn" data-sim-top-ctrl="classic_contour" data-i18n="studio.styleContour">经典轮廓</button>
+            <button type="button" class="control-pill-btn" data-sim-top-ctrl="classic" data-i18n="studio.styleClassic">经典</button>
+          </div>
+        </div>
+
+        <!-- Direct Page Jump Chips -->
+        <div class="studio-shortcuts" data-reveal>
+          <button type="button" class="shortcut-chip is-active" data-sim-jump="feed" data-i18n="sim.tabFeed">动态</button>
+          <button type="button" class="shortcut-chip" data-sim-jump="hot" data-i18n="sim.tabHot">热门</button>
+          <button type="button" class="shortcut-chip" data-sim-jump="tech" data-i18n="sim.tabTech">数码</button>
+          <button type="button" class="shortcut-chip" data-sim-jump="coolpic" data-i18n="sim.tabCoolpic">酷图</button>
+          <button type="button" class="shortcut-chip" data-sim-jump="article" data-i18n="sim.article">图文</button>
+          <button type="button" class="shortcut-chip" data-sim-jump="follow" data-i18n="sim.follow">关注</button>
+          <button type="button" class="shortcut-chip" data-sim-jump="me" data-i18n="sim.me">我的</button>
+          <button type="button" class="shortcut-chip" data-sim-jump="settings" data-i18n="sim.settings">设置</button>
+        </div>
+
+        <!-- Live Interactive Device Container -->
+        <div class="studio-stage" data-reveal>
+          <div class="device-shell" id="sim-device-shell">
+            <div class="device-screen" id="sim-device-screen" data-sim-top="os4" data-sim-bottom="os4"></div>
+          </div>
+          <div class="studio-hint" data-i18n="studio.hint">
+            提示：点击任意动态卡片体验卡片展开动效；切换到「液态玻璃」后可左右拖动底部胶囊；点击「数码」机型查看评分详情。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: REAL ANDROID 16 OS4 SCREENSHOTS WITH LIGHT/DARK CURTAIN -->
+    <section class="section" id="gallery">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-eyebrow" data-i18n="gallery.eyebrow">Android 16 实机采集</span>
+          <h2 class="section-title" data-i18n="gallery.title">真实 OS4 界面，明暗双色丝滑对照</h2>
+          <p class="section-desc" data-i18n="gallery.desc">
+            拖动中间的玻璃滑块，实时对比浅色与深色模式下的 OS4 渐进模糊顶栏、悬浮底栏、AI 总结与设置分组。
+          </p>
+        </div>
+
+        <div class="gallery-tabs-wrap" data-reveal>
+          <div class="gallery-segmented os4-glass" id="gallery-segmented" role="tablist">
+            <div class="gallery-segmented-indicator" id="gallery-segmented-indicator" aria-hidden="true"></div>
+            <button type="button" class="is-active" data-gallery-tab="browse" data-i18n="gallery.tabBrowse">浏览与发现</button>
+            <button type="button" data-gallery-tab="reading" data-i18n="gallery.tabReading">阅读、AI 总结与看图</button>
+            <button type="button" data-gallery-tab="customize" data-i18n="gallery.tabCustomize">外观与自定义</button>
+          </div>
+        </div>
+
+        <div class="curtain-shell" id="curtain-shell" data-reveal>
+          <div class="curtain-viewport" id="curtain-viewport" aria-label="拖动对比浅色与深色模式实机截图">
+            <img class="curtain-img" id="curtain-dark-img" src="assets/screenshots/browse-dark.webp" alt="c001apk 深色模式 OS4 实机截图" loading="lazy" />
+            <div class="curtain-overlay" id="curtain-overlay">
+              <img class="curtain-img" id="curtain-light-img" src="assets/screenshots/browse.webp" alt="c001apk 浅色模式 OS4 实机截图" loading="lazy" />
+            </div>
+            <span class="curtain-badge curtain-badge-light" data-i18n="gallery.light">浅色</span>
+            <span class="curtain-badge curtain-badge-dark" data-i18n="gallery.dark">深色</span>
+            <div class="curtain-divider" id="curtain-divider">
+              <div class="curtain-handle os4-glass" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="curtain-footer">
+            <span class="curtain-caption" id="curtain-caption"></span>
+            <div class="curtain-quick-btns">
+              <button type="button" data-curtain-preset="100" data-i18n="gallery.light">浅色</button>
+              <button type="button" data-curtain-preset="50" data-i18n="gallery.split">对半对比</button>
+              <button type="button" data-curtain-preset="0" data-i18n="gallery.dark">深色</button>
+              <button type="button" id="gallery-zoom-btn" data-i18n="gallery.zoom">全屏查看大图</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: BENTO FEATURE SHOWCASE -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-eyebrow" data-i18n="features.eyebrow">原生 Compose 架构</span>
+          <h2 class="section-title" data-i18n="features.title">为每一次滑动与阅读打磨细节</h2>
+          <p class="section-desc" data-i18n="features.desc">零 WebView 正文渲染，零冗余框架，完整拥抱 Miuix 与 Android 原生能力。</p>
+        </div>
+
+        <div class="bento-grid">
+          <!-- Card 1: OS4 & 4 Bar Styles -->
+          <article class="miuix-card bento-card bento-span-7" data-reveal>
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="4" />
+                  <path d="M7 16h10" stroke-linecap="round" />
+                </svg>
+              </div>
+              <h3 class="bento-title" data-i18n="f1.title">Miuix OS4 与四套栏样式</h3>
+              <p class="bento-desc" data-i18n="f1.desc">
+                默认启用 OS4 玻璃顶栏与悬浮底栏（附独立搜索按钮），同时保留液态玻璃、悬浮与经典样式；Android 13+ 支持实时背景模糊。
+              </p>
+            </div>
+            <div class="bento-demo">
+              <div class="mini-bars-row">
+                <button type="button" class="mini-bar-pill is-active" data-bento-bar="os4">OS4 玻璃（默认）</button>
+                <button type="button" class="mini-bar-pill" data-bento-bar="liquid_glass">液态玻璃</button>
+                <button type="button" class="mini-bar-pill" data-bento-bar="floating">悬浮胶囊</button>
+                <button type="button" class="mini-bar-pill" data-bento-bar="classic">经典底栏</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2: Wide Split-Pane & Card Expansion -->
+          <article class="miuix-card bento-card bento-span-5" data-reveal style="--reveal-delay:60ms">
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <path d="M11 4v16" />
+                </svg>
+              </div>
+              <h3 class="bento-title" data-i18n="f2.title">宽屏分栏与卡片展开转场</h3>
+              <p class="bento-desc" data-i18n="f2.desc">
+                窄屏点击动态卡片无缝展开衔接正文；平板与折叠屏自动启用侧边 NavigationRail 与左右独立滚动双栏阅读。
+              </p>
+            </div>
+            <div class="bento-demo">
+              <div class="mini-split-wireframe" aria-hidden="true">
+                <div class="mini-wire-pane" style="align-items:center;justify-content:center;gap:8px">
+                  <span style="width:12px;height:12px;border-radius:4px;background:var(--primary)"></span>
+                  <span style="width:12px;height:12px;border-radius:4px;background:var(--surface-container-highest)"></span>
+                  <span style="width:12px;height:12px;border-radius:4px;background:var(--surface-container-highest)"></span>
+                </div>
+                <div class="mini-wire-pane">
+                  <div class="mini-wire-line accent"></div>
+                  <div class="mini-wire-line"></div>
+                  <div class="mini-wire-line" style="width:82%"></div>
+                  <div class="mini-wire-line" style="width:66%"></div>
+                </div>
+                <div class="mini-wire-pane">
+                  <div class="mini-wire-line accent" style="width:48%"></div>
+                  <div class="mini-wire-line"></div>
+                  <div class="mini-wire-line" style="width:90%"></div>
+                  <div class="mini-wire-line" style="width:74%"></div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3: Native Markdown, AI Summary & Edit History -->
+          <article class="miuix-card bento-card bento-span-4" data-reveal>
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+                </svg>
+              </div>
+              <h3 class="bento-title" data-i18n="f3.title">原生 Markdown、AI 总结与编辑历史</h3>
+              <p class="bento-desc" data-i18n="f3.desc">
+                Compose 原生渲染代码块、表格与投票，支持导出 Markdown/HTML；自动呈现酷安官方 AI 助手或 coolapk1s 流式摘要，并可回溯动态编辑历史。
+              </p>
+            </div>
+            <div class="bento-demo" style="display:flex;flex-wrap:wrap;gap:6px">
+              <span class="mini-bar-pill is-active">AI 流式摘要</span>
+              <span class="mini-bar-pill">编辑历史</span>
+              <span class="mini-bar-pill">导出 HTML</span>
+            </div>
+          </article>
+
+          <!-- Card 4: Rating Breakdown, Q&A & Viewer -->
+          <article class="miuix-card bento-card bento-span-4" data-reveal style="--reveal-delay:60ms">
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 20h16M7 16v-5M12 16V8M17 16v-3" />
+                </svg>
+              </div>
+              <h3 class="bento-title" data-i18n="f4.title">数码评分详情、问答与独立看图</h3>
+              <p class="bento-desc" data-i18n="f4.desc">
+                支持浏览与发布问答；数码机型内置机主与全用户评分分布详情；全屏独立窗口看图支持双指缩放、实况照片播放与原图保存。
+              </p>
+            </div>
+            <div class="bento-demo">
+              <div class="mini-score-bars">
+                <div class="mini-score-row"><span>机主</span><div class="mini-score-track"><div class="mini-score-fill" style="width:94%"></div></div><span class="tabular-nums">9.6</span></div>
+                <div class="mini-score-row"><span>全部</span><div class="mini-score-track"><div class="mini-score-fill" style="width:88%"></div></div><span class="tabular-nums">9.4</span></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 5: Built-in Read-Only MCP + Tailscale -->
+          <article class="miuix-card bento-card bento-span-4" data-reveal style="--reveal-delay:120ms">
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L10.9 5" />
+                  <path d="M14 11a5 5 0 0 0-7.07 0L4.8 13.12a5 5 0 0 0 7.07 7.07L13.1 19" />
+                </svg>
+              </div>
+              <h3 class="bento-title" data-i18n="f5.title">本地只读 MCP 服务与 Tailscale 支持</h3>
+              <p class="bento-desc" data-i18n="f5.desc">
+                内置 Streamable HTTP 只读 MCP 服务，支持自定义端口、独立密钥与 Tailscale 虚拟组网，让外部 AI 客户端安全检索酷安动态与评论。
+              </p>
+            </div>
+            <div class="bento-demo">
+              <div class="mini-code-pill">
+                <span class="kw">POST</span> /mcp · Streamable HTTP<br />
+                Tailscale LAN · Read-Only Token
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 6: Multi-Account, Content Filter & 5 Languages -->
+          <article class="miuix-card bento-card bento-span-12" data-reveal>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px">
+              <div style="max-width:640px">
+                <div class="bento-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M3.6 9h16.8M3.6 15h16.8M12 3a13 13 0 0 0 0 18M12 3a13 13 0 0 1 0 18" />
+                  </svg>
+                </div>
+                <h3 class="bento-title" data-i18n="f6.title">多账号、内容过滤与五国语言</h3>
+                <p class="bento-desc" data-i18n="f6.desc">
+                  多账号与游客模式自由切换，支持本地/云端收藏与关注、关键词与秋风远程规则过滤、酷币评论折叠，以及五种界面语言实时切换。
+                </p>
+              </div>
+              <div class="mini-lang-pills" role="group" aria-label="快捷切换五国语言">
+                <button type="button" class="mini-lang-pill is-active" data-bento-lang="zh-CN">简体中文</button>
+                <button type="button" class="mini-lang-pill" data-bento-lang="zh-TW">繁體中文</button>
+                <button type="button" class="mini-lang-pill" data-bento-lang="en">English</button>
+                <button type="button" class="mini-lang-pill" data-bento-lang="ja">日本語</button>
+                <button type="button" class="mini-lang-pill" data-bento-lang="ko">한국어</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: DOWNLOAD & CHANGELOG -->
+    <section class="section" id="download">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-eyebrow" data-i18n="dl.eyebrow">公开构建 · 可验证签名</span>
+          <h2 class="section-title" data-i18n="dl.title">获取 c001apk</h2>
+          <p class="section-desc" data-i18n="dl.desc">
+            所有安装包均由 GitHub Actions 从源码公开构建并签名，随包附带 SHA-256 校验文件，应用内也可直接检查更新。
+          </p>
+        </div>
+
+        <div class="release-grid">
+          <div class="miuix-card release-card" data-reveal>
+            <div class="release-top">
+              <div class="channel-toggle" role="tablist" aria-label="发布渠道">
+                <button type="button" class="is-active" data-channel="stable" data-i18n="dl.stable">正式版 Release</button>
+                <button type="button" data-channel="beta" data-i18n="dl.beta">预览版 Beta</button>
+              </div>
+              <span class="release-tag-pill" id="release-tag-badge">Latest</span>
+            </div>
+
+            <div class="release-version-row">
+              <h3 class="release-version tabular-nums" id="release-version">v1.9.0</h3>
+            </div>
+            <div class="release-meta tabular-nums">
+              <span id="release-date">2026-12-24</span>
+              <span>·</span>
+              <span id="release-size">arm64-v8a</span>
+              <span>·</span>
+              <span>GitHub Actions 签名发布</span>
+            </div>
+
+            <div class="release-specs">
+              <div class="release-spec-item">
+                <div class="release-spec-label" data-i18n="dl.specAndroid">系统要求</div>
+                <div class="release-spec-val">Android 7.0+</div>
+              </div>
+              <div class="release-spec-item">
+                <div class="release-spec-label" data-i18n="dl.specAbi">芯片架构</div>
+                <div class="release-spec-val">arm64-v8a</div>
+              </div>
+              <div class="release-spec-item">
+                <div class="release-spec-label" data-i18n="dl.specLicense">开源许可</div>
+                <div class="release-spec-val">GNU AGPL v3</div>
+              </div>
+            </div>
+
+            <div class="release-actions">
+              <a class="miuix-btn miuix-btn-primary" id="release-download-btn" href="https://github.com/KiritoXDone/c001apk/releases/latest" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" />
+                </svg>
+                <span data-i18n="dl.downloadApk">下载 APK 安装包</span>
+              </a>
+              <button type="button" class="miuix-btn miuix-btn-subtle" id="release-sha-btn" data-i18n="dl.copySha">复制 SHA-256 链接</button>
+              <a class="miuix-btn miuix-btn-subtle" href="https://github.com/KiritoXDone/c001apk/releases" target="_blank" rel="noopener" data-i18n="dl.allReleases">全部版本</a>
+            </div>
+
+            <p class="release-note" data-i18n="dl.note">
+              包名 com.example.c001apk.compose，同包名同签名版本可直接覆盖升级并保留本地数据。栏背景模糊需要 Android 13 及以上系统。
+            </p>
+          </div>
+
+          <!-- Changelog Timeline Card -->
+          <div class="miuix-card changelog-card" data-reveal style="--reveal-delay:80ms">
+            <div class="changelog-head">
+              <h3 data-i18n="dl.changelogTitle">最近更新记录</h3>
+              <a class="changelog-link" href="https://github.com/KiritoXDone/c001apk/blob/main/.github/CHANGELOG.md" target="_blank" rel="noopener" data-i18n="dl.fullChangelog">查看完整日志</a>
+            </div>
+            <div class="changelog-list" id="changelog-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="miuix-card footer-card">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <img src="assets/favicon.svg" alt="c001apk" width="38" height="38" />
+            <div>
+              <div class="footer-brand-name">c001apk</div>
+              <div class="footer-brand-sub" data-i18n="footer.tagline">基于 Kotlin、Jetpack Compose 与 Miuix 的开源第三方酷安客户端</div>
+            </div>
+          </div>
+          <nav class="footer-links" aria-label="项目链接">
+            <a href="https://github.com/KiritoXDone/c001apk" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/KiritoXDone/c001apk/blob/main/docs/BUILDING.md" target="_blank" rel="noopener" data-i18n="footer.build">构建指南</a>
+            <a href="https://github.com/KiritoXDone/c001apk/blob/main/.github/CHANGELOG.md" target="_blank" rel="noopener" data-i18n="footer.changelog">更新记录</a>
+            <a href="https://github.com/KiritoXDone/c001apk/issues" target="_blank" rel="noopener" data-i18n="footer.issues">问题反馈</a>
+            <a href="https://github.com/KiritoXDone/c001apk/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="footer.license">AGPL-3.0 许可</a>
+          </nav>
+        </div>
+        <div class="footer-bottom">
+          <span data-i18n="footer.disclaimer">本项目与酷安官方无隶属关系，酷安名称、商标及服务内容归相应权利人所有。</span>
+          <span data-i18n="footer.credits">致谢 compose-miuix-ui/miuix、c001apk-compose、TG-Twilight/c001apk、BoxProxy 与 Mishka。</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile OS4 Floating Bottom Dock -->
+  <nav class="mobile-dock" aria-label="移动端快捷导航">
+    <div class="mobile-dock-capsule os4-glass">
+      <a href="#overview" class="is-active">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.3 3.6 10.1a1 1 0 0 0 .63 1.78H6v7.12c0 .55.45 1 1 1h3.5v-5.2c0-.44.36-.8.8-.8h1.4c.44 0 .8.36.8.8V20H17c.55 0 1-.45 1-1v-7.12h1.77a1 1 0 0 0 .63-1.78L12 3.3Z" /></svg>
+        <span data-i18n="nav.overview">概览</span>
+      </a>
+      <a href="#studio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3" /><path d="M10 17h4" stroke-linecap="round" /></svg>
+        <span data-i18n="nav.studio">交互体验</span>
+      </a>
+      <a href="#gallery">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><circle cx="9" cy="10" r="1.5" /><path d="m21 15-5-5-7 7" /></svg>
+        <span data-i18n="nav.gallery">实机预览</span>
+      </a>
+      <a href="#download">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
+        <span data-i18n="nav.download">下载</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Fullscreen Lightbox for Real OS4 Screenshots -->
+  <div class="lightbox" id="gallery-lightbox" role="dialog" aria-modal="true" aria-label="查看大图">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="关闭大图">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
+    <img class="lightbox-img" id="lightbox-img" src="" alt="c001apk OS4 实机界面大图" />
+  </div>
+
+  <!-- Miuix Floating Toast -->
+  <div class="miuix-toast" id="miuix-toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

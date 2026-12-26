@@ -43,6 +43,7 @@
 !/.github/workflows/
 !/.github/workflows/beta-release.yml
 !/.github/workflows/build-release.yml
+!/.github/workflows/deploy-pages.yml
 !/.github/workflows/package-release.yml
 
 # 长期维护文档与界面预览，不开放本地记录目录。
@@ -50,6 +51,15 @@
 !/docs/*.md
 !/docs/screenshots/
 !/docs/screenshots/*.png
+
+# 项目主页静态资源（GitHub Pages）。
+!/site/
+!/site/**/
+!/site/**/*.html
+!/site/**/*.css
+!/site/**/*.js
+!/site/**/*.svg
+!/site/**/*.webp
 
 # 即使位于源码目录，生成内容、凭据与工具状态也不入库。
 **/build/

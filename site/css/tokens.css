@@ -1,0 +1,217 @@
+/* Miuix OS4 Design Tokens — aligned with c001apk Theme.kt & Constants.kt */
+
+:root {
+  color-scheme: light;
+
+  /* Miuix Default Primary (Miuix Blue) */
+  --primary: #3482ff;
+  --primary-rgb: 52, 130, 255;
+  --primary-deep: #1f6be8;
+  --primary-soft: rgba(52, 130, 255, 0.12);
+  --primary-soft-strong: rgba(52, 130, 255, 0.2);
+  --on-primary: #ffffff;
+
+  /* Miuix Light Surfaces */
+  --surface: #f7f7f7;
+  --surface-elevated: #fcfcfd;
+  --surface-container: #ffffff;
+  --surface-container-high: #f1f2f5;
+  --surface-container-highest: #e5e7ec;
+
+  /* Text Hierarchy */
+  --on-surface: #111216;
+  --on-surface-secondary: #5a5e66;
+  --on-surface-tertiary: #8a8f99;
+  --divider: rgba(17, 18, 22, 0.065);
+  --card-border: rgba(17, 18, 22, 0.055);
+
+  /* OS4 Glass Material */
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.86);
+  --glass-bg-solid: #ffffff;
+  --glass-pill: rgba(17, 18, 22, 0.072);
+  --glass-stroke: rgba(255, 255, 255, 0.82);
+  --glass-outline: rgba(17, 18, 22, 0.065);
+  --glass-shadow: 0 10px 30px rgba(16, 28, 48, 0.08), 0 2px 8px rgba(16, 28, 48, 0.04);
+  --glass-shadow-float: 0 18px 46px rgba(16, 28, 48, 0.12), 0 4px 12px rgba(16, 28, 48, 0.05);
+  --glass-blur: blur(26px) saturate(185%);
+  --glass-blur-heavy: blur(36px) saturate(195%);
+
+  /* Liquid Glass Specular */
+  --liquid-bg: rgba(255, 255, 255, 0.42);
+  --liquid-pill: rgba(255, 255, 255, 0.76);
+  --liquid-rim-top: rgba(255, 255, 255, 0.94);
+  --liquid-rim-bottom: rgba(17, 18, 22, 0.1);
+
+  /* About FlowLight Blend Accent (matching light_about.png) */
+  --hero-blend-from: #2d1f7c;
+  --hero-blend-to: #1b4b9c;
+  --hero-card-bg: rgba(255, 255, 255, 0.74);
+
+  /* Squircle Radii */
+  --radius-xs: 10px;
+  --radius-sm: 14px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 30px;
+  --radius-pill: 9999px;
+
+  /* Motion Curves */
+  --ease-miuix: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-out-quint: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Typography */
+  --font-sans: "MiSans", "HarmonyOS Sans SC", "PingFang SC", "SF Pro Display", "Segoe UI",
+    system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Fira Code", ui-monospace, Menlo, monospace;
+
+  /* Switch */
+  --switch-off: #dcdfe5;
+  --switch-thumb: #ffffff;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface: #101010;
+  --surface-elevated: #161618;
+  --surface-container: #1c1c1f;
+  --surface-container-high: #26262a;
+  --surface-container-highest: #323238;
+
+  --on-surface: #f2f3f6;
+  --on-surface-secondary: #a1a5ae;
+  --on-surface-tertiary: #737780;
+  --divider: rgba(255, 255, 255, 0.08);
+  --card-border: rgba(255, 255, 255, 0.075);
+
+  --glass-bg: rgba(30, 31, 36, 0.66);
+  --glass-bg-strong: rgba(30, 31, 36, 0.84);
+  --glass-bg-solid: #1e1f23;
+  --glass-pill: rgba(255, 255, 255, 0.14);
+  --glass-stroke: rgba(255, 255, 255, 0.15);
+  --glass-outline: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --glass-shadow-float: 0 22px 54px rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.35);
+
+  --liquid-bg: rgba(30, 32, 38, 0.48);
+  --liquid-pill: rgba(255, 255, 255, 0.2);
+  --liquid-rim-top: rgba(255, 255, 255, 0.36);
+  --liquid-rim-bottom: rgba(255, 255, 255, 0.08);
+
+  --hero-blend-from: #7fb4ff;
+  --hero-blend-to: #b7d2ff;
+  --hero-card-bg: rgba(24, 26, 32, 0.7);
+
+  --switch-off: #3f4047;
+  --switch-thumb: #ffffff;
+}
+
+:root[data-theme="dark"][data-pure-black="true"] {
+  --surface: #000000;
+  --surface-elevated: #08080a;
+  --surface-container: #121215;
+  --surface-container-high: #1b1b1f;
+  --surface-container-highest: #25252b;
+  --glass-bg: rgba(16, 16, 19, 0.72);
+  --glass-bg-strong: rgba(16, 16, 19, 0.9);
+  --glass-bg-solid: #121215;
+  --hero-card-bg: rgba(14, 15, 19, 0.78);
+}
+
+:root[data-blur="false"] {
+  --glass-bg: var(--glass-bg-solid);
+  --glass-bg-strong: var(--glass-bg-solid);
+  --glass-blur: none;
+  --glass-blur-heavy: none;
+}
+
+/* 8 Real c001apk Theme Palettes */
+:root[data-accent="default"] {
+  --primary: #3482ff;
+  --primary-rgb: 52, 130, 255;
+  --primary-deep: #1e6be6;
+}
+
+:root[data-accent="sapphire"] {
+  --primary: #2d5c9e;
+  --primary-rgb: 45, 92, 158;
+  --primary-deep: #244675;
+}
+:root[data-theme="dark"][data-accent="sapphire"] {
+  --primary: #5b93e0;
+  --primary-rgb: 91, 147, 224;
+  --primary-deep: #437cc9;
+}
+
+:root[data-accent="green"] {
+  --primary: #2e9e44;
+  --primary-rgb: 46, 158, 68;
+  --primary-deep: #228235;
+}
+:root[data-theme="dark"][data-accent="green"] {
+  --primary: #4fc466;
+  --primary-rgb: 79, 196, 102;
+  --primary-deep: #39a84f;
+}
+
+:root[data-accent="purple"] {
+  --primary: #7254d8;
+  --primary-rgb: 114, 84, 216;
+  --primary-deep: #5c3ec2;
+}
+:root[data-theme="dark"][data-accent="purple"] {
+  --primary: #9c82ff;
+  --primary-rgb: 156, 130, 255;
+  --primary-deep: #8266eb;
+}
+
+:root[data-accent="sakura"] {
+  --primary: #e45d7b;
+  --primary-rgb: 228, 93, 123;
+  --primary-deep: #ca4665;
+}
+:root[data-theme="dark"][data-accent="sakura"] {
+  --primary: #ff8aa4;
+  --primary-rgb: 255, 138, 164;
+  --primary-deep: #eb6d89;
+}
+
+:root[data-accent="orange"] {
+  --primary: #eb7c15;
+  --primary-rgb: 235, 124, 21;
+  --primary-deep: #cf6708;
+}
+:root[data-theme="dark"][data-accent="orange"] {
+  --primary: #ff9d3b;
+  --primary-rgb: 255, 157, 59;
+  --primary-deep: #e88422;
+}
+
+:root[data-accent="teal"] {
+  --primary: #0c9488;
+  --primary-rgb: 12, 148, 136;
+  --primary-deep: #09786e;
+}
+:root[data-theme="dark"][data-accent="teal"] {
+  --primary: #2cc2b4;
+  --primary-rgb: 44, 194, 180;
+  --primary-deep: #1ca699;
+}
+
+:root[data-accent="bluegrey"] {
+  --primary: #577487;
+  --primary-rgb: 87, 116, 135;
+  --primary-deep: #445e6f;
+}
+:root[data-theme="dark"][data-accent="bluegrey"] {
+  --primary: #82a4ba;
+  --primary-rgb: 130, 164, 186;
+  --primary-deep: #6a8ca3;
+}
+
+:root {
+  --primary-soft: rgba(var(--primary-rgb), 0.12);
+  --primary-soft-strong: rgba(var(--primary-rgb), 0.22);
+}
