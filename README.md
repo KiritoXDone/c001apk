@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-<a href="https://github.com/KiritoXDone/c001apk/releases/latest">下载</a> ｜ <a href=".github/CHANGELOG.md">更新记录</a> ｜ <a href="https://github.com/KiritoXDone/c001apk/issues">问题反馈</a> ｜ <a href="docs/BUILDING.md">构建指南</a>
+<a href="https://kiritoxdone.github.io/c001apk">项目主页</a> ｜ <a href="https://github.com/KiritoXDone/c001apk/releases/latest">下载</a> ｜ <a href=".github/CHANGELOG.md">更新记录</a> ｜ <a href="https://github.com/KiritoXDone/c001apk/issues">问题反馈</a> ｜ <a href="docs/BUILDING.md">构建指南</a>
 </p>
 
 ## 浏览与发现
