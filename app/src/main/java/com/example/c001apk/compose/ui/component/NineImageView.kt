@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.component
 
+import android.widget.ImageView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -21,14 +22,18 @@ fun NineImageView(
     picArr: List<String>?,
     feedType: String?,
     isSingle: Boolean = false,
+    galleryUrls: List<String>? = null,
+    galleryStartIndex: Int = 0,
+    galleryThumbnailAt: ((Int) -> ImageView?)? = null,
+    onSingleThumbnailChange: ((ImageView, Boolean) -> Unit)? = null,
 ) {
     val prefs = LocalUserPreferences.current
 
     val primaryContainer = MiuixTheme.colorScheme.primaryContainer.toArgb()
     val onPrimaryContainer = MiuixTheme.colorScheme.onPrimaryContainer.toArgb()
 
-    val (previewUrls, singleImageSize) =
-        remember(pic, picArr, feedType) {
+    val (previewUrls, singleImageSize, resolvedGalleryUrls) =
+        remember(pic, picArr, feedType, galleryUrls) {
             val photos = picArr.orEmpty()
             val cover =
                 if (photos.isNotEmpty() && (feedType == "feedArticle" || feedType == "trade")) {
@@ -44,7 +49,15 @@ fun NineImageView(
                     if (url == cover) coverSize
                     else imageDimensionsOrNull(url.removeSuffix(SUFFIX_THUMBNAIL))
                 }
-            urls.map { it.toPreviewUrl() } to resolvedSingleSize
+            val viewerGallery = when {
+                !galleryUrls.isNullOrEmpty() -> galleryUrls.map { it.toPreviewUrl() }
+                urls.size == 1 && cover != null ->
+                    buildCoverGalleryUrls(cover, photos)
+                        .takeIf { it.size > 1 }
+                        ?.map { it.toPreviewUrl() }
+                else -> null
+            }
+            Triple(urls.map { it.toPreviewUrl() }, resolvedSingleSize, viewerGallery)
         }
 
     val hasGif = remember(previewUrls) {
@@ -66,6 +79,10 @@ fun NineImageView(
             imageView.userAgent = prefs.userAgent
             imageView.colorPrimaryContainer = primaryContainer
             imageView.colorOnPrimaryContainer = onPrimaryContainer
+            imageView.viewerUrls = resolvedGalleryUrls
+            imageView.viewerStartIndex = galleryStartIndex
+            imageView.viewerThumbnailAt = galleryThumbnailAt
+            imageView.setSingleImageListener(onSingleThumbnailChange)
             imageView.setUrlList(previewUrls, singleImageSize)
             if (playback != null) {
                 playback.onPlaybackChange = { visible ->

@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.feed
 
+import android.widget.ImageView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -32,11 +34,13 @@ import com.example.c001apk.compose.logic.model.FeedRevision
 import com.example.c001apk.compose.logic.state.FooterState
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.BackButton
+import com.example.c001apk.compose.ui.component.GalleryThumbnailRegistry
 import com.example.c001apk.compose.ui.component.MiuixHeader
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.NineImageView
 import com.example.c001apk.compose.ui.component.RichPostText
+import com.example.c001apk.compose.ui.component.buildArticleImageGallery
 import com.example.c001apk.compose.ui.component.cards.FeedArticleCard
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
 import com.example.c001apk.compose.ui.component.cards.PostLinkCard
@@ -58,6 +62,7 @@ internal fun FeedHistoryScreen(
     onCopyText: (String?) -> Unit,
 ) {
     val model = hiltViewModel<FeedHistoryViewModel, FeedHistoryViewModel.Factory> { it.create(route) }
+    val revisionThumbnails = remember(route.feedId, route.revisionId) { GalleryThumbnailRegistry() }
     MiuixScaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -96,7 +101,8 @@ internal fun FeedHistoryScreen(
                                 LoadingCard(state = model.footer, onClick = if (model.footer is FooterState.Error) model::load else null)
                             }
                         }
-                        is FeedHistoryContent.Version -> revisionBody(content, onOpenLink, onCopyText)
+                        is FeedHistoryContent.Version ->
+                            revisionBody(content, revisionThumbnails, onOpenLink, onCopyText)
                     }
                 }
                 else -> LoadingCard(
@@ -154,6 +160,7 @@ private fun RevisionCard(entry: FeedRevision, onClick: () -> Unit) {
 
 private fun LazyListScope.revisionBody(
     version: FeedHistoryContent.Version,
+    thumbnails: GalleryThumbnailRegistry,
     onOpenLink: (String, String?) -> Unit,
     onCopyText: (String?) -> Unit,
 ) {
@@ -170,11 +177,52 @@ private fun LazyListScope.revisionBody(
         }
     }
     if (!article.isNullOrEmpty()) {
+        val gallery = buildArticleImageGallery(post.messageCover, article)
+        val sharedGalleryUrls = gallery.urls.takeIf { it.size > 1 }
         post.messageCover?.takeIf(String::isNotBlank)?.let { cover ->
-            item { NineImageView(pic = null, picArr = listOf(cover), feedType = null, isSingle = true) }
+            item(key = "cover") {
+                val coverIndex = gallery.coverIndex
+                val onCoverThumbnailChange = remember(coverIndex, thumbnails) {
+                    if (coverIndex != null) {
+                        { view: ImageView, bound: Boolean ->
+                            thumbnails.listener(coverIndex, view, bound)
+                        }
+                    } else null
+                }
+                NineImageView(
+                    pic = null,
+                    picArr = listOf(cover),
+                    feedType = null,
+                    isSingle = true,
+                    galleryUrls = sharedGalleryUrls,
+                    galleryStartIndex = coverIndex ?: 0,
+                    galleryThumbnailAt = thumbnails.lookup,
+                    onSingleThumbnailChange = onCoverThumbnailChange,
+                )
+            }
         }
-        items(article, contentType = { it.type }) { block ->
-            FeedArticleCard(block, onOpenLink, onCopyText)
+        itemsIndexed(
+            article,
+            key = { index, _ -> "revision:$index" },
+            contentType = { _, it -> it.type },
+        ) { index, block ->
+            val itemGalleryIndex = gallery.itemIndices[index]
+            val onItemThumbnailChange = remember(itemGalleryIndex, thumbnails) {
+                if (itemGalleryIndex != null) {
+                    { view: ImageView, bound: Boolean ->
+                        thumbnails.listener(itemGalleryIndex, view, bound)
+                    }
+                } else null
+            }
+            FeedArticleCard(
+                item = block,
+                onOpenLink = onOpenLink,
+                onCopyText = onCopyText,
+                galleryUrls = if (itemGalleryIndex != null) sharedGalleryUrls else null,
+                galleryIndex = itemGalleryIndex ?: 0,
+                galleryThumbnailAt = thumbnails.lookup,
+                onThumbnailChange = onItemThumbnailChange,
+            )
         }
     } else {
         if (!post.message.isNullOrBlank()) {

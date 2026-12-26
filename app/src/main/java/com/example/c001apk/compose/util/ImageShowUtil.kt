@@ -35,6 +35,7 @@ object ImageShowUtil {
         urlList: List<String>,
         position: Int,
         userAgent: String? = null,
+        thumbnailAt: ((Int) -> ImageView?)? = null,
     ) {
         val originList = urlList.map { it.viewerOriginalUrl() }
         val autoLoadOriginal = shouldAutoLoadTarget()
@@ -51,7 +52,7 @@ object ImageShowUtil {
             originalUrls = originList,
             startingPage = position,
             autoLoadOriginal = autoLoadOriginal,
-            thumbnailAt = nineGridView::getImageViewAt,
+            thumbnailAt = thumbnailAt ?: nineGridView::getImageViewAt,
             userAgent = userAgent,
         )
     }

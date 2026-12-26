@@ -10,6 +10,7 @@ import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.ArticleItem
+import com.example.c001apk.compose.ui.component.GalleryThumbnailRegistry
 import com.example.c001apk.compose.ui.component.cards.FeedCard
 import com.example.c001apk.compose.ui.feed.reply.AnswerTarget
 import com.example.c001apk.compose.util.CookieUtil.isLogin
@@ -18,6 +19,7 @@ import com.example.c001apk.compose.util.ReportType
 internal fun LazyListScope.feedPostItems(
     state: LoadingState.Success<HomeFeedResponse.Data>,
     articleList: List<FeedArticleContentBean>?,
+    articleThumbnails: GalleryThumbnailRegistry,
     viewModel: FeedViewModel,
     onViewUser: (String) -> Unit,
     onViewEditHistory: () -> Unit,
@@ -95,6 +97,8 @@ internal fun LazyListScope.feedPostItems(
             onComments = onComments,
             afterTitle = afterTitle,
             afterMessage = afterMessage,
+            galleryThumbnailAt = articleThumbnails.lookup,
+            onGalleryThumbnailChange = articleThumbnails.listener,
         )
     } else {
         item(key = "header") {

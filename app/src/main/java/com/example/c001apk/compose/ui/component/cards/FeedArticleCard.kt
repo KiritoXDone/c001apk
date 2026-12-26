@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.component.cards
 
+import android.widget.ImageView
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,10 @@ fun FeedArticleCard(
     item: FeedArticleContentBean,
     onOpenLink: (String, String?) -> Unit,
     onCopyText: (String) -> Unit,
+    galleryUrls: List<String>? = null,
+    galleryIndex: Int = 0,
+    galleryThumbnailAt: ((Int) -> ImageView?)? = null,
+    onThumbnailChange: ((ImageView, Boolean) -> Unit)? = null,
 ) {
 
     when (item.type) {
@@ -49,6 +54,10 @@ fun FeedArticleCard(
                     picArr = listOf(item.url.orEmpty()),
                     feedType = null,
                     isSingle = true,
+                    galleryUrls = galleryUrls,
+                    galleryStartIndex = galleryIndex,
+                    galleryThumbnailAt = galleryThumbnailAt,
+                    onSingleThumbnailChange = onThumbnailChange,
                 )
                 if (!item.description.isNullOrEmpty()) {
                     Text(

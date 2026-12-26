@@ -62,6 +62,13 @@ constructor(
 
     var isSingle = false
 
+    var viewerUrls: List<String>? = null
+    var viewerStartIndex = 0
+    var viewerThumbnailAt: ((Int) -> ImageView?)? = null
+
+    private var boundSingleImage: ImageView? = null
+    private var singleImageListener: ((ImageView, Boolean) -> Unit)? = null
+
     private var urlList: List<String> = emptyList()
     private var lastLoadStyle: List<Any>? = null
 
@@ -201,7 +208,33 @@ constructor(
         setTag(R.id.image_request_binding, null)
     }
 
+    fun setSingleImageListener(listener: ((ImageView, Boolean) -> Unit)?) {
+        if (singleImageListener === listener) return
+        boundSingleImage?.let { view ->
+            singleImageListener?.invoke(view, false)
+            boundSingleImage = null
+        }
+        singleImageListener = listener
+        syncSingleImageBinding()
+    }
+
+    private fun syncSingleImageBinding() {
+        val current = if (urlList.size == 1) getImageViewAt(0) else null
+        val previous = boundSingleImage
+        if (previous === current) {
+            if (current != null) singleImageListener?.invoke(current, true)
+            return
+        }
+        if (previous != null) singleImageListener?.invoke(previous, false)
+        boundSingleImage = current
+        if (current != null) singleImageListener?.invoke(current, true)
+    }
+
     fun resetForReuse() {
+        setSingleImageListener(null)
+        viewerUrls = null
+        viewerStartIndex = 0
+        viewerThumbnailAt = null
         urlList = emptyList()
         lastLoadStyle = null
         for (i in 0 until childCount) {
@@ -227,11 +260,13 @@ constructor(
         }.also { addView(it, generateDefaultLayoutParams()) }
     }
 
+    private fun normalizeViewerUrl(url: String): String {
+        val originalUrl = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING).http2https
+        return if (originalUrl.isGifUrl) originalUrl else url.http2https
+    }
+
     fun setUrlList(urlList: List<String>, singleImageSize: Pair<Int, Int>?) {
-        val normalized = urlList.map { url ->
-            val originalUrl = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING).http2https
-            if (originalUrl.isGifUrl) originalUrl else url.http2https
-        }
+        val normalized = urlList.map(::normalizeViewerUrl)
         val useDarkFilter = CookieUtil.isDarkMode && CookieUtil.imageFilter
         val style = listOf(
             userAgent,
@@ -240,7 +275,10 @@ constructor(
             colorPrimaryContainer,
             colorOnPrimaryContainer,
         )
-        if (normalized == this.urlList && style == lastLoadStyle) return
+        if (normalized == this.urlList && style == lastLoadStyle) {
+            syncSingleImageBinding()
+            return
+        }
         this.singleImageSize = singleImageSize ?: (1 to 1)
         this.urlList = normalized
         lastLoadStyle = style
@@ -287,13 +325,35 @@ constructor(
                 key = url to userAgent,
                 originalUrl = originalUrl.takeUnless { it == url },
                 onOpen = { urlToOpen ->
-                    ImageShowUtil.startBigImgView(
-                        this,
-                        imageView,
-                        normalized.toMutableList().apply { this[index] = urlToOpen },
-                        index,
-                        userAgent = userAgent,
-                    )
+                    val gallery = viewerUrls?.takeIf { it.size > normalized.size }
+                    if (gallery != null) {
+                        val openUrls = gallery.map(::normalizeViewerUrl).toMutableList()
+                        val openIndex = (viewerStartIndex + index).coerceIn(0, openUrls.lastIndex)
+                        openUrls[openIndex] = urlToOpen
+                        ImageShowUtil.startBigImgView(
+                            this,
+                            imageView,
+                            openUrls,
+                            openIndex,
+                            userAgent = userAgent,
+                            thumbnailAt = { page ->
+                                if (page == openIndex && imageView.isAttachedToWindow && imageView.isShown) {
+                                    imageView
+                                } else {
+                                    viewerThumbnailAt?.invoke(page)
+                                        ?: if (page == openIndex) imageView else null
+                                }
+                            },
+                        )
+                    } else {
+                        ImageShowUtil.startBigImgView(
+                            this,
+                            imageView,
+                            normalized.toMutableList().apply { this[index] = urlToOpen },
+                            index,
+                            userAgent = userAgent,
+                        )
+                    }
                 },
             ) {
                 memoryCachePolicy(CachePolicy.ENABLED)
@@ -307,6 +367,7 @@ constructor(
                 addHeader("User-Agent", userAgent)
             }
         }
+        syncSingleImageBinding()
         requestLayout()
     }
 

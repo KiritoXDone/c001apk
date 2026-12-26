@@ -1,11 +1,13 @@
 package com.example.c001apk.compose.ui.component
 
+import android.widget.ImageView
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,10 +32,14 @@ fun LazyListScope.ArticleItem(
     onComments: () -> Unit,
     afterTitle: (@Composable () -> Unit)? = null,
     afterMessage: (@Composable () -> Unit)? = null,
+    galleryThumbnailAt: ((Int) -> ImageView?)? = null,
+    onGalleryThumbnailChange: ((Int, ImageView, Boolean) -> Unit)? = null,
 ) {
     val hasCover = !response.messageCover.isNullOrEmpty()
     val hasTitle = !response.title.isNullOrEmpty()
     val hasRows = response.targetRow != null || !response.relationRows.isNullOrEmpty()
+    val gallery = buildArticleImageGallery(response.messageCover, articleList)
+    val sharedGalleryUrls = gallery.urls.takeIf { it.size > 1 }
     item(key = "header") {
         FeedDetailAuthor(
             data = response,
@@ -55,6 +61,14 @@ fun LazyListScope.ArticleItem(
     }
     if (hasCover)
         item(key = "cover") {
+            val coverIndex = gallery.coverIndex
+            val onCoverThumbnailChange = remember(coverIndex, onGalleryThumbnailChange) {
+                if (coverIndex != null && onGalleryThumbnailChange != null) {
+                    { view: ImageView, bound: Boolean ->
+                        onGalleryThumbnailChange(coverIndex, view, bound)
+                    }
+                } else null
+            }
             ReadingSurface {
                 NineImageView(
                     modifier =
@@ -63,6 +77,10 @@ fun LazyListScope.ArticleItem(
                     picArr = listOf(response.messageCover.orEmpty()),
                     feedType = null,
                     isSingle = true,
+                    galleryUrls = sharedGalleryUrls,
+                    galleryStartIndex = coverIndex ?: 0,
+                    galleryThumbnailAt = galleryThumbnailAt,
+                    onSingleThumbnailChange = onCoverThumbnailChange,
                 )
             }
         }
@@ -91,9 +109,25 @@ fun LazyListScope.ArticleItem(
         articleList,
         key = { index, _ -> "article:$index" },
         contentType = { _, item -> item.type },
-    ) { _, item ->
+    ) { index, item ->
+        val itemGalleryIndex = gallery.itemIndices[index]
+        val onItemThumbnailChange = remember(itemGalleryIndex, onGalleryThumbnailChange) {
+            if (itemGalleryIndex != null && onGalleryThumbnailChange != null) {
+                { view: ImageView, bound: Boolean ->
+                    onGalleryThumbnailChange(itemGalleryIndex, view, bound)
+                }
+            } else null
+        }
         ReadingSurface {
-            FeedArticleCard(item = item, onOpenLink = onOpenLink, onCopyText = onCopyText)
+            FeedArticleCard(
+                item = item,
+                onOpenLink = onOpenLink,
+                onCopyText = onCopyText,
+                galleryUrls = if (itemGalleryIndex != null) sharedGalleryUrls else null,
+                galleryIndex = itemGalleryIndex ?: 0,
+                galleryThumbnailAt = galleryThumbnailAt,
+                onThumbnailChange = onItemThumbnailChange,
+            )
         }
     }
     item(key = "bottom") {

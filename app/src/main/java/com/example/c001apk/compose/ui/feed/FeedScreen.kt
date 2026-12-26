@@ -64,6 +64,7 @@ import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.BackButton
+import com.example.c001apk.compose.ui.component.GalleryThumbnailRegistry
 import com.example.c001apk.compose.ui.component.ReadingLayout
 import com.example.c001apk.compose.ui.component.FooterCard
 import com.example.c001apk.compose.ui.component.ItemCard
@@ -213,6 +214,7 @@ fun FeedScreen(
     }
 
     val articleList = remember(key1 = viewModel.feedState) { viewModel.articleList }
+    val articleThumbnails = remember(id) { GalleryThumbnailRegistry() }
 
     val replyLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -682,6 +684,7 @@ fun FeedScreen(
                                 state = state,
                                 onViewEditHistory = onViewEditHistory,
                                 articleList = articleList,
+                                articleThumbnails = articleThumbnails,
                                 viewModel = viewModel,
                                 onViewUser = onViewUser,
                                 onViewFeed = onViewFeed,

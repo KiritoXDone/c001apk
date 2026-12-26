@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.c001apk.compose.logic.markdown.MarkdownContent
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.cards.PostLinkCard
 import com.example.c001apk.compose.util.CoolapkLink
 import com.example.c001apk.compose.util.ImageShowUtil
@@ -287,6 +288,7 @@ private fun Block(
                         }
                     }
                 val loadImages = LocalMarkdownLoadImages.current
+                val userAgent = LocalUserPreferences.current.userAgent
                 images.forEach { img ->
                     if (loadImages) {
                         AsyncImage(
@@ -294,7 +296,14 @@ private fun Block(
                             contentDescription = MarkdownContent.plainText(img),
                             modifier =
                                 Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 420.dp).clickable {
-                                    ImageShowUtil.startBigImgViewSimple(context, listOf(img.destination))
+                                    val (galleryUrls, startPage) =
+                                        markdownImageGallery(content.imageUrls, img.destination)
+                                    ImageShowUtil.startBigImgViewSimple(
+                                        context = context,
+                                        urlList = galleryUrls,
+                                        userAgent = userAgent,
+                                        startingPage = startPage,
+                                    )
                                 },
                         )
                     } else {
