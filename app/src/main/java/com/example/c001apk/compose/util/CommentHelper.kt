@@ -20,6 +20,9 @@ class EmojiTextWatcher(
     private val onAfterTextChanged: (() -> Unit)? = null,
 ) : TextWatcher {
 
+    private var pendingRange: EditableReplaceRange? = null
+    private var isApplyingSpans = false
+
     companion object {
         private val AT_PATTERN = Pattern.compile("@[\\w\\-._]+")
         private val TAG_PATTERN = Pattern.compile("#[^# @]+#")
@@ -27,6 +30,22 @@ class EmojiTextWatcher(
     }
 
     override fun afterTextChanged(editable: Editable) {
+        val pending = pendingRange
+        if (pending != null && !isApplyingSpans) {
+            val start = pending.start.coerceIn(0, editable.length)
+            val end = pending.end.coerceIn(start, editable.length)
+            pendingRange = null
+            isApplyingSpans = true
+            try {
+                if (end > start) {
+                    setEmoticonSpan(editable, EMOJI_PATTERN, start, end)
+                    tintPatternColor(editable, AT_PATTERN, start, end)
+                    tintPatternColor(editable, TAG_PATTERN, start, end)
+                }
+            } finally {
+                isApplyingSpans = false
+            }
+        }
         onAfterTextChanged?.let { it() }
     }
 
@@ -38,21 +57,22 @@ class EmojiTextWatcher(
         before: Int,
         count: Int,
     ) {
-        val spannable = charSequence as Spannable
-        val total = start + count
-        setEmoticonSpan(spannable, EMOJI_PATTERN, start, total)
-        tintPatternColor(spannable, AT_PATTERN, start, total)
-        tintPatternColor(spannable, TAG_PATTERN, start, total)
+        if (isApplyingSpans) return
+        pendingRange = mergeEditableChangeRange(pendingRange, start, before, count)
     }
 
     private fun tintPatternColor(spannable: Spannable, pattern: Pattern, start: Int, total: Int) {
         val region = pattern.matcher(spannable).region(start, total)
         while (region.find()) {
-            val group = region.group()
+            val matchStart = region.start()
+            val matchEnd = matchStart + region.group().length
+            if (hasExactSpan(spannable, matchStart, matchEnd, ForegroundColorSpan::class.java)) {
+                continue
+            }
             spannable.setSpan(
                 ForegroundColorSpan(primary),
-                region.start(),
-                region.start() + group.length,
+                matchStart,
+                matchEnd,
                 33,
             )
         }
@@ -62,6 +82,11 @@ class EmojiTextWatcher(
         val matcher = pattern.matcher(spannable).region(start, total)
         while (matcher.find()) {
             val group = matcher.group()
+            val matchStart = matcher.start()
+            val matchEnd = matcher.end()
+            if (hasExactSpan(spannable, matchStart, matchEnd, CenteredImageSpan::class.java)) {
+                continue
+            }
             EmojiUtils.emojiMap[group]?.let {
                 AppCompatResources.getDrawable(context, it)?.let { emoji ->
                     if (group in listOf("[楼主]", "[层主]", "[置顶]"))
@@ -70,14 +95,24 @@ class EmojiTextWatcher(
                     val imageSpan = CenteredImageSpan(emoji, (size * 1.4).toInt(), group)
                     spannable.setSpan(
                         imageSpan,
-                        matcher.start(),
-                        matcher.end(),
+                        matchStart,
+                        matchEnd,
                         Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
                     )
                 }
             }
         }
     }
+
+    private fun hasExactSpan(
+        spannable: Spannable,
+        start: Int,
+        end: Int,
+        type: Class<*>,
+    ): Boolean =
+        spannable.getSpans(start, end, type).any {
+            spannable.getSpanStart(it) == start && spannable.getSpanEnd(it) == end
+        }
 }
 
 object FastDeleteAtUserKeyListener : View.OnKeyListener {
@@ -177,4 +212,71 @@ object FastDeleteAtUserKeyListener : View.OnKeyListener {
     val TAG_PATTERN = Pattern.compile("#[^# @]+#\\s")
 
     class FastDeleteSpan
+}
+
+internal data class EditableReplaceRange(val start: Int, val end: Int)
+
+internal fun mergeEditableChangeRange(
+    current: EditableReplaceRange?,
+    start: Int,
+    before: Int,
+    count: Int,
+): EditableReplaceRange? {
+    val delta = count - before
+    val editOldEnd = start + before
+    val editNewEnd = start + count
+    if (current == null) {
+        return if (count > 0) EditableReplaceRange(start, editNewEnd) else null
+    }
+    val adjustedStart = when {
+        editOldEnd <= current.start -> (current.start + delta).coerceAtLeast(0)
+        start < current.start -> start
+        else -> current.start
+    }
+    val adjustedEnd = when {
+        editOldEnd <= current.end -> (current.end + delta).coerceAtLeast(adjustedStart)
+        start < current.end -> editNewEnd.coerceAtLeast(adjustedStart)
+        else -> current.end
+    }
+    val mergedStart = if (count > 0) minOf(adjustedStart, start) else adjustedStart
+    val mergedEnd = if (count > 0) maxOf(adjustedEnd, editNewEnd) else adjustedEnd
+    return if (mergedEnd > mergedStart) EditableReplaceRange(mergedStart, mergedEnd) else null
+}
+
+// 未获焦或反向选区时归一化半开替换区间，避免 Editable.replace 越界崩溃。
+internal fun resolveEditableReplaceRange(
+    length: Int,
+    selectionStart: Int,
+    selectionEnd: Int,
+): EditableReplaceRange {
+    val safeLength = length.coerceAtLeast(0)
+    if (selectionStart < 0 && selectionEnd < 0) {
+        return EditableReplaceRange(safeLength, safeLength)
+    }
+    val rawStart = (if (selectionStart >= 0) selectionStart else selectionEnd).coerceIn(0, safeLength)
+    val rawEnd = (if (selectionEnd >= 0) selectionEnd else selectionStart).coerceIn(0, safeLength)
+    return EditableReplaceRange(minOf(rawStart, rawEnd), maxOf(rawStart, rawEnd))
+}
+
+internal fun resolveCursorAfterReplace(
+    beforeLength: Int,
+    afterLength: Int,
+    range: EditableReplaceRange,
+): Int {
+    val safeAfterLength = afterLength.coerceAtLeast(0)
+    val replacedLength = (range.end - range.start).coerceAtLeast(0)
+    val insertedLength = (safeAfterLength - (beforeLength.coerceAtLeast(0) - replacedLength)).coerceAtLeast(0)
+    return (range.start + insertedLength).coerceIn(0, safeAfterLength)
+}
+
+internal fun EditText.replaceSelectionText(text: CharSequence) {
+    val editable = editableText ?: return
+    val beforeLength = editable.length
+    val range = resolveEditableReplaceRange(beforeLength, selectionStart, selectionEnd)
+    // 替换前先收拢选区以关闭选择手柄，避免后续设 span 触发旧 WordIterator 越界崩溃。
+    if (selectionStart != selectionEnd) {
+        setSelection(range.start)
+    }
+    editable.replace(range.start, range.end, text)
+    setSelection(resolveCursorAfterReplace(beforeLength, editable.length, range))
 }

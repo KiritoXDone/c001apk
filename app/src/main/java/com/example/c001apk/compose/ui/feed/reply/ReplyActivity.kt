@@ -74,6 +74,7 @@ import com.example.c001apk.compose.util.OssUploadUtil.ossUpload
 import com.example.c001apk.compose.util.dp
 import com.example.c001apk.compose.util.makeToast
 import com.example.c001apk.compose.util.performConfiguredHapticFeedback
+import com.example.c001apk.compose.util.replaceSelectionText
 import com.example.c001apk.compose.view.SmoothInputLayout
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.concurrent.atomic.AtomicBoolean
@@ -849,7 +850,7 @@ class ReplyActivity :
                         if (it == "[c001apk]") {
                             onBackSpace()
                         } else {
-                            editableText.replace(selectionStart, selectionEnd, it)
+                            replaceSelectionText(it)
                             viewModel.updateRecentEmoji(it)
                         }
                     }

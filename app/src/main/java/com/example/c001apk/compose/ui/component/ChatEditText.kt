@@ -19,6 +19,7 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.theme.DefaultFontScale
 import com.example.c001apk.compose.util.EmojiTextWatcher
 import com.example.c001apk.compose.util.FastDeleteAtUserKeyListener
+import com.example.c001apk.compose.util.replaceSelectionText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Created by bggRGjQaUbCoE on 2024/6/20 */
@@ -99,11 +100,7 @@ fun ChatEditText(
                 if (it == "[c001apk]")
                     editText.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
                 else
-                    editText.editableText.replace(
-                        editText.selectionStart,
-                        editText.selectionEnd,
-                        it,
-                    )
+                    editText.replaceSelectionText(it)
             }
         },
     )

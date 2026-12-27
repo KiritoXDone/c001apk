@@ -3,6 +3,9 @@ package com.example.c001apk.compose.ui
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.text.InputFilter
+import android.text.Selection
+import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.EditText
@@ -14,6 +17,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.component.createMiuixLoadingDialog
 import com.example.c001apk.compose.util.CookieUtil
+import com.example.c001apk.compose.util.EmojiTextWatcher
+import com.example.c001apk.compose.util.replaceSelectionText
+import com.example.c001apk.compose.view.CenteredImageSpan
 import com.example.c001apk.compose.view.MiuixCheckboxView
 import com.example.c001apk.compose.view.MiuixInputLayout
 import java.io.File
@@ -79,6 +85,101 @@ class MiuixEditorTest {
                 assertTrue(root.findViewById<View>(R.id.textInputLayout) is MiuixInputLayout)
                 assertTrue(root.findViewById<View>(R.id.checkBox) is MiuixCheckboxView)
             }
+        }
+    }
+
+    @Test
+    fun replaceSelectionTextHandlesMissingAndReversedSelections() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            val context =
+                ContextThemeWrapper(
+                    instrumentation.targetContext,
+                    R.style.Theme_C001apkCompose,
+                )
+            val editor = EditText(context)
+            Selection.removeSelection(editor.editableText)
+            assertEquals(-1, editor.selectionStart)
+            assertEquals(-1, editor.selectionEnd)
+
+            editor.replaceSelectionText("[微笑]")
+            assertEquals("[微笑]", editor.text.toString())
+            assertEquals(4, editor.selectionStart)
+            assertEquals(4, editor.selectionEnd)
+
+            val unfocusedWithDraft = EditText(context)
+            unfocusedWithDraft.setText("hello")
+            Selection.removeSelection(unfocusedWithDraft.editableText)
+            assertEquals(-1, unfocusedWithDraft.selectionStart)
+            unfocusedWithDraft.replaceSelectionText("[酷]")
+            assertEquals("hello[酷]", unfocusedWithDraft.text.toString())
+            assertEquals(8, unfocusedWithDraft.selectionStart)
+            assertEquals(8, unfocusedWithDraft.selectionEnd)
+
+            editor.setText("hello")
+            editor.setSelection(1, 4)
+            editor.replaceSelectionText("[酷]")
+            assertEquals("h[酷]o", editor.text.toString())
+            assertEquals(4, editor.selectionStart)
+            assertEquals(4, editor.selectionEnd)
+            editor.replaceSelectionText("[赞]")
+            assertEquals("h[酷][赞]o", editor.text.toString())
+            assertEquals(7, editor.selectionStart)
+            assertEquals(7, editor.selectionEnd)
+
+            editor.setText("hello")
+            editor.setSelection(4, 1)
+            editor.replaceSelectionText("[酷]")
+            assertEquals("h[酷]o", editor.text.toString())
+            assertEquals(4, editor.selectionStart)
+            assertEquals(4, editor.selectionEnd)
+            editor.replaceSelectionText("[赞]")
+            assertEquals("h[酷][赞]o", editor.text.toString())
+            assertEquals(7, editor.selectionStart)
+            assertEquals(7, editor.selectionEnd)
+
+            editor.filters = arrayOf(InputFilter.LengthFilter(6))
+            editor.setText("hello")
+            editor.setSelection(5)
+            editor.replaceSelectionText("[微笑]")
+            assertEquals("hello[", editor.text.toString())
+            assertEquals(6, editor.selectionStart)
+            assertEquals(6, editor.selectionEnd)
+
+            editor.setSelection(2)
+            editor.replaceSelectionText("[微笑]")
+            assertEquals("hello[", editor.text.toString())
+            assertEquals(2, editor.selectionStart)
+            assertEquals(2, editor.selectionEnd)
+
+            val watchedEditor = EditText(context).apply {
+                addTextChangedListener(EmojiTextWatcher(context, textSize, 0xFF0000FF.toInt()))
+            }
+            watchedEditor.setText("你好")
+            watchedEditor.setSelection(0, 2)
+            watchedEditor.replaceSelectionText("[牛牛爆赞]")
+            assertEquals("[牛牛爆赞]", watchedEditor.text.toString())
+            assertEquals(6, watchedEditor.selectionStart)
+            assertEquals(6, watchedEditor.selectionEnd)
+            assertEquals(
+                1,
+                watchedEditor.editableText.getSpans(0, watchedEditor.length(), CenteredImageSpan::class.java).size,
+            )
+
+            watchedEditor.replaceSelectionText("[微笑]")
+            assertEquals("[牛牛爆赞][微笑]", watchedEditor.text.toString())
+            assertEquals(10, watchedEditor.selectionStart)
+            assertEquals(10, watchedEditor.selectionEnd)
+            assertEquals(
+                2,
+                watchedEditor.editableText.getSpans(0, watchedEditor.length(), CenteredImageSpan::class.java).size,
+            )
+
+            watchedEditor.replaceSelectionText(" @alice #酷安#")
+            assertEquals(
+                2,
+                watchedEditor.editableText.getSpans(0, watchedEditor.length(), ForegroundColorSpan::class.java).size,
+            )
         }
     }
 }
