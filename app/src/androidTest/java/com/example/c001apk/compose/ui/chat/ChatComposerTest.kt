@@ -19,6 +19,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.matcher.ViewMatchers.withHint
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,6 +44,7 @@ class ChatComposerTest {
 
     @Test
     fun composerKeepsEmojiAttachmentsAndSendActions() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val actions = mutableListOf<String>()
         compose.setContent {
             C001apkComposeTheme(materialYou = false) {
@@ -65,8 +67,8 @@ class ChatComposerTest {
                 }
             }
         }
-        compose.onNodeWithContentDescription("选择表情").performClick()
-        val emoji = compose.onNodeWithContentDescription("收起表情").assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.emoji_pick)).performClick()
+        val emoji = compose.onNodeWithContentDescription(context.getString(R.string.emoji_collapse)).assertIsDisplayed()
         val emojiBounds = emoji.fetchSemanticsNode().boundsInRoot
         val inputBounds = compose.onNodeWithTag("chat_composer_input", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
@@ -75,15 +77,15 @@ class ChatComposerTest {
         assertTrue(inputBounds.left - emojiBounds.right >= minGap)
         assertEquals(inputBounds.center.y, emojiBounds.center.y, alignmentTolerance)
         emoji.performClick()
-        compose.onNodeWithContentDescription("选择图片").performClick()
-        compose.onNodeWithContentDescription("从文件选择图片").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.image_pick)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.image_pick_file)).performClick()
         var enteredText = ""
-        onView(withHint("写私信...")).perform(click(), typeText("hello"))
-        onView(withHint("写私信...")).check { view, _ ->
+        onView(withHint(R.string.chat_hint)).perform(click(), typeText("hello"))
+        onView(withHint(R.string.chat_hint)).check { view, _ ->
             enteredText = (view as android.widget.EditText).text.toString()
             assertTrue(enteredText.isNotBlank())
         }
-        compose.onNodeWithContentDescription("发送").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.action_send)).assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(listOf("image", "file", enteredText), actions) }
     }
 }
