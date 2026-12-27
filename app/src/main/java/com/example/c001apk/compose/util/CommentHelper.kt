@@ -79,14 +79,13 @@ class EmojiTextWatcher(
     }
 
     private fun setEmoticonSpan(spannable: Spannable, pattern: Pattern, start: Int, total: Int) {
+        // 整段替换时旧图片可能保留在原区间，按替换后的表情码重新生成。
+        spannable.getSpans(start, total, CenteredImageSpan::class.java).forEach(spannable::removeSpan)
         val matcher = pattern.matcher(spannable).region(start, total)
         while (matcher.find()) {
             val group = matcher.group()
             val matchStart = matcher.start()
             val matchEnd = matcher.end()
-            if (hasExactSpan(spannable, matchStart, matchEnd, CenteredImageSpan::class.java)) {
-                continue
-            }
             EmojiUtils.emojiMap[group]?.let {
                 AppCompatResources.getDrawable(context, it)?.let { emoji ->
                     if (group in listOf("[楼主]", "[层主]", "[置顶]"))

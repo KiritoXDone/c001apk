@@ -12,6 +12,7 @@ import android.widget.EditText
 import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
 import androidx.appcompat.view.ContextThemeWrapper
+import androidx.core.graphics.drawable.toBitmap
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.c001apk.compose.R
@@ -84,6 +85,7 @@ class MiuixEditorTest {
                 assertEquals("miuix 草稿 #话题#", editor.text.toString())
                 assertTrue(root.findViewById<View>(R.id.textInputLayout) is ReplyInputCardLayout)
                 assertTrue(root.findViewById<View>(R.id.checkBox) is ReplyVisibilityChipView)
+                assertEmojiReplacement(editor)
             }
         }
     }
@@ -181,5 +183,36 @@ class MiuixEditorTest {
                 watchedEditor.editableText.getSpans(0, watchedEditor.length(), ForegroundColorSpan::class.java).size,
             )
         }
+    }
+
+    @Test
+    fun replacingAnEntireEmojiUpdatesTheImageInPlainEditText() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            val context = ContextThemeWrapper(instrumentation.targetContext, R.style.Theme_C001apkCompose)
+            assertEmojiReplacement(EditText(context))
+        }
+    }
+
+    private fun assertEmojiReplacement(editor: EditText) {
+        editor.addTextChangedListener(EmojiTextWatcher(editor.context, editor.textSize, 0xFF0000FF.toInt()))
+        editor.setText("[微笑][酷]")
+        val text = editor.editableText
+        val adjacent = text.getSpans(4, 7, CenteredImageSpan::class.java).single()
+        val expected = adjacent.drawable.toBitmap()
+
+        editor.setSelection(0, 4)
+        editor.replaceSelectionText("[酷]")
+        assertEquals("[酷][酷]", text.toString())
+        val replacement = text.getSpans(0, 3, CenteredImageSpan::class.java).single()
+        assertTrue(expected.sameAs(replacement.drawable.toBitmap()))
+        assertEquals(3, text.getSpanStart(adjacent))
+
+        editor.filters = arrayOf(InputFilter.LengthFilter(7))
+        editor.setSelection(0, 3)
+        editor.replaceSelectionText("[牛牛爆赞]")
+        assertEquals("[牛牛爆[酷]", text.toString())
+        assertEquals(0, text.getSpans(0, 4, CenteredImageSpan::class.java).size)
+        assertEquals(4, text.getSpanStart(adjacent))
     }
 }

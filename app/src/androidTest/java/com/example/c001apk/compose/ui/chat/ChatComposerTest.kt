@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.chat
 
+import android.widget.EditText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,12 +16,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.matcher.ViewMatchers.withHint
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
+import com.example.c001apk.compose.util.EmojiUtils
+import com.example.c001apk.compose.view.CenteredImageSpan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import androidx.test.platform.app.InstrumentationRegistry
@@ -42,10 +46,7 @@ class ChatComposerTest {
         }
     }).around(compose)
 
-    @Test
-    fun composerKeepsEmojiAttachmentsAndSendActions() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val actions = mutableListOf<String>()
+    private fun showComposer(actions: MutableList<String>) {
         compose.setContent {
             C001apkComposeTheme(materialYou = false) {
                 Column(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
@@ -67,6 +68,13 @@ class ChatComposerTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun composerKeepsEmojiAttachmentsAndSendActions() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val actions = mutableListOf<String>()
+        showComposer(actions)
         compose.onNodeWithContentDescription(context.getString(R.string.emoji_pick)).performClick()
         val emoji = compose.onNodeWithContentDescription(context.getString(R.string.emoji_collapse)).assertIsDisplayed()
         val emojiBounds = emoji.fetchSemanticsNode().boundsInRoot
@@ -82,10 +90,37 @@ class ChatComposerTest {
         var enteredText = ""
         onView(withHint(R.string.chat_hint)).perform(click(), typeText("hello"))
         onView(withHint(R.string.chat_hint)).check { view, _ ->
-            enteredText = (view as android.widget.EditText).text.toString()
+            enteredText = (view as EditText).text.toString()
             assertTrue(enteredText.isNotBlank())
         }
         compose.onNodeWithContentDescription(context.getString(R.string.action_send)).assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(listOf("image", "file", enteredText), actions) }
+    }
+
+    @Test
+    fun replacingSelectedEmojiSendsTheDisplayedEmoji() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val actions = mutableListOf<String>()
+        showComposer(actions)
+        compose.onNodeWithContentDescription(context.getString(R.string.emoji_pick)).performClick()
+        compose.onNodeWithContentDescription("[微笑]").performClick()
+        lateinit var editor: EditText
+        onView(withHint(R.string.chat_hint)).check { view, _ ->
+            editor = view as EditText
+            assertEquals("[微笑]", editor.text.toString())
+        }
+        compose.runOnIdle { editor.setSelection(editor.length(), 0) }
+
+        val replacement = "[惊讶]"
+        compose.onNodeWithContentDescription(replacement).performClick()
+        compose.runOnIdle {
+            val text = editor.editableText
+            assertEquals(replacement, text.toString())
+            val span = text.getSpans(0, text.length, CenteredImageSpan::class.java).single()
+            val expected = requireNotNull(context.getDrawable(EmojiUtils.emojiMap.getValue(replacement)))
+            assertTrue(expected.toBitmap().sameAs(span.drawable.toBitmap()))
+        }
+        compose.onNodeWithContentDescription(context.getString(R.string.action_send)).performClick()
+        compose.runOnIdle { assertEquals(listOf(replacement), actions) }
     }
 }
