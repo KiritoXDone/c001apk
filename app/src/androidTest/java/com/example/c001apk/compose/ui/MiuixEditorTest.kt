@@ -16,12 +16,12 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.component.createMiuixLoadingDialog
+import com.example.c001apk.compose.ui.feed.reply.ReplyInputCardLayout
+import com.example.c001apk.compose.ui.feed.reply.ReplyVisibilityChipView
 import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.EmojiTextWatcher
 import com.example.c001apk.compose.util.replaceSelectionText
 import com.example.c001apk.compose.view.CenteredImageSpan
-import com.example.c001apk.compose.view.MiuixCheckboxView
-import com.example.c001apk.compose.view.MiuixInputLayout
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -82,8 +82,8 @@ class MiuixEditorTest {
                 editor.setSelection(editor.length())
                 editor.editableText.append(" #话题#")
                 assertEquals("miuix 草稿 #话题#", editor.text.toString())
-                assertTrue(root.findViewById<View>(R.id.textInputLayout) is MiuixInputLayout)
-                assertTrue(root.findViewById<View>(R.id.checkBox) is MiuixCheckboxView)
+                assertTrue(root.findViewById<View>(R.id.textInputLayout) is ReplyInputCardLayout)
+                assertTrue(root.findViewById<View>(R.id.checkBox) is ReplyVisibilityChipView)
             }
         }
     }
