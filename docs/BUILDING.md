@@ -12,6 +12,8 @@
 sdk.dir=<本机 Android SDK 路径>
 ```
 
+当 Miuix 使用 GitHub Packages 快照版本时，本地构建需通过环境变量 `GITHUB_TOKEN`（或 `GPR_KEY`）、被忽略的 `local.properties` 或已授权 `read:packages` 的 GitHub CLI（`gh auth refresh -s read:packages`）提供令牌（可选配置 `GITHUB_ACTOR` 或 `GPR_USER`）；GitHub Actions 会自动复用 `GITHUB_TOKEN`。
+
 安装 SDK 组件：
 
 ```sh
