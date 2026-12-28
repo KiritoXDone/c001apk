@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.MiuixNavigationRail
@@ -43,6 +44,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class MainRailLayoutTest {
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val compose = createComposeRule()
     @get:Rule val rule: RuleChain = RuleChain.outerRule(object : ExternalResource() {
         override fun before() {
@@ -95,10 +97,10 @@ class MainRailLayoutTest {
         compose.runOnIdle { mainList.requestScrollToItem(12); readingList.requestScrollToItem(17) }
         compose.waitForIdle()
         val before = compose.onNodeWithTag("reading").fetchSemanticsNode().boundsInRoot.width
-        compose.onNodeWithContentDescription("收起信息流").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.sidebar_hide)).performClick()
         val expanded = compose.onNodeWithTag("reading").fetchSemanticsNode().boundsInRoot.width
         assertTrue(expanded > before)
-        compose.onNodeWithContentDescription("显示信息流").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.sidebar_show)).performClick()
         compose.runOnIdle {
             assertEquals(12, mainList.firstVisibleItemIndex)
             assertEquals(17, readingList.firstVisibleItemIndex)
@@ -170,25 +172,25 @@ class MainRailLayoutTest {
     @Test
     fun selectionReselectionAndBadgeWorkAcrossWideAndCompactLayouts() {
         showLayout()
-        compose.onNodeWithText("关注").performClick()
+        compose.onNodeWithText(context.getString(R.string.follow)).performClick()
         compose.runOnIdle {
             assertEquals(1, state.selectedIndex)
             assertFalse(state.followRefreshing)
         }
-        compose.onNodeWithText("关注").performClick()
+        compose.onNodeWithText(context.getString(R.string.follow)).performClick()
         compose.runOnIdle { assertTrue(state.followRefreshing) }
         compose.onNodeWithText("3", useUnmergedTree = true).assertIsDisplayed()
         compose.runOnIdle { wide.value = false }
         compose.runOnIdle { assertEquals(1, state.selectedIndex) }
-        compose.onNodeWithText("我的").performClick()
+        compose.onNodeWithText(context.getString(R.string.profile)).performClick()
         compose.runOnIdle {
             assertEquals(2, state.selectedIndex)
             assertEquals(0, badge.intValue)
         }
         compose.runOnIdle { wide.value = true }
         compose.runOnIdle { assertEquals(2, state.selectedIndex) }
-        compose.onNodeWithText("主页").performClick()
-        compose.onNodeWithText("主页").performClick()
+        compose.onNodeWithText(context.getString(R.string.home)).performClick()
+        compose.onNodeWithText(context.getString(R.string.home)).performClick()
         compose.runOnIdle { assertTrue(state.homeRefreshing) }
     }
 }

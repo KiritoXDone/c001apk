@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
 import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
@@ -31,6 +32,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class NavigationOrderTest {
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val compose = createComposeRule()
     @get:Rule val rule: RuleChain = RuleChain.outerRule(object : ExternalResource() {
         override fun before() {
@@ -111,9 +113,9 @@ class NavigationOrderTest {
                     if (style == 1 || style == 3) compose.onNodeWithContentDescription(label, substring = style == 3)
                     else compose.onNodeWithText(label)
                 }
-                val home = node("主页").fetchSemanticsNode().boundsInRoot
-                val follow = node("关注").fetchSemanticsNode().boundsInRoot
-                val profile = node("我的").fetchSemanticsNode().boundsInRoot
+                val home = node(context.getString(R.string.home)).fetchSemanticsNode().boundsInRoot
+                val follow = node(context.getString(R.string.follow)).fetchSemanticsNode().boundsInRoot
+                val profile = node(context.getString(R.string.profile)).fetchSemanticsNode().boundsInRoot
                 val positions = listOf(home, follow, profile)
                 for (i in 0..1) {
                     val first = positions[newOrder[i]]
@@ -124,17 +126,17 @@ class NavigationOrderTest {
                 // Badge remains spatially attached to Profile even when Profile moves to the first slot.
                 val badge = compose.onNodeWithText("3", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
                 if (style != 2) assertTrue(kotlin.math.abs(badge.center.x - profile.center.x) < 130f)
-                node("关注").performClick()
-                node("关注").performClick()
+                node(context.getString(R.string.follow)).performClick()
+                node(context.getString(R.string.follow)).performClick()
                 compose.runOnIdle {
                     assertEquals(1, selected.intValue)
                     assertTrue(state.followRefreshing)
                     assertFalse(state.homeRefreshing)
                 }
-                node("我的").performClick()
+                node(context.getString(R.string.profile)).performClick()
                 compose.runOnIdle { assertEquals(2, selected.intValue); assertEquals(0, unread.intValue) }
-                node("主页").performClick()
-                node("主页").performClick()
+                node(context.getString(R.string.home)).performClick()
+                node(context.getString(R.string.home)).performClick()
                 compose.runOnIdle { assertEquals(0, selected.intValue); assertTrue(state.homeRefreshing) }
             }
         }
