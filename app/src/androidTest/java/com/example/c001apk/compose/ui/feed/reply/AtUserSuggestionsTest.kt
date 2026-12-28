@@ -65,16 +65,15 @@ class AtUserSuggestionsTest {
                 }
             }
         }
-        compose.onNodeWithText("山海", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("同学").performClick()
+        val displayName = context.getString(R.string.user_remark_display, "同学", "山海")
+        compose.onNodeWithText(displayName).performClick()
         compose.runOnIdle {
             assertEquals("山海", selected?.username)
             selected = null
             recent = listOf(RecentAtUser(avatar = "", username = "山海"))
         }
         compose.onNodeWithText(context.getString(R.string.mention_recent)).assertIsDisplayed()
-        compose.onNodeWithText("山海", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("同学").performClick()
+        compose.onNodeWithText(displayName).performClick()
         compose.runOnIdle { assertEquals("山海", selected?.username) }
     }
 

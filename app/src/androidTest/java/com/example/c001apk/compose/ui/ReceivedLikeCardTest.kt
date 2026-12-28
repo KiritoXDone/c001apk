@@ -45,10 +45,10 @@ class ReceivedLikeCardTest {
         val users = mutableListOf<String>()
         val links = mutableListOf<String>()
         val copied = mutableListOf<String?>()
-        val displayName = "同学"
+        val displayName = context.getString(R.string.user_remark_display, "同学", "点赞人一")
         compose.setContent {
             C001apkComposeTheme(materialYou = false, fontScale = 1.3f) {
-                CompositionLocalProvider(LocalUserRemarks provides mapOf("liker1" to displayName)) {
+                CompositionLocalProvider(LocalUserRemarks provides mapOf("liker1" to "同学")) {
                     Column(Modifier.width(280.dp)) {
                         rows.forEachIndexed { index, row ->
                             FeedListEntry(
@@ -67,7 +67,6 @@ class ReceivedLikeCardTest {
             }
         }
         compose.onNodeWithText(displayName).assertIsDisplayed()
-        compose.onNodeWithText("点赞人一", substring = true).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.notice_liked_post)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.notice_liked_reply)).assertIsDisplayed()
         compose.onNodeWithText("999", substring = true).assertDoesNotExist()

@@ -127,8 +127,7 @@ class RelationshipSearchTest {
             ownsList.value = false
         }
         compose.onNodeWithTag("edit_remark_21").assertDoesNotExist()
-        compose.onNodeWithText("小李", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("小组长").performClick()
+        compose.onNodeWithText("小李", substring = true).performClick()
         compose.runOnIdle {
             assertEquals("21", opened)
             active.value = user
@@ -150,7 +149,6 @@ class RelationshipSearchTest {
         val field = compose.onNodeWithTag("relationship_query")
         field.performTextReplacement("小李")
         compose.onNodeWithTag("relationship_user_21").assertIsDisplayed()
-        compose.onNodeWithText("小组长").assertIsDisplayed()
         compose.onNodeWithTag("relationship_user_37").assertDoesNotExist()
         field.performTextReplacement("组长")
         field.performImeAction()
