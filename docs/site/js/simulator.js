@@ -167,6 +167,7 @@ const ICONS = {
   chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>`,
   heart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.3a2 2 0 0 0 2-1.7l1.4-9a2 2 0 0 0-2-2.3H14Z" stroke-linejoin="round"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>`,
   reply: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>`,
+  splitPane: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/></svg>`,
 };
 
 export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
@@ -176,6 +177,8 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
 
   const state = {
     formFactor: "phone", // phone | tablet
+    tabletDetailMode: "browse", // browse (list + spacious single detail) | split (full dual-column reading)
+    tabletSettingsPane: "appearance", // appearance | content | mcp | about
     topBarStyle: "os4", // os4 | classic_contour | classic
     bottomBarStyle: "os4", // os4 | liquid_glass | floating | classic
     mainPage: "home", // home | follow | me | settings | appearance | mcp | about
@@ -202,33 +205,28 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
   let tabPillTracker = null;
   let bottomPillTracker = null;
 
+  function isSettingsPage() {
+    return ["settings", "appearance", "mcp", "about"].includes(state.mainPage);
+  }
+
   function applyShellAttrs() {
-    shell.classList.toggle("is-tablet", state.formFactor === "tablet");
+    const isTablet = state.formFactor === "tablet";
+    const isTabletSettings = isTablet && isSettingsPage();
+    const isTabletSplit = isTablet && !isTabletSettings && state.tabletDetailMode === "split";
+    const activeTabletTab = isTabletSettings ? "settings" : state.tabletDetailMode;
+
+    shell.classList.toggle("is-tablet", isTablet);
+    shell.classList.toggle("is-tablet-settings", isTabletSettings);
+    shell.classList.toggle("is-tablet-split", isTabletSplit);
     screen.setAttribute("data-sim-top", state.topBarStyle);
     screen.setAttribute("data-sim-bottom", state.bottomBarStyle);
 
-    document.querySelectorAll("[data-sim-form]").forEach((b) =>
-      b.classList.toggle("is-active", b.dataset.simForm === state.formFactor),
-    );
     document.querySelectorAll("[data-sim-bottom-ctrl]").forEach((b) =>
       b.classList.toggle("is-active", b.dataset.simBottomCtrl === state.bottomBarStyle),
     );
-    document.querySelectorAll("[data-sim-top-ctrl]").forEach((b) =>
-      b.classList.toggle("is-active", b.dataset.simTopCtrl === state.topBarStyle),
+    document.querySelectorAll("[data-sim-tablet-mode]").forEach((b) =>
+      b.classList.toggle("is-active", b.dataset.simTabletMode === activeTabletTab),
     );
-    document.querySelectorAll("[data-sim-jump]").forEach((b) => {
-      const target = b.dataset.simJump;
-      const isMatch =
-        (target === "feed" && state.mainPage === "home" && state.homeTab === "feed" && !state.detailOpen) ||
-        (target === "hot" && state.mainPage === "home" && state.homeTab === "hot" && !state.detailOpen) ||
-        (target === "tech" && state.mainPage === "home" && state.homeTab === "tech" && !state.detailOpen) ||
-        (target === "coolpic" && state.mainPage === "home" && state.homeTab === "coolpic" && !state.detailOpen) ||
-        (target === "article" && state.detailOpen) ||
-        (target === "follow" && state.mainPage === "follow") ||
-        (target === "me" && state.mainPage === "me") ||
-        (target === "settings" && ["settings", "appearance", "mcp", "about"].includes(state.mainPage));
-      b.classList.toggle("is-active", isMatch);
-    });
   }
 
   function renderMainScrollContent() {
@@ -242,6 +240,7 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
     }
     if (state.mainPage === "follow") return renderFollowPage();
     if (state.mainPage === "me") return renderMePage();
+    if (state.formFactor === "tablet" && isSettingsPage()) return renderTabletSettingsSidebar();
     if (state.mainPage === "settings") return renderSettingsPage();
     if (state.mainPage === "appearance") return renderAppearancePage();
     if (state.mainPage === "mcp") return renderMcpPage();
@@ -303,7 +302,7 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
   function renderFeedTab() {
     const banners = [
       { eyebrow: "机主专属活动", title: "vivo X500 系列光影集", pill: "晒样张赢好礼 · 点击切换" },
-      { eyebrow: "Miuix OS4 现已默认", title: "渐进模糊 × 宽屏双栏阅读", pill: "c001apk v1.9.0 原生体验" },
+      { eyebrow: "Miuix OS4 现已默认", title: "渐进模糊 × 宽屏双栏阅读", pill: "c001apk v1.9.2 原生体验" },
     ];
     const b = banners[state.bannerIdx % banners.length];
     return `
@@ -443,8 +442,8 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
 
   function renderAppsTab() {
     const apps = [
-      { name: "c001apk", ver: "v1.9.0 · Miuix OS4", score: "9.8", bg: "#244675", mark: "∞" },
-      { name: "Miuix Demo", ver: "0.9.5-rc06 · KMP", score: "9.6", bg: "#3482ff", mark: "M" },
+      { name: "c001apk", ver: "v1.9.2 · Miuix OS4", score: "9.8", bg: "#244675", mark: "∞" },
+      { name: "Miuix Demo", ver: "0.9.5-rc07 · KMP", score: "9.6", bg: "#3482ff", mark: "M" },
       { name: "Tailscale", ver: "虚拟组网 · MCP 远程访问", score: "9.5", bg: "#2d3440", mark: "TS" },
       { name: "KernelSU Next", ver: "内核级权限管理", score: "9.4", bg: "#1f7a53", mark: "K" },
     ];
@@ -595,11 +594,79 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
           <span class="sim-pref-val">${ICONS.chevron.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="14" height="14"')}</span>
         </button>
         <button type="button" class="sim-pref-row" data-sim-nav-page="about">
-          <div class="sim-pref-left"><div><div class="sim-pref-title">${i18n.t("sim.about")}</div><div class="sim-pref-sub">HyperOS 流光背景 · v1.9.0</div></div></div>
+          <div class="sim-pref-left"><div><div class="sim-pref-title">${i18n.t("sim.about")}</div><div class="sim-pref-sub">HyperOS 流光背景 · v1.9.2</div></div></div>
           <span class="sim-pref-val">${ICONS.chevron.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="14" height="14"')}</span>
         </button>
       </div>
     `;
+  }
+
+  function renderTabletSettingsSidebar() {
+    const langLabel = { "zh-CN": "简体中文", "zh-TW": "繁體中文", en: "English", ja: "日本語", ko: "한국어" }[i18n.lang] || "简体中文";
+    const panes = [
+      { id: "appearance", title: i18n.t("sim.appearance"), sub: "主题配色与 OS4 栏样式" },
+      { id: "content", title: "内容与 AI 偏好", sub: "AI 总结、长动态与酷币折叠" },
+      { id: "mcp", title: i18n.t("sim.mcp"), sub: state.mcpRunning ? "运行中 · :18080" : "已停止" },
+      { id: "about", title: i18n.t("sim.about"), sub: "v1.9.2 · Miuix OS4" },
+    ];
+    return `
+      <div class="sim-large-title">${i18n.t("sim.settings")}</div>
+      <div class="sim-pref-group">
+        ${panes
+          .map(
+            (p) => `
+          <button type="button" class="sim-pref-row${state.tabletSettingsPane === p.id ? " is-selected" : ""}" data-tablet-settings-pane="${p.id}">
+            <div class="sim-pref-left">
+              <div>
+                <div class="sim-pref-title">${p.title}</div>
+                <div class="sim-pref-sub">${p.sub}</div>
+              </div>
+            </div>
+            <span class="sim-pref-val">${ICONS.chevron.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="14" height="14"')}</span>
+          </button>`,
+          )
+          .join("")}
+      </div>
+      <div class="sim-pref-group">
+        <button type="button" class="sim-pref-row" data-cycle-lang>
+          <div class="sim-pref-left"><div><div class="sim-pref-title">界面语言</div><div class="sim-pref-sub">五种语言实时切换</div></div></div>
+          <span class="sim-pref-val">${langLabel} ↕</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function renderContentPrefsPage() {
+    return `
+      <div class="sim-large-title">内容与 AI 偏好</div>
+      <div class="sim-pref-group">
+        <div class="sim-pref-row">
+          <div class="sim-pref-left"><div><div class="sim-pref-title">启用 AI 总结</div><div class="sim-pref-sub">在详情页流式生成 AI 摘要卡片</div></div></div>
+          <button type="button" class="miuix-switch" role="switch" aria-checked="${state.enableAiSummary}" data-sim-toggle="enableAiSummary" aria-label="启用 AI 总结"></button>
+        </div>
+        <div class="sim-pref-row">
+          <div class="sim-pref-left"><div><div class="sim-pref-title">折叠过长动态</div><div class="sim-pref-sub">信息流自动收起超长文本</div></div></div>
+          <button type="button" class="miuix-switch" role="switch" aria-checked="${state.foldLongFeeds}" data-sim-toggle="foldLongFeeds" aria-label="折叠过长动态"></button>
+        </div>
+        <div class="sim-pref-row">
+          <div class="sim-pref-left"><div><div class="sim-pref-title">自动折叠酷币评论</div><div class="sim-pref-sub">合并仅含酷币表情的回复</div></div></div>
+          <button type="button" class="miuix-switch" role="switch" aria-checked="${state.foldCoinReplies}" data-sim-toggle="foldCoinReplies" aria-label="自动折叠酷币评论"></button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTabletSettingsDetail() {
+    if (state.tabletSettingsPane === "about") {
+      return `<div class="sim-tablet-settings-pane is-about-pane">${renderAboutPage()}</div>`;
+    }
+    const content =
+      state.tabletSettingsPane === "mcp"
+        ? renderMcpPage()
+        : state.tabletSettingsPane === "content"
+          ? renderContentPrefsPage()
+          : renderAppearancePage();
+    return `<div class="sim-tablet-settings-pane"><div class="sim-tablet-settings-inner">${content}</div></div>`;
   }
 
   function renderAppearancePage() {
@@ -691,7 +758,7 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
       <div class="sim-about-screen">
         <img src="assets/favicon.svg" alt="c001apk" style="width:72px;height:72px;border-radius:20px;margin-bottom:12px;box-shadow:0 12px 28px rgba(36,70,117,.3)">
         <div style="font-size:28px;font-weight:800;letter-spacing:-.03em;margin-bottom:2px">c001apk</div>
-        <div style="font-size:12.5px;color:var(--on-surface-secondary);margin-bottom:22px">v1.9.0 · Miuix OS4</div>
+        <div style="font-size:12.5px;color:var(--on-surface-secondary);margin-bottom:22px">v1.9.2 · Miuix OS4</div>
         <div class="sim-pref-group" style="width:100%;background:var(--hero-card-bg);backdrop-filter:var(--glass-blur);text-align:left">
           <div class="sim-pref-row"><div class="sim-pref-title">自动检查更新</div><button type="button" class="miuix-switch" role="switch" aria-checked="true" aria-label="自动检查更新"></button></div>
           <div class="sim-pref-row"><div class="sim-pref-title">项目主页</div><span class="sim-pref-val">KiritoXDone/c001apk</span></div>
@@ -701,7 +768,7 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
     `;
   }
 
-  function renderDetailBody(post, isTabletSplit) {
+  function renderDetailBody(post, layoutMode = "phone") {
     const totalVotes = post.poll
       ? post.poll.options.reduce((sum, o, idx) => sum + o.votes + (state.votedOption === idx ? 1 : 0), 0)
       : 0;
@@ -814,11 +881,17 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
         .join("")}
     `;
 
-    if (isTabletSplit) {
+    if (layoutMode === "split") {
       return `
         <div class="sim-detail-columns">
           <div class="sim-detail-col">${articleCol}</div>
           <div class="sim-detail-col">${commentsCol}</div>
+        </div>`;
+    }
+    if (layoutMode === "single") {
+      return `
+        <div class="sim-detail-single">
+          <div class="sim-detail-inner">${articleCol}${commentsCol}</div>
         </div>`;
     }
     return `<div class="sim-scroll is-detail-scroll">${articleCol}${commentsCol}</div>`;
@@ -826,7 +899,10 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
 
   function render() {
     const isHome = state.mainPage === "home";
-    const isSubSetting = ["settings", "appearance", "mcp", "about"].includes(state.mainPage);
+    const isSubSetting = isSettingsPage();
+    const isTablet = state.formFactor === "tablet";
+    const isTabletSettings = isTablet && isSubSetting;
+    const isTabletSplit = isTablet && !isTabletSettings && state.tabletDetailMode === "split";
     const activePost = FEED_POSTS.find((p) => p.id === state.activePostId) || FEED_POSTS[0];
     const pageTitle = {
       home: i18n.t("sim.home"),
@@ -854,6 +930,11 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
     ];
 
     const isTechLayout = isHome && state.homeTab === "tech";
+    const rightPaneTitle = isTabletSettings
+      ? ""
+      : isTabletSplit
+        ? `${i18n.t("sim.article")} · ${i18n.t("studio.tabletSplit")}`
+        : i18n.t("sim.article");
 
     screen.innerHTML = `
       <div class="sim-status-bar">
@@ -867,23 +948,23 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
           ${navItems
             .map(
               (item) => `
-            <button type="button" class="sim-rail-item${state.mainPage === item.id || (item.id === "me" && isSubSetting) ? " is-active" : ""}" data-sim-nav-page="${item.id}">
+            <button type="button" class="sim-rail-item${state.mainPage === item.id ? " is-active" : ""}" data-sim-nav-page="${item.id}">
               ${item.icon}<span>${item.label}</span>
             </button>`,
             )
             .join("")}
           <div class="sim-rail-spacer"></div>
           <button type="button" class="sim-rail-item" data-open-search aria-label="搜索">${ICONS.search}<span>搜索</span></button>
-          <button type="button" class="sim-rail-item${isSubSetting ? " is-active" : ""}" data-sim-nav-page="settings" aria-label="设置">${ICONS.settings}<span>设置</span></button>
+          <button type="button" class="sim-rail-item${isSubSetting ? " is-active" : ""}" data-sim-nav-page="settings" aria-label="设置">${ICONS.settings}<span>${i18n.t("sim.settings")}</span></button>
         </aside>
 
         <div class="sim-panes">
           <div class="sim-main-pane">
-            <div class="sim-topbar-wrap ${state.mainPage === "about" ? "" : themeState.blur ? "has-progressive-blur" : "is-solid-top"}${state.titleCollapsed && isHome ? " is-title-collapsed" : ""}" id="sim-topbar">
+            <div class="sim-topbar-wrap ${state.mainPage === "about" && !isTablet ? "" : themeState.blur ? "has-progressive-blur" : "is-solid-top"}${state.titleCollapsed && isHome ? " is-title-collapsed" : ""}" id="sim-topbar">
               <div class="sim-title-row">
                 <div class="sim-top-left">
                   ${
-                    isSubSetting
+                    isSubSetting && !isTablet
                       ? `<button type="button" class="sim-top-icon-btn" data-sim-back aria-label="返回">${ICONS.back}</button>`
                       : ""
                   }
@@ -942,17 +1023,35 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
             }
           </div>
 
-          <!-- Wide-Screen Split Detail Pane (Tablet Mode) -->
+          <!-- Wide-Screen Detail / Settings Right Pane (Tablet Mode) -->
           <div class="sim-split-detail">
-            <div class="sim-topbar-wrap ${themeState.blur ? "has-progressive-blur" : "is-solid-top"}">
-              <div class="sim-title-row">
-                <span class="sim-top-title">${i18n.t("sim.article")} · 宽屏独立双栏</span>
-                <div class="sim-top-right">
-                  <button type="button" class="sim-top-icon-btn" data-open-post-menu="${activePost.id}" aria-label="更多操作">${ICONS.more}</button>
-                </div>
-              </div>
-            </div>
-            ${renderDetailBody(activePost, true)}
+            ${
+              isTabletSettings
+                ? renderTabletSettingsDetail()
+                : `
+                  <div class="sim-topbar-wrap ${themeState.blur ? "has-progressive-blur" : "is-solid-top"}">
+                    <div class="sim-title-row">
+                      <div class="sim-top-left">
+                        ${
+                          isTabletSplit
+                            ? `<button type="button" class="sim-top-icon-btn" data-tablet-mode-toggle="browse" aria-label="返回列表">${ICONS.back}</button>`
+                            : ""
+                        }
+                      </div>
+                      <span class="sim-top-title">${rightPaneTitle}</span>
+                      <div class="sim-top-right">
+                        ${
+                          isTabletSplit
+                            ? ""
+                            : `<button type="button" class="sim-top-pill-btn" data-tablet-mode-toggle="split">${ICONS.splitPane}<span>${i18n.t("sim.splitRead")}</span></button>`
+                        }
+                        <button type="button" class="sim-top-icon-btn" data-open-post-menu="${activePost.id}" aria-label="更多操作">${ICONS.more}</button>
+                      </div>
+                    </div>
+                  </div>
+                  ${renderDetailBody(activePost, isTabletSplit ? "split" : "single")}
+                `
+            }
           </div>
         </div>
       </div>
@@ -970,7 +1069,7 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
             </div>
           </div>
         </div>
-        ${renderDetailBody(activePost, false)}
+        ${renderDetailBody(activePost, "phone")}
       </div>
 
       <!-- In-device Sheet Modal (Ratings / Search / History / Post Glass Menu) -->
@@ -1118,8 +1217,8 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
       { label: "【酷周报•2652】红米 Note 18 / AI 总结", action: () => openPost("kuzhoubao") },
       { label: "黄山冬雪云海 HDR & 实况样张", action: () => openPost("huangshan") },
       { label: "小米 18 · 评分详情 (9.4)", action: () => { state.mainPage = "home"; state.homeTab = "tech"; render(); openRatingSheet("hot", 0, false); } },
-      { label: "设置 → 外观（OS4 / 液态玻璃 / 主题色）", action: () => { state.mainPage = "appearance"; render(); } },
-      { label: "设置 → MCP 服务（Streamable HTTP）", action: () => { state.mainPage = "mcp"; render(); } },
+      { label: "设置 → 外观（OS4 / 液态玻璃 / 主题色）", action: () => { state.mainPage = "appearance"; state.tabletSettingsPane = "appearance"; render(); } },
+      { label: "设置 → MCP 服务（Streamable HTTP）", action: () => { state.mainPage = "mcp"; state.tabletSettingsPane = "mcp"; render(); } },
     ];
     const renderList = (q) => {
       const filtered = items.filter((it) => !q || it.label.toLowerCase().includes(q.toLowerCase()));
@@ -1216,11 +1315,34 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
       btn.addEventListener("click", () => {
         if (bottomPillTracker?.dragMoved) return;
         const next = btn.dataset.simNavPage;
-        if (next === state.mainPage && !state.detailOpen) return;
+        if (state.formFactor === "tablet") {
+          state.tabletDetailMode = "browse";
+          if (["appearance", "mcp", "about"].includes(next)) {
+            state.tabletSettingsPane = next;
+          }
+        }
+        if (next === state.mainPage && !state.detailOpen && state.formFactor !== "tablet") return;
         state.detailOpen = false;
         state.mainPage = next;
         state.titleCollapsed = false;
         render();
+      });
+    });
+
+    // Tablet Settings category selection
+    screen.querySelectorAll("[data-tablet-settings-pane]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tabletSettingsPane = btn.dataset.tabletSettingsPane;
+        render();
+      });
+    });
+
+    // In-device Tablet reading mode toggle (Browse List+Detail <-> Full Split-Pane Reading)
+    screen.querySelectorAll("[data-tablet-mode-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tabletDetailMode = btn.dataset.tabletModeToggle;
+        render();
+        setTimeout(() => tabPillTracker?.remeasure(), 120);
       });
     });
 
@@ -1441,74 +1563,163 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
     });
   }
 
-  // External Studio Control Strip bindings
-  document.querySelectorAll("[data-sim-form]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.formFactor = btn.dataset.simForm;
-      if (state.formFactor === "tablet") state.detailOpen = false;
-      render();
-      setTimeout(() => {
-        tabPillTracker?.remeasure();
-        bottomPillTracker?.remeasure();
-      }, 420);
-    });
-  });
+  function closeOverlays() {
+    document.getElementById("sim-modal-backdrop")?.classList.remove("is-open");
+    document.getElementById("sim-image-viewer")?.classList.remove("is-open", "is-zoomed");
+  }
 
+  function scheduleRemeasure() {
+    setTimeout(() => {
+      tabPillTracker?.remeasure();
+      bottomPillTracker?.remeasure();
+    }, 360);
+    setTimeout(() => {
+      tabPillTracker?.remeasure();
+      bottomPillTracker?.remeasure();
+    }, 760);
+  }
+
+  function applyStageScene(scene) {
+    closeOverlays();
+    state.titleCollapsed = false;
+
+    if (scene === "os4") {
+      state.formFactor = "phone";
+      state.mainPage = "home";
+      state.homeTab = "feed";
+      state.detailOpen = false;
+      render();
+      scheduleRemeasure();
+      return;
+    }
+
+    if (scene === "reading-article") {
+      state.formFactor = "phone";
+      state.mainPage = "home";
+      state.homeTab = "feed";
+      state.activePostId = "kuzhoubao";
+      state.detailOpen = true;
+      render();
+      streamAiSummary("kuzhoubao");
+      return;
+    }
+
+    if (scene === "reading-tech") {
+      state.formFactor = "phone";
+      state.mainPage = "home";
+      state.homeTab = "tech";
+      state.detailOpen = false;
+      render();
+      scheduleRemeasure();
+      openRatingSheet("hot", 0, false);
+      return;
+    }
+
+    if (scene === "reading-coolpic") {
+      state.formFactor = "phone";
+      state.mainPage = "home";
+      state.homeTab = "coolpic";
+      state.detailOpen = false;
+      render();
+      scheduleRemeasure();
+      return;
+    }
+
+    if (scene === "tablet-browse") {
+      state.formFactor = "tablet";
+      state.mainPage = "home";
+      state.homeTab = "feed";
+      state.detailOpen = false;
+      state.tabletDetailMode = "browse";
+      render();
+      scheduleRemeasure();
+      return;
+    }
+
+    if (scene === "tablet-split") {
+      state.formFactor = "tablet";
+      state.mainPage = "home";
+      state.detailOpen = false;
+      state.tabletDetailMode = "split";
+      render();
+      scheduleRemeasure();
+      return;
+    }
+
+    if (scene === "tablet-settings") {
+      state.formFactor = "tablet";
+      state.mainPage = "settings";
+      state.tabletSettingsPane = "appearance";
+      state.detailOpen = false;
+      state.tabletDetailMode = "browse";
+      render();
+      scheduleRemeasure();
+    }
+  }
+
+  // External Stage Control Bindings
   document.querySelectorAll("[data-sim-bottom-ctrl]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.bottomBarStyle = btn.dataset.simBottomCtrl;
       if (state.formFactor === "tablet") state.formFactor = "phone";
+      state.detailOpen = false;
       render();
+      scheduleRemeasure();
       if (state.bottomBarStyle === "liquid_glass") {
         onToast?.("已切换液态玻璃底栏：按住底部胶囊左右拖动试试！");
       }
     });
   });
 
-  document.querySelectorAll("[data-sim-top-ctrl]").forEach((btn) => {
+  document.querySelectorAll("[data-sim-tablet-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.topBarStyle = btn.dataset.simTopCtrl;
-      render();
-    });
-  });
-
-  document.querySelectorAll("[data-sim-jump]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.simJump;
-      state.titleCollapsed = false;
-      if (["feed", "hot", "tech", "coolpic"].includes(target)) {
-        state.detailOpen = false;
-        state.mainPage = "home";
-        state.homeTab = target;
-        render();
-      } else if (target === "article") {
-        state.mainPage = "home";
-        state.homeTab = "feed";
-        openPost("kuzhoubao");
-      } else if (target === "follow") {
-        state.detailOpen = false;
-        state.mainPage = "follow";
-        render();
-      } else if (target === "me") {
-        state.detailOpen = false;
-        state.mainPage = "me";
-        render();
-      } else if (target === "settings") {
-        state.detailOpen = false;
-        state.mainPage = "settings";
-        render();
+      const mode = btn.dataset.simTabletMode;
+      if (mode === "settings") {
+        applyStageScene("tablet-settings");
+      } else if (mode === "split") {
+        applyStageScene("tablet-split");
+      } else {
+        applyStageScene("tablet-browse");
       }
     });
   });
+
+  let lastTabletMorph = false;
+
+  function setContinuousMorph(at) {
+    const shouldBeTablet = at >= 0.45;
+    if (shouldBeTablet !== lastTabletMorph) {
+      lastTabletMorph = shouldBeTablet;
+      state.formFactor = shouldBeTablet ? "tablet" : "phone";
+      if (shouldBeTablet) {
+        state.detailOpen = false;
+      } else if (isSettingsPage()) {
+        state.mainPage = "home";
+      }
+      render();
+      scheduleRemeasure();
+    }
+    const splitPane = screen.querySelector(".sim-split-detail");
+    if (splitPane && shouldBeTablet) {
+      const paneFade = Math.min(1, Math.max(0, (at - 0.45) / 0.22));
+      splitPane.style.opacity = paneFade.toFixed(3);
+    }
+  }
 
   render();
 
   return {
     rerender: () => render(),
+    applyStageScene,
+    setContinuousMorph,
     setBarStyles: ({ top, bottom }) => {
       if (top) state.topBarStyle = top;
-      if (bottom) state.bottomBarStyle = bottom;
+      if (bottom) {
+        state.bottomBarStyle = bottom;
+        state.formFactor = "phone";
+      }
       render();
+      scheduleRemeasure();
     },
   };
 }

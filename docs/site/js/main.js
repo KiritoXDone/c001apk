@@ -1,7 +1,8 @@
-// Main orchestrator for c001apk Miuix OS4 Homepage.
+// Main orchestrator for c001apk Miuix OS4 Continuous Element-Flow Homepage.
 
 import { FlowLightRenderer } from "./flowlight.js";
 import { createI18n, LANGUAGES } from "./i18n.js";
+import { initFlowMotion } from "./motion.js";
 import { initReleases } from "./releases.js";
 import { initSimulator } from "./simulator.js";
 import { SpringPillTracker } from "./spring.js";
@@ -66,7 +67,6 @@ function init() {
     localStorage.setItem("c001apk_accent", themeState.accent);
     localStorage.setItem("c001apk_blur", String(themeState.blur));
 
-    // Sync popup buttons & hero switch
     document.querySelectorAll("[data-theme-mode]").forEach((b) => {
       const m = b.dataset.themeMode;
       const active =
@@ -79,7 +79,6 @@ function init() {
       b.classList.toggle("is-active", b.dataset.accentChoice === themeState.accent);
     });
     document.getElementById("popup-blur-switch")?.setAttribute("aria-checked", String(themeState.blur));
-    document.getElementById("hero-dark-switch")?.setAttribute("aria-checked", String(themeState.theme === "dark"));
 
     flowLight?.syncTheme();
     simulator?.rerender();
@@ -90,7 +89,6 @@ function init() {
     applyTheme();
   }
 
-  // Initialize simulator
   simulator = initSimulator({
     themeState,
     onThemeChange: updateTheme,
@@ -98,7 +96,6 @@ function init() {
     onToast: showToast,
   });
 
-  // Apply initial theme & i18n
   applyTheme();
   i18n.applyDom();
 
@@ -118,49 +115,26 @@ function init() {
     showToast("c001apk · 原生 AnimatedVectorDrawable 启动动画");
   });
 
-  // Hero interactive mini widgets
-  document.getElementById("hero-dark-switch")?.addEventListener("click", () => {
-    updateTheme({ theme: themeState.theme === "dark" ? "light" : "dark" });
-  });
-  document.querySelectorAll("[data-hero-accent]").forEach((btn) => {
-    btn.addEventListener("click", () => updateTheme({ accent: btn.dataset.heroAccent }));
-  });
-
-  // Subtle 3D mouse tilt on hero phone stage
-  const heroStage = document.getElementById("hero-stage");
-  const heroPhone = document.getElementById("hero-phone-stack");
-  if (heroStage && heroPhone && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    heroStage.addEventListener("pointermove", (e) => {
-      const r = heroStage.getBoundingClientRect();
-      const nx = (e.clientX - r.left) / r.width - 0.5;
-      const ny = (e.clientY - r.top) / r.height - 0.5;
-      heroPhone.style.transform = `rotateY(${(nx * 10).toFixed(2)}deg) rotateX(${(-ny * 8).toFixed(2)}deg)`;
-    });
-    heroStage.addEventListener("pointerleave", () => {
-      heroPhone.style.transition = "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)";
-      heroPhone.style.transform = "rotateY(0deg) rotateX(0deg)";
-      setTimeout(() => (heroPhone.style.transition = ""), 600);
-    });
-  }
-
   // ========================
-  // OS4 Header Nav Spring Pill & Scroll-Spy
+  // OS4 Header Nav Spring Pill
   // ========================
-  const header = document.getElementById("site-header");
   const headerNav = document.getElementById("header-nav");
   const headerInd = document.getElementById("header-nav-indicator");
   const headerLinks = headerNav ? [...headerNav.querySelectorAll("a")] : [];
   const mobileLinks = [...document.querySelectorAll(".mobile-dock-capsule a")];
   const navPill = headerNav && headerInd ? new SpringPillTracker(headerNav, headerInd) : null;
+  let activeNavId = "overview";
 
-  function setActiveSection(id) {
+  function setActiveNav(id) {
+    if (id === activeNavId) return;
+    activeNavId = id;
     headerLinks.forEach((a) => {
-      const active = a.getAttribute("href") === `#${id}`;
+      const active = a.dataset.navId === id;
       a.classList.toggle("is-active", active);
       if (active) navPill?.moveTo(a);
     });
     mobileLinks.forEach((a) => {
-      a.classList.toggle("is-active", a.getAttribute("href") === `#${id}`);
+      a.classList.toggle("is-active", a.dataset.navId === id);
     });
   }
 
@@ -169,136 +143,12 @@ function init() {
     window.addEventListener("resize", () => navPill?.remeasure(), { passive: true });
   }
 
-  window.addEventListener(
-    "scroll",
-    () => {
-      header?.classList.toggle("is-scrolled", window.scrollY > 36);
-    },
-    { passive: true },
-  );
-
-  const sections = ["overview", "studio", "gallery", "features", "download"]
-    .map((id) => document.getElementById(id))
-    .filter(Boolean);
-
-  if ("IntersectionObserver" in window && sections.length) {
-    const spy = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible?.target?.id) setActiveSection(visible.target.id);
-      },
-      { rootMargin: "-25% 0px -55% 0px", threshold: [0.1, 0.35, 0.6] },
-    );
-    sections.forEach((s) => spy.observe(s));
-  }
-
   // ========================
-  // Anchored OS4 Glass Popups (Theme & Language)
-  // ========================
-  const popups = [
-    { btn: document.getElementById("theme-popup-btn"), panel: document.getElementById("theme-popup") },
-    { btn: document.getElementById("lang-popup-btn"), panel: document.getElementById("lang-popup") },
-  ];
-
-  function closeAllPopups() {
-    popups.forEach(({ btn, panel }) => {
-      panel?.classList.remove("is-open");
-      btn?.setAttribute("aria-expanded", "false");
-    });
-  }
-
-  popups.forEach(({ btn, panel }) => {
-    btn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const wasOpen = panel?.classList.contains("is-open");
-      closeAllPopups();
-      if (!wasOpen) {
-        panel?.classList.add("is-open");
-        btn.setAttribute("aria-expanded", "true");
-      }
-    });
-    panel?.addEventListener("click", (e) => e.stopPropagation());
-  });
-
-  document.addEventListener("click", closeAllPopups);
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      closeAllPopups();
-      document.getElementById("gallery-lightbox")?.classList.remove("is-open");
-    }
-  });
-
-  // Theme popup handlers
-  document.querySelectorAll("[data-theme-mode]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const m = btn.dataset.themeMode;
-      if (m === "light") updateTheme({ theme: "light", pureBlack: false });
-      if (m === "dark") updateTheme({ theme: "dark", pureBlack: false });
-      if (m === "pureBlack") updateTheme({ theme: "dark", pureBlack: true });
-    });
-  });
-
-  document.querySelectorAll("[data-accent-choice]").forEach((btn) => {
-    btn.addEventListener("click", () => updateTheme({ accent: btn.dataset.accentChoice }));
-  });
-
-  document.getElementById("popup-blur-switch")?.addEventListener("click", () => {
-    updateTheme({ blur: !themeState.blur });
-  });
-
-  // Populate Language Menu Popup
-  const langMenu = document.getElementById("lang-popup-list");
-  function renderLangMenu() {
-    if (!langMenu) return;
-    langMenu.innerHTML = LANGUAGES.map(
-      (l) => `
-      <button type="button" class="popup-menu-item${i18n.lang === l.code ? " is-selected" : ""}" data-lang-pick="${l.code}">
-        <span>${l.label}</span>
-        <span>${i18n.lang === l.code ? "✓" : ""}</span>
-      </button>`,
-    ).join("");
-    langMenu.querySelectorAll("[data-lang-pick]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        i18n.setLang(btn.dataset.langPick);
-        closeAllPopups();
-      });
-    });
-  }
-  renderLangMenu();
-
-  // Bento mini language pills
-  document.querySelectorAll("[data-bento-lang]").forEach((btn) => {
-    btn.addEventListener("click", () => i18n.setLang(btn.dataset.bentoLang));
-  });
-
-  i18n.subscribe((nextLang) => {
-    renderLangMenu();
-    document.querySelectorAll("[data-bento-lang]").forEach((btn) => {
-      btn.classList.toggle("is-active", btn.dataset.bentoLang === nextLang);
-    });
-    updateGalleryCaption();
-    simulator?.rerender();
-    requestAnimationFrame(() => navPill?.remeasure());
-  });
-
-  // Bento bar-style interactive pills
-  document.querySelectorAll("[data-bento-bar]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-bento-bar]").forEach((b) => b.classList.remove("is-active"));
-      btn.classList.add("is-active");
-      const style = btn.dataset.bentoBar;
-      simulator?.setBarStyles({ bottom: style, top: style === "classic" ? "classic" : "os4" });
-      showToast(`已联动切换模拟器底栏为 ${btn.textContent}`);
-    });
-  });
-
-  // ========================
-  // Real OS4 Screenshot Split-Curtain Comparator & Lightbox
+  // Android 16 Light/Dark Split Curtain & Lightbox
   // ========================
   let activeGalleryKey = "browse";
   let curtainPct = 50;
+  let userDraggedCurtain = false;
 
   const galleryTabsWrap = document.getElementById("gallery-segmented");
   const galleryInd = document.getElementById("gallery-segmented-indicator");
@@ -352,7 +202,9 @@ function init() {
       setCurtain(((clientX - r.left) / r.width) * 100);
     };
     curtainViewport.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("[data-curtain-preset]")) return;
       dragging = true;
+      userDraggedCurtain = true;
       curtainShell?.classList.add("is-dragging");
       curtainViewport.setPointerCapture(e.pointerId);
       updateFromClientX(e.clientX);
@@ -376,10 +228,19 @@ function init() {
   }
 
   document.querySelectorAll("[data-curtain-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => setCurtain(Number(btn.dataset.curtainPreset)));
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      userDraggedCurtain = true;
+      setCurtain(Number(btn.dataset.curtainPreset));
+    });
   });
 
-  // Lightbox
+  document.getElementById("curtain-handle")?.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    userDraggedCurtain = true;
+    setCurtain(50);
+  });
+
   const lightbox = document.getElementById("gallery-lightbox");
   const lightboxImg = document.getElementById("lightbox-img");
   document.getElementById("gallery-zoom-btn")?.addEventListener("click", () => {
@@ -394,8 +255,105 @@ function init() {
   });
 
   // ========================
-  // Bento Cursor Specular Glow & Scroll Reveal
+  // Initialize Miuix OS4 Single-Device Continuous Flow Engine
   // ========================
+  const motion = initFlowMotion({
+    simulator,
+    setActiveNav,
+    setCurtain,
+    hasUserDraggedCurtain: () => userDraggedCurtain,
+    onGalleryVisible: () => {
+      setTimeout(() => {
+        const activeTab = document.querySelector("[data-gallery-tab].is-active");
+        if (activeTab) galleryPill?.moveTo(activeTab, true);
+      }, 280);
+    },
+  });
+
+  // ========================
+  // Anchored OS4 Glass Popups (Theme & Language)
+  // ========================
+  const popups = [
+    { btn: document.getElementById("theme-popup-btn"), panel: document.getElementById("theme-popup") },
+    { btn: document.getElementById("lang-popup-btn"), panel: document.getElementById("lang-popup") },
+  ];
+
+  function closeAllPopups() {
+    popups.forEach(({ btn, panel }) => {
+      panel?.classList.remove("is-open");
+      btn?.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  popups.forEach(({ btn, panel }) => {
+    btn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const wasOpen = panel?.classList.contains("is-open");
+      closeAllPopups();
+      if (!wasOpen) {
+        panel?.classList.add("is-open");
+        btn.setAttribute("aria-expanded", "true");
+      }
+    });
+    panel?.addEventListener("click", (e) => e.stopPropagation());
+  });
+
+  document.addEventListener("click", closeAllPopups);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeAllPopups();
+      lightbox?.classList.remove("is-open");
+    }
+  });
+
+  document.querySelectorAll("[data-theme-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const m = btn.dataset.themeMode;
+      if (m === "light") updateTheme({ theme: "light", pureBlack: false });
+      if (m === "dark") updateTheme({ theme: "dark", pureBlack: false });
+      if (m === "pureBlack") updateTheme({ theme: "dark", pureBlack: true });
+    });
+  });
+
+  document.querySelectorAll("[data-accent-choice]").forEach((btn) => {
+    btn.addEventListener("click", () => updateTheme({ accent: btn.dataset.accentChoice }));
+  });
+
+  document.getElementById("popup-blur-switch")?.addEventListener("click", () => {
+    updateTheme({ blur: !themeState.blur });
+  });
+
+  const langMenu = document.getElementById("lang-popup-list");
+  function renderLangMenu() {
+    if (!langMenu) return;
+    langMenu.innerHTML = LANGUAGES.map(
+      (l) => `
+      <button type="button" class="popup-menu-item${i18n.lang === l.code ? " is-selected" : ""}" data-lang-pick="${l.code}">
+        <span>${l.label}</span>
+        <span>${i18n.lang === l.code ? "✓" : ""}</span>
+      </button>`,
+    ).join("");
+    langMenu.querySelectorAll("[data-lang-pick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        i18n.setLang(btn.dataset.langPick);
+        closeAllPopups();
+      });
+    });
+  }
+  renderLangMenu();
+
+  i18n.subscribe(() => {
+    renderLangMenu();
+    updateGalleryCaption();
+    simulator?.rerender();
+    requestAnimationFrame(() => {
+      navPill?.remeasure();
+      galleryPill?.remeasure();
+      motion?.remeasure();
+    });
+  });
+
+  // Bento Card Specular Glow & Scroll Reveal
   document.querySelectorAll(".bento-card").forEach((card) => {
     card.addEventListener(
       "pointermove",
@@ -433,13 +391,11 @@ function init() {
     );
     reveals.forEach((el) => revealObs.observe(el));
     revealVisibleNow();
-    window.addEventListener("hashchange", () => setTimeout(revealVisibleNow, 60));
     window.addEventListener("scroll", revealVisibleNow, { passive: true });
   } else {
     reveals.forEach((el) => el.classList.add("is-visible"));
   }
 
-  // Releases & Changelog
   initReleases({ onToast: showToast });
 }
 

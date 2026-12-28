@@ -2,81 +2,48 @@
 
 const REPO = "KiritoXDone/c001apk";
 
+const FALLBACK_STABLE = {
+  tag_name: "v1.9.2",
+  name: "c001apk v1.9.2",
+  published_at: "2026-12-28T09:11:00Z",
+  html_url: `https://github.com/${REPO}/releases/latest`,
+  apkUrl: `https://github.com/${REPO}/releases/latest`,
+  shaUrl: `https://github.com/${REPO}/releases/latest`,
+  sizeText: "7.2 MB",
+  prerelease: false,
+};
+
 const FALLBACK_RELEASES = {
-  stable: {
-    tag_name: "v1.9.0",
-    name: "c001apk v1.9.0",
-    published_at: "2026-12-24T12:00:00Z",
-    html_url: `https://github.com/${REPO}/releases/latest`,
-    apkUrl: `https://github.com/${REPO}/releases/latest`,
-    shaUrl: `https://github.com/${REPO}/releases/latest`,
-    sizeText: "~18 MB",
-    prerelease: false,
-  },
-  beta: {
-    tag_name: "v1.9.1-beta.2",
-    name: "c001apk v1.9.1-beta.2",
-    published_at: "2026-12-25T12:00:00Z",
-    html_url: `https://github.com/${REPO}/releases`,
-    apkUrl: `https://github.com/${REPO}/releases`,
-    shaUrl: `https://github.com/${REPO}/releases`,
-    sizeText: "~18 MB",
-    prerelease: true,
-  },
+  stable: FALLBACK_STABLE,
+  beta: { ...FALLBACK_STABLE },
 };
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: "1.9.2",
+    date: "2026-12-28",
+    items: [
+      "修复回复与私信输入框选中文本后插入表情可能闪退及图片未即时刷新的问题。",
+      "Miuix 升级至 0.9.5-rc07，带来平滑圆角、渐进模糊与弹窗退场交互优化。",
+      "统一设置及子页面前置图标为纯线性 Miuix 符号，浏览历史、未点赞与 AI 总结改用原生线性图标。",
+    ],
+  },
+  {
+    version: "1.9.1",
+    date: "2026-12-26",
+    items: [
+      "默认顶栏与底栏样式调整为 OS4；底栏改为跟随系统真实底部安全区。",
+      "修复图文详情、编辑历史与 Markdown 正文查看大图时无法左右滑动切换全部图片的问题。",
+      "修复查看大图时部分动图只播放一次就停止，以及搜索框胶囊按压高亮溢出圆角的问题。",
+    ],
+  },
+  {
     version: "1.9.0",
     date: "2026-12-24",
     items: [
-      "支持浏览问答、关注问题和发布回答，阅读回答时可返回原问题查看全部讨论。",
-      "数码详情新增「评分详情」，区分机主与全部用户的评分分布、分项与趋势。",
-      "动态新增「编辑历史」与「复制正文链接」；支持本地收藏评论并按时间排序。",
-      "首页、话题、数码、酷图等页面默认开启「滚动时仅固定分类栏」，再点当前分类回顶或刷新。",
-      "MCP 服务开启局域网访问后支持通过 Tailscale 等虚拟组网连接。",
-    ],
-  },
-  {
-    version: "1.8.5",
-    date: "2026-12-18",
-    items: [
-      "设置新增独立「MCP 服务」入口，提供本地只读 Streamable HTTP 服务与调用记录。",
-      "新增「启动时自动加载首页动态」、「折叠过长动态」与「自动折叠酷币评论」开关。",
-      "新增「禁用 HDR 图片显示」；发帖与私信上传 HEIC/HEIF/AVIF 自动转为兼容 JPEG。",
-    ],
-  },
-  {
-    version: "1.8.4",
-    date: "2026-12-16",
-    items: [
-      "更换全新蓝底无穷符号应用图标，支持系统主题图标。",
-      "通知分类红点联动未读数；应用更新支持忽略当前或永久忽略更新。",
-      "优化长按液态玻璃底栏连续拖动与大图长按就近菜单。",
-    ],
-  },
-  {
-    version: "1.8.3",
-    date: "2026-12-13",
-    items: [
-      "重做搜索与设置搜索，采用 Miuix 折叠顶栏与胶囊搜索框。",
-      "升级 Miuix 至 0.9.5-rc06，全面优化冷启动、列表滚动与液态玻璃底栏绘制性能。",
-    ],
-  },
-  {
-    version: "1.8.1",
-    date: "2026-12-05",
-    items: [
-      "宽屏动态详情左侧展示正文、右侧展示评论，两栏可独立滚动。",
-      "「全部关注」新增「最近更新」入口；更新设置新增「检查 Beta 版更新」。",
-    ],
-  },
-  {
-    version: "1.8.0",
-    date: "2026-12-01",
-    items: [
-      "窄屏点击动态卡片无缝展开进入详情，返回时与顶栏、底栏流畅衔接。",
-      "OS4 与液态玻璃底栏新增独立搜索按钮；重做「我的」与通知页。",
+      "支持浏览问答、关注问题和发布回答；数码详情新增机主与全用户「评分详情」。",
+      "动态新增「编辑历史」与「复制正文链接」；支持本地收藏评论。",
+      "首页、话题、数码等页默认开启「滚动时仅固定分类栏」；MCP 服务支持 Tailscale 虚拟组网。",
     ],
   },
 ];
@@ -100,7 +67,7 @@ function parseRelease(rel) {
   const apk = assets.find((a) => a.name?.endsWith(".apk"));
   const sha = assets.find((a) => a.name?.endsWith(".sha256"));
   return {
-    tag_name: rel.tag_name || "v1.9.0",
+    tag_name: rel.tag_name || FALLBACK_STABLE.tag_name,
     name: rel.name || rel.tag_name,
     published_at: rel.published_at || "",
     html_url: rel.html_url || `https://github.com/${REPO}/releases`,
@@ -204,7 +171,7 @@ export function initReleases({ onToast }) {
       const latestStable = releases.find((r) => !r.prerelease && !r.draft);
       const latestBeta = releases.find((r) => r.prerelease && !r.draft);
       if (latestStable) data.stable = parseRelease(latestStable);
-      if (latestBeta) data.beta = parseRelease(latestBeta);
+      data.beta = latestBeta ? parseRelease(latestBeta) : { ...data.stable };
       render();
     })
     .catch(() => {

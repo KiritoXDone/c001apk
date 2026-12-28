@@ -1,53 +1,17 @@
 /* Interactive c001apk OS4 App Simulator — Faithful Recreation of Real c001apk Screens */
 
-.device-shell {
-  position: relative;
-  width: 392px;
-  max-width: calc(100vw - 28px);
-  height: 790px;
-  border-radius: 50px;
-  padding: 11px;
-  background: linear-gradient(155deg, #2b2e36, #14161b);
-  box-shadow:
-    0 34px 76px rgba(14, 24, 42, 0.24),
-    0 10px 26px rgba(14, 24, 42, 0.14),
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.18);
-  transition:
-    width 0.58s var(--ease-spring),
-    height 0.58s var(--ease-spring),
-    border-radius 0.52s var(--ease-miuix),
-    box-shadow 0.4s var(--ease-miuix);
-}
-
-:root[data-theme="dark"] .device-shell {
-  box-shadow:
-    0 40px 88px rgba(0, 0, 0, 0.72),
-    0 12px 30px rgba(0, 0, 0, 0.48),
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.13);
-}
-
-/* Tablet Wide-Screen Split-Pane Mode (MainNavigation.kt + v1.8.1 #80) */
-.device-shell.is-tablet {
-  width: min(980px, calc(100vw - 32px));
-  height: 660px;
-  border-radius: 36px;
-}
-
+/* Device screen fills the continuously morphing Miuix OS4 device shell */
 .device-screen {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 40px;
+  border-radius: inherit;
   overflow: hidden;
   background: var(--surface);
   color: var(--on-surface);
   display: flex;
   flex-direction: column;
-  transition: border-radius 0.52s var(--ease-miuix), background-color 0.3s var(--ease-miuix);
-}
-
-.device-shell.is-tablet .device-screen {
-  border-radius: 26px;
+  transition: background-color 0.3s var(--ease-miuix);
 }
 
 /* Android Status Bar */
@@ -97,14 +61,14 @@
 /* Wide-Screen MiuixNavigationRail */
 .sim-rail {
   display: none;
-  width: 78px;
+  width: 72px;
   flex-shrink: 0;
-  padding: 16px 10px;
+  padding: 14px 8px;
   background: var(--surface);
   border-right: 1px solid var(--divider);
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   z-index: 15;
 }
 
@@ -161,8 +125,24 @@
 }
 
 .device-shell.is-tablet .sim-main-pane {
-  flex: 0 0 46%;
+  flex: 0 0 clamp(320px, 35%, 388px);
   border-right: 1px solid var(--divider);
+}
+
+/* Tablet Settings Master-Detail: compact category sidebar + wide active panel */
+.device-shell.is-tablet.is-tablet-settings .sim-main-pane {
+  flex: 0 0 clamp(270px, 30%, 330px);
+}
+
+.device-shell.is-tablet.is-tablet-settings .sim-main-pane .sim-topbar-wrap {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Tablet Full Split-Pane Reading: hide list so article & comments have full width */
+.device-shell.is-tablet.is-tablet-split .sim-main-pane {
+  display: none;
 }
 
 .sim-split-detail {
@@ -177,6 +157,11 @@
 
 .device-shell.is-tablet .sim-split-detail {
   display: flex;
+}
+
+.device-shell.is-tablet .sim-tab-btn {
+  font-size: 12px;
+  padding: 0 3px;
 }
 
 /* ========================
@@ -269,6 +254,33 @@
   -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-outline);
   box-shadow: inset 0 1px 0 var(--glass-stroke), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.sim-top-pill-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--primary-soft);
+  transition: transform 0.2s var(--ease-spring), background-color 0.2s;
+}
+
+.sim-top-pill-btn:hover {
+  background: var(--primary-soft-strong);
+}
+
+.sim-top-pill-btn:active {
+  transform: scale(0.95);
+}
+
+.sim-top-pill-btn svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* Category Tab Row (应用 · 动态 · 热门 · 话题 · 数码 · 酷图) */
@@ -1011,6 +1023,15 @@
   background: rgba(var(--primary-rgb), 0.04);
 }
 
+.sim-pref-row.is-selected {
+  background: var(--primary-soft);
+}
+
+.sim-pref-row.is-selected .sim-pref-title {
+  color: var(--primary);
+  font-weight: 650;
+}
+
 .sim-pref-left {
   display: flex;
   align-items: center;
@@ -1359,19 +1380,125 @@
   font-size: 12px;
 }
 
-/* Tablet Dual-Column Detail (Article Left + Comments Right!) */
+/* Tablet Spacious Single-Column Detail (Browse Mode) */
+.device-shell.is-tablet .sim-detail-single {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 58px 24px 28px;
+}
+
+.device-shell.is-tablet .sim-detail-single::-webkit-scrollbar {
+  display: none;
+}
+
+.device-shell.is-tablet .sim-detail-inner {
+  max-width: 660px;
+  margin: 0 auto;
+}
+
+/* Tablet Full Dual-Column Detail (Article Left + Comments Right) */
 .device-shell.is-tablet .sim-detail-columns {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 12px;
-  height: 100%;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.92fr);
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
-  padding: 52px 12px 14px;
+  padding: 58px 22px 18px;
 }
 
 .device-shell.is-tablet .sim-detail-col {
+  min-width: 0;
   overflow-y: auto;
   scrollbar-width: none;
+  padding-bottom: 12px;
+}
+
+.device-shell.is-tablet .sim-detail-col::-webkit-scrollbar {
+  display: none;
+}
+
+/* More generous card breathing room in tablet right pane */
+.device-shell.is-tablet .sim-split-detail .sim-feed-card,
+.device-shell.is-tablet .sim-split-detail .sim-comment-card {
+  padding: 16px 18px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+
+.device-shell.is-tablet .sim-split-detail .sim-ai-card {
+  padding: 14px 16px;
+}
+
+/* Tablet Settings Right Panel */
+.device-shell.is-tablet .sim-tablet-settings-pane {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 56px 28px 28px;
+}
+
+.device-shell.is-tablet .sim-tablet-settings-pane::-webkit-scrollbar {
+  display: none;
+}
+
+.device-shell.is-tablet .sim-tablet-settings-inner {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.device-shell.is-tablet .sim-tablet-settings-pane.is-about-pane {
+  padding: 0;
+}
+
+@media (max-width: 900px) {
+  :root:not(.live) .device-shell.is-tablet .sim-rail {
+    width: 60px;
+    padding: 12px 6px;
+  }
+  :root:not(.live) .device-shell.is-tablet .sim-rail-item {
+    width: 48px;
+    height: 48px;
+    font-size: 10px;
+  }
+  :root:not(.live) .device-shell.is-tablet .sim-main-pane {
+    flex: 0 0 42%;
+  }
+  :root:not(.live) .device-shell.is-tablet .sim-detail-single,
+  :root:not(.live) .device-shell.is-tablet .sim-tablet-settings-pane {
+    padding: 54px 16px 20px;
+  }
+  :root:not(.live) .device-shell.is-tablet .sim-detail-columns {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 12px;
+    padding: 54px 14px 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root:not(.live) .device-shell.is-tablet .sim-main-pane {
+    flex: 1;
+    border-right: none;
+  }
+  :root:not(.live) .device-shell.is-tablet .sim-split-detail {
+    display: none;
+  }
+  :root:not(.live) .device-shell.is-tablet.is-tablet-split .sim-main-pane {
+    display: none;
+  }
+  :root:not(.live) .device-shell.is-tablet.is-tablet-split .sim-split-detail {
+    display: flex;
+  }
+  :root:not(.live) .device-shell.is-tablet .sim-detail-columns {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+  :root:not(.live) .device-shell.is-tablet .sim-detail-col {
+    overflow-y: visible;
+  }
 }
 
 /* About FlowLight Screen inside Simulator */
@@ -1386,6 +1513,10 @@
     radial-gradient(circle at 82% 22%, rgba(164, 190, 255, 0.72), transparent 55%),
     radial-gradient(circle at 50% 80%, rgba(226, 210, 255, 0.55), transparent 60%),
     var(--surface);
+}
+
+.sim-about-screen .sim-pref-group {
+  max-width: 420px;
 }
 
 :root[data-theme="dark"] .sim-about-screen {

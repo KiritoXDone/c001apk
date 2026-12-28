@@ -7,7 +7,7 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   font-size: 16px;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
@@ -21,7 +21,7 @@ body {
   background: var(--surface);
   color: var(--on-surface);
   line-height: 1.6;
-  overflow-x: clip;
+  overflow: visible;
   transition: background-color 0.35s var(--ease-miuix), color 0.3s var(--ease-miuix);
 }
 
@@ -682,7 +682,7 @@ a {
   transform: translateX(-50%) translateY(0) scale(1);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   .header-nav {
     display: none;
   }
