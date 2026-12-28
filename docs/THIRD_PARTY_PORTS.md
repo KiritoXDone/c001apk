@@ -22,7 +22,7 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 ## Miuix
 
-应用使用 [compose-miuix-ui/miuix v0.9.5-rc07](https://github.com/compose-miuix-ui/miuix/releases/tag/v0.9.5-rc07) 发布的 UI、偏好设置、符号图标、导航、模糊和玻璃组件；因 `v0.9.5-rc07` 暂候 Maven Central 月度配额同步，当前按官方 Release 说明从 GitHub Packages 拉取等价快照 `0.9.5-b461048b-SNAPSHOT`。Gradle 版本统一固定在 `gradle/libs.versions.toml`。完整 Apache-2.0 许可随应用收录于 [Miuix-Apache-2.0.txt](../app/src/main/assets/licenses/Miuix-Apache-2.0.txt)。
+应用使用 [compose-miuix-ui/miuix v0.9.5-rc07](https://github.com/compose-miuix-ui/miuix/releases/tag/v0.9.5-rc07) 发布的 UI、偏好设置、符号图标、导航、模糊和玻璃组件；因 `v0.9.5-rc07` 暂候 Maven Central 月度配额同步，当前按官方 Release 说明从 GitHub Packages 拉取等价快照 `0.9.5-b461048b-SNAPSHOT`，下一版待同步恢复后切回 Maven Central 正式依赖。Gradle 版本统一固定在 `gradle/libs.versions.toml`。完整 Apache-2.0 许可随应用收录于 [Miuix-Apache-2.0.txt](../app/src/main/assets/licenses/Miuix-Apache-2.0.txt)。
 
 登录密码框使用 Compose 原生 `BasicSecureTextField`；`LoginPasswordField.kt` 的边框、浮动标签布局与动画适配同一固定版本 `TextField.kt` 的装饰部分，沿用 Apache-2.0。普通输入框使用 Miuix 的 `TextFieldState` 重载，输入限制通过 `InputTransformation` 处理。
 

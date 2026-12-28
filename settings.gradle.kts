@@ -50,6 +50,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // TODO(next-release): Miuix 恢复 Maven Central 同步后移除此临时仓库与凭据回退。
         maven("https://maven.pkg.github.com/compose-miuix-ui/miuix") {
             mavenContent {
                 snapshotsOnly()
