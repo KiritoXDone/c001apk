@@ -32,6 +32,16 @@ class RelationshipSearchTest {
     }
 
     @Test
+    fun onlyTheSignedInOwnersFollowingListCanEditRemarks() {
+        assertTrue(RelationshipList.FOLLOWING.canEditRemarks("11", "11"))
+        assertFalse(RelationshipList.FOLLOWING.canEditRemarks("11", "22"))
+        assertFalse(RelationshipList.FOLLOWING.canEditRemarks(null, null))
+        assertFalse(RelationshipList.FOLLOWING.canEditRemarks("", ""))
+        assertFalse(RelationshipList.FOLLOWERS.canEditRemarks("11", "11"))
+        assertFalse(RelationshipList.LOCAL.canEditRemarks("11", "11"))
+    }
+
+    @Test
     fun followingAndFollowersResolveOppositeSidesOfTheSameRelationship() {
         val following = both.relationshipUser(RelationshipList.FOLLOWING, "11")
         val follower = both.relationshipUser(RelationshipList.FOLLOWERS, "22")

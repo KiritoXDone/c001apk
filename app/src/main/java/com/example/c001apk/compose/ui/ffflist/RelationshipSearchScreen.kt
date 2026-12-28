@@ -50,6 +50,7 @@ import com.example.c001apk.compose.ui.component.MiuixSearchTopBar
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
 import com.example.c001apk.compose.ui.contentfilter.FilteredContentNotice
 import com.example.c001apk.compose.ui.contentfilter.rememberContentFilter
+import com.example.c001apk.compose.ui.user.EditUserRemarkButton
 import com.example.c001apk.compose.ui.user.EditUserRemarkDialog
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
@@ -97,7 +98,7 @@ internal fun RelationshipSearchScreen(
             )
         }
     } else model.results
-    val canEdit = prefs.isLogin && list == RelationshipList.FOLLOWING && prefs.uid == ownerUid
+    val canEdit = list.canEditRemarks(ownerUid, prefs.uid.takeIf { prefs.isLogin })
     RelationshipSearchContent(
         list = list,
         query = query,
@@ -227,11 +228,7 @@ private fun RelationshipResultRow(user: RelationshipUser, onView: () -> Unit, on
             else CoilLoader(url = user.avatar, modifier = Modifier.size(40.dp).clip(CircleShape))
         },
         endActions = {
-            if (onEdit != null) {
-                MiuixToolbarIconButton(onClick = onEdit, modifier = Modifier.testTag("edit_remark_${user.uid}")) {
-                    Icon(MiuixIconVectors.edit, stringResource(R.string.user_remark_edit), Modifier.size(22.dp))
-                }
-            }
+            if (onEdit != null) EditUserRemarkButton(user.uid, onClick = onEdit)
         },
     ) {
         val name = userDisplayName(user.uid, user.name.ifBlank { user.displayName })

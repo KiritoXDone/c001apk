@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -12,18 +13,23 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
 import com.example.c001apk.compose.logic.follow.RelationshipList
 import com.example.c001apk.compose.logic.follow.RelationshipResults
 import com.example.c001apk.compose.logic.follow.RelationshipUser
+import com.example.c001apk.compose.logic.follow.forRelationshipList
+import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.providable.LocalUserRemarks
+import com.example.c001apk.compose.ui.component.FeedListEntry
 import com.example.c001apk.compose.ui.ffflist.RelationshipSearchButton
 import com.example.c001apk.compose.ui.ffflist.RelationshipSearchContent
 import com.example.c001apk.compose.ui.home.FollowTopBar
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
+import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -79,6 +85,62 @@ class RelationshipSearchTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun followingRowsKeepRemarkEditingSeparateFromNavigationAndUnfollowing() {
+        val contacts = Gson().fromJson(
+            """{"entityType":"contacts","uid":"11","fuid":"21","id":"450",
+                "userInfo":{"uid":"11","username":"本人"},
+                "fUserInfo":{"uid":"21","username":"小李","follow":"2","fans":"10"}}""",
+            HomeFeedResponse.Data::class.java,
+        ).forRelationshipList(RelationshipList.FOLLOWING, "11")
+        val user = Gson().fromJson(
+            """{"entityType":"user","uid":"36","username":"Orange","isFollow":1,"follow":"4","fans":"10"}""",
+            HomeFeedResponse.Data::class.java,
+        )
+        val active = mutableStateOf(contacts)
+        val ownsList = mutableStateOf(true)
+        var followed: String? = null
+        compose.setContent {
+            CompositionLocalProvider(LocalUserRemarks provides remarks.value) {
+                C001apkComposeTheme(materialYou = false) {
+                    FeedListEntry(
+                        item = active.value,
+                        index = 0,
+                        onViewUser = { opened = it },
+                        onViewFeed = { _, _ -> },
+                        onOpenLink = { url, _ -> opened = url },
+                        onCopyText = {},
+                        onBlockUser = { _, _ -> },
+                        onFollowUser = { uid, _ -> followed = uid },
+                        onEditRemark = if (ownsList.value) ({ uid, name -> edited = "$uid/$name" }) else null,
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithTag("edit_remark_21").assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            assertEquals("21/小李", edited)
+            assertEquals(null, opened)
+            ownsList.value = false
+        }
+        compose.onNodeWithTag("edit_remark_21").assertDoesNotExist()
+        compose.onNodeWithText("小李", substring = true).performClick()
+        compose.runOnIdle {
+            assertEquals("21", opened)
+            active.value = user
+            ownsList.value = true
+        }
+        compose.onNodeWithText("Orange").performTouchInput { longClick() }
+        compose.runOnIdle {
+            assertEquals("36/Orange", edited)
+            assertEquals("21", opened)
+            assertEquals(null, followed)
+        }
+        compose.onNodeWithText(context.getString(R.string.menu_unfollow)).performClick()
+        compose.runOnIdle { assertEquals("36", followed) }
     }
 
     @Test

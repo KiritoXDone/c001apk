@@ -22,6 +22,7 @@ import com.example.c001apk.compose.logic.providable.userDisplayName
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.MiuixActionButton as TextButton
 import com.example.c001apk.compose.ui.theme.cardBg
+import com.example.c001apk.compose.ui.user.EditUserRemarkButton
 import com.example.c001apk.compose.util.DateUtils.fromToday
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleClip
@@ -47,9 +48,22 @@ fun AppCard(
     isHomeFeed: Boolean = false,
     onViewUser: (String) -> Unit,
     onFollowUser: ((String, Int) -> Unit)? = null,
+    onEditRemark: ((String, String) -> Unit)? = null,
     onHandleRecent: ((String, String, String, Int) -> Unit)? = null,
 ) {
     val canFollow = appCardType == AppCardType.USER && onFollowUser != null
+    val contactUid = data.userInfo?.uid ?: data.fUserInfo?.uid
+    val contactName = data.userInfo?.username ?: data.fUserInfo?.username
+    val remarkUid = when {
+        appCardType == AppCardType.CONTACTS -> contactUid
+        appCardType == AppCardType.USER && data.isFollow != 0 -> data.uid
+        else -> null
+    }.orEmpty()
+    val editRemark: (() -> Unit)? = if (onEditRemark != null && remarkUid.isNotBlank()) {
+        val name = if (appCardType == AppCardType.CONTACTS) contactName else data.username ?: contactName
+        { onEditRemark(remarkUid, name.orEmpty()) }
+    } else null
+    val showEditButton = editRemark != null && !canFollow
 
     ConstraintLayout(
         modifier =
@@ -64,30 +78,25 @@ fun AppCard(
                 .combinedClickable(
                     onClick = {
                         if (appCardType == AppCardType.CONTACTS)
-                            onViewUser(data.userInfo?.uid ?: data.fUserInfo?.uid.orEmpty())
+                            onViewUser(contactUid.orEmpty())
                         else
                             onOpenLink(
                                 data.url.orEmpty(),
-                                if (appCardType == AppCardType.USER)
-                                    data.username
-                                        ?: data.userInfo?.username
-                                        ?: data.fUserInfo?.username
-                                else data.title,
+                                if (appCardType == AppCardType.USER) data.username ?: contactName else data.title,
                             )
                     },
+                    onLongClickLabel = if (editRemark != null) stringResource(R.string.user_remark_edit) else null,
                     onLongClick =
-                        if (appCardType == AppCardType.RECENT) {
+                        if (appCardType == AppCardType.RECENT && onHandleRecent != null) {
                             {
-                                onHandleRecent?.let {
-                                    it(
-                                        data.id.orEmpty(),
-                                        data.targetId.orEmpty(),
-                                        data.targetType.orEmpty(),
-                                        data.isTop ?: 0,
-                                    )
-                                }
+                                onHandleRecent(
+                                    data.id.orEmpty(),
+                                    data.targetId.orEmpty(),
+                                    data.targetType.orEmpty(),
+                                    data.isTop ?: 0,
+                                )
                             }
-                        } else null,
+                        } else editRemark,
                 )
                 .padding(10.dp),
     ) {
@@ -119,10 +128,7 @@ fun AppCard(
                     AppCardType.PRODUCT,
                     AppCardType.TOPIC -> data.title.orEmpty()
                     AppCardType.USER -> userDisplayName(data.uid, data.username)
-                    AppCardType.CONTACTS -> userDisplayName(
-                        data.userInfo?.uid ?: data.fUserInfo?.uid,
-                        data.userInfo?.username ?: data.fUserInfo?.username,
-                    )
+                    AppCardType.CONTACTS -> userDisplayName(contactUid, contactName)
 
                     AppCardType.RECENT -> "${data.targetTypeTitle}: ${data.title}"
                 },
@@ -135,7 +141,7 @@ fun AppCard(
                         start.linkTo(logo.end)
                         top.linkTo(parent.top)
                         end.linkTo(
-                            if (canFollow) follow.start else parent.end,
+                            if (canFollow || showEditButton) follow.start else parent.end,
                         )
                         width = Dimension.fillToConstraints
                     },
@@ -201,6 +207,10 @@ fun AppCard(
                     Modifier.padding(start = 10.dp, top = 5.dp).constrainAs(active) {
                         start.linkTo(downCount.end)
                         top.linkTo(appName.bottom)
+                        if (canFollow || showEditButton) {
+                            end.linkTo(follow.start)
+                            width = Dimension.fillToConstraints
+                        }
                     },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -212,7 +222,17 @@ fun AppCard(
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
 
-            if (canFollow) {
+            if (showEditButton) {
+                EditUserRemarkButton(
+                    uid = remarkUid,
+                    modifier = Modifier.constrainAs(follow) {
+                        top.linkTo(appName.top)
+                        end.linkTo(parent.end)
+                        bottom.linkTo(commentNum.bottom)
+                    },
+                    onClick = editRemark,
+                )
+            } else if (canFollow) {
                 TextButton(
                     onClick = {
                         onFollowUser(data.uid.orEmpty(), data.isFollow ?: 0)

@@ -219,6 +219,7 @@ fun FeedListEntry(
     onDelete: ((String, LikeType, String?) -> Unit)? = null,
     onBlockUser: (String, String?) -> Unit,
     onFollowUser: ((String, Int) -> Unit)? = null,
+    onEditRemark: ((String, String) -> Unit)? = null,
     onHandleRecent: ((String, String, String, Int) -> Unit)? = null,
     onHandleMessage: ((String, Int) -> Unit)? = null,
     onViewChat: ((String, String, String) -> Unit)? = null,
@@ -472,6 +473,7 @@ fun FeedListEntry(
                 isHomeFeed = isHomeFeed,
                 onViewUser = onViewUser,
                 onFollowUser = onFollowUser,
+                onEditRemark = onEditRemark,
                 onHandleRecent = onHandleRecent,
             )
 
@@ -519,6 +521,7 @@ fun LazyStaggeredGridScope.GridItemCard(
     onDelete: ((String, LikeType, String?) -> Unit)? = null,
     onBlockUser: (String, String?) -> Unit,
     onFollowUser: ((String, Int) -> Unit)? = null,
+    onEditRemark: ((String, String) -> Unit)? = null,
     onHandleRecent: ((String, String, String, Int) -> Unit)? = null,
     onHandleMessage: ((String, Int) -> Unit)? = null,
     onViewChat: ((String, String, String) -> Unit)? = null,
@@ -612,6 +615,7 @@ fun LazyStaggeredGridScope.GridItemCard(
                         onDelete = onDelete,
                         onBlockUser = onBlockUser,
                         onFollowUser = onFollowUser,
+                        onEditRemark = onEditRemark,
                         onHandleRecent = onHandleRecent,
                         onHandleMessage = onHandleMessage,
                         onViewChat = onViewChat,

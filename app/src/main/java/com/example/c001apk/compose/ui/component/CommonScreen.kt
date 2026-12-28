@@ -46,6 +46,7 @@ fun CommonScreen(
     isHomeFeed: Boolean = false,
     onReport: ((String, ReportType) -> Unit)? = null,
     onViewFFFList: ((String?, String, String?, String?) -> Unit)? = null,
+    onEditRemark: ((String, String) -> Unit)? = null,
     onHandleRecent: ((String, String, String, Int) -> Unit)? = null,
     onHandleMessage: ((String, Int) -> Unit)? = null,
     onViewChat: ((String, String, String) -> Unit)? = null,
@@ -150,6 +151,7 @@ fun CommonScreen(
                         viewModel.onBlockUser(uid)
                     },
                     onFollowUser = viewModel::onFollowUser,
+                    onEditRemark = onEditRemark,
                     onHandleRecent = onHandleRecent,
                     onHandleMessage = onHandleMessage,
                     onViewChat = onViewChat,

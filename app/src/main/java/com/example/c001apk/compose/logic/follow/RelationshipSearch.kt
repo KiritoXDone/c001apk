@@ -10,7 +10,10 @@ import kotlinx.serialization.Serializable
 enum class RelationshipList(val path: String?) {
     FOLLOWING("/v6/user/followList"),
     FOLLOWERS("/v6/user/fansList"),
-    LOCAL(null),
+    LOCAL(null);
+
+    fun canEditRemarks(ownerUid: String?, signedInUid: String?): Boolean =
+        this == FOLLOWING && !signedInUid.isNullOrBlank() && ownerUid == signedInUid
 }
 
 internal fun String.relationshipQuery() = trim().removePrefix("@").trimStart()

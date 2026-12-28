@@ -13,14 +13,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.CommonScreen
 import com.example.c001apk.compose.ui.component.FeedListCardStyle
+import com.example.c001apk.compose.ui.user.EditUserRemarkDialog
 import com.example.c001apk.compose.util.ReportType
 import com.example.c001apk.compose.util.makeToast
 import top.yukonga.miuix.kmp.basic.Text
@@ -69,6 +72,10 @@ fun FFFContentScreen(
         }
 
     var showRecentDialog by remember { mutableStateOf(false) }
+    val prefs = LocalUserPreferences.current
+    val signedInUid = prefs.uid.takeIf { prefs.isLogin }
+    val canEditRemarks = relationshipListForTab(type, 0)?.canEditRemarks(uid, signedInUid) == true
+    var editing by rememberSaveable(uid, prefs.accountRevision) { mutableStateOf<Pair<String, String>?>(null) }
 
     CommonScreen(
         viewModel = viewModel,
@@ -88,6 +95,7 @@ fun FFFContentScreen(
         onCopyText = onCopyText,
         onReport = onReport,
         onViewFFFList = onViewFFFList,
+        onEditRemark = if (canEditRemarks) ({ targetUid, name -> editing = targetUid to name }) else null,
         onHandleRecent = { actionId, targetId, targetType, isTop ->
             viewModel.actionId = actionId
             viewModel.targetId = targetId
@@ -101,6 +109,10 @@ fun FFFContentScreen(
     viewModel.toastText?.let {
         viewModel.resetToastText()
         context.makeToast(it)
+    }
+
+    if (canEditRemarks) editing?.let { (targetUid, name) ->
+        EditUserRemarkDialog(targetUid, name) { editing = null }
     }
 
     if (showRecentDialog) {
