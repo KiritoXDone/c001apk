@@ -17,7 +17,7 @@ internal fun AiSummaryPreferences(
     PreferenceGroup(title = stringResource(R.string.settings_group_ai_summary)) {
         SwitchListItem(
             value = enableAiSummary,
-            leadingImageVector = MiuixIconVectors.aiWriting,
+            leadingImageVector = MiuixIconVectors.aiSummary,
             headlineText = stringResource(R.string.settings_ai_summary_enable),
             supportingText = stringResource(R.string.settings_ai_summary_enable_summary),
             onValueChanged = onEnableAiSummary,

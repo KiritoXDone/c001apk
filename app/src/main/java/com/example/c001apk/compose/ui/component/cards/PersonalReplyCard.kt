@@ -170,7 +170,7 @@ internal fun PersonalReplyCard(
                 )
                 IconText(
                     modifier = Modifier.padding(vertical = 10.dp),
-                    imageVector = if (like == 1) MiuixIconVectors.likeSelected else MiuixIconVectors.outlineLike,
+                    imageVector = if (like == 1) MiuixIconVectors.likeSelected else MiuixIconVectors.like,
                     title = data.likenum ?: "0",
                     contentDescription = stringResource(if (like == 1) R.string.action_unlike else R.string.action_like),
                     onClick = if (preferences.isLogin && onLike != null && id != null) {

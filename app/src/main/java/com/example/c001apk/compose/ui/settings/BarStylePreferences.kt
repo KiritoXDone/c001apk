@@ -34,14 +34,14 @@ internal fun BarStylePreferences(
     onBottomBarStyleChange: (BottomBarStyle) -> Unit,
 ) {
     SelectionListItem(
-        leadingImageVector = MiuixIconVectors.topSplitScreen1,
+        leadingImageVector = MiuixIconVectors.topSplitScreen2,
         title = stringResource(R.string.settings_top_bar_style),
         value = topBarStyle,
         selections = topBarStyleItems(),
         onSelected = onTopBarStyleChange,
     )
     SelectionListItem(
-        leadingImageVector = MiuixIconVectors.bottomSplitScreen1,
+        leadingImageVector = MiuixIconVectors.bottomSplitScreen2,
         title = stringResource(R.string.settings_bottom_bar_style),
         value = bottomBarStyle,
         selections = bottomBarStyleItems(),

@@ -39,7 +39,7 @@ internal fun ProfileTools(
                 ProfileToolRow(
                     type = FFFListType.HISTORY,
                     title = stringResource(R.string.profile_history),
-                    icon = MiuixIconVectors.clockOutline,
+                    icon = MiuixIconVectors.waiting,
                     onClick = { onOpenHistory(HistoryType.HISTORY) },
                 )
                 ProfileToolRow(
@@ -56,7 +56,7 @@ internal fun ProfileTools(
                 ProfileToolRow(
                     type = FFFListType.LIKE,
                     title = stringResource(R.string.profile_likes),
-                    icon = MiuixIconVectors.outlineLike,
+                    icon = MiuixIconVectors.like,
                     onClick = { onOpenAccountList(FFFListType.LIKE) },
                 )
                 ProfileToolRow(

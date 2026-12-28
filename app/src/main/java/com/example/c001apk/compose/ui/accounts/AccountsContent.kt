@@ -70,7 +70,7 @@ internal fun AccountsContent(
                     summary = stringResource(if (activeUid == null) R.string.accounts_guest_active else R.string.accounts_guest_summary),
                     enabled = !busy && activeUid != null,
                     onClick = onGuest,
-                    startAction = { Icon(MiuixIconVectors.contactsCircle, null, Modifier.size(24.dp)) },
+                    startAction = { Icon(MiuixIconVectors.contactsBook, null, Modifier.size(24.dp)) },
                 )
             }
             Text(

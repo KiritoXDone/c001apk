@@ -92,9 +92,9 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 internal enum class SettingsSection(@param:StringRes val titleRes: Int, val icon: ImageVector) {
     Appearance(R.string.settings_section_appearance, MiuixIconVectors.theme),
     Content(R.string.settings_section_content, MiuixIconVectors.notes),
-    Privacy(R.string.settings_section_privacy, MiuixIconVectors.privacySecurity),
-    Storage(R.string.settings_section_storage, MiuixIconVectors.appData),
-    Device(R.string.settings_section_device, MiuixIconVectors.myDevice),
+    Privacy(R.string.settings_section_privacy, MiuixIconVectors.privacyProtectionWatermark),
+    Storage(R.string.settings_section_storage, MiuixIconVectors.folder),
+    Device(R.string.settings_section_device, MiuixIconVectors.phoneBackupRestore),
 }
 
 /** Created by bggRGjQaUbCoE on 2024/5/30 */
@@ -376,7 +376,7 @@ fun SettingsScreen(
                             item(key = "accounts") {
                                 BasicListItem(
                                     headlineText = accountsLabel,
-                                    leadingImageVector = MiuixIconVectors.contactsCircle,
+                                    leadingImageVector = MiuixIconVectors.contactsBook,
                                     onClick = {
                                         closeSearch()
                                         onAccountsClick()
@@ -492,7 +492,7 @@ fun SettingsScreen(
                                     PreferenceGroup(title = stringResource(R.string.settings_group_publish)) {
                                         SwitchListItem(
                                             prefs.hideHomePublishButton,
-                                            MiuixIconVectors.create,
+                                            MiuixIconVectors.edit,
                                             stringResource(R.string.settings_hide_publish_button),
                                             stringResource(R.string.settings_hide_publish_button_summary),
                                         ) { viewModel.setHideHomePublishButton(it) }
@@ -559,14 +559,14 @@ fun SettingsScreen(
                                     PreferenceGroup(title = stringResource(R.string.settings_group_browse)) {
                                         SwitchListItem(
                                             value = prefs.openInBrowser,
-                                            leadingImageVector = MiuixIconVectors.htmlViewer,
+                                            leadingImageVector = MiuixIconVectors.globalVpn,
                                             headlineText = stringResource(R.string.settings_open_in_browser),
                                         ) {
                                             viewModel.setOpenInBrowser(it)
                                         }
                                         SwitchListItem(
                                             value = prefs.recordHistory,
-                                            leadingImageVector = MiuixIconVectors.clockOutline,
+                                            leadingImageVector = MiuixIconVectors.waiting,
                                             headlineText = stringResource(R.string.settings_record_history),
                                         ) {
                                             viewModel.setRecordHistory(it)
@@ -587,7 +587,7 @@ fun SettingsScreen(
                                         }
                                         SwitchListItem(
                                             value = prefs.autoClearImageCache,
-                                            leadingImageVector = MiuixIconVectors.schedule,
+                                            leadingImageVector = MiuixIconVectors.timeLapse,
                                             headlineText = stringResource(R.string.settings_clear_cache_on_exit),
                                             supportingText = stringResource(R.string.settings_clear_cache_on_exit_summary),
                                         ) {

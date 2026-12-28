@@ -127,6 +127,7 @@ fun McpScreen(
                     PreferenceGroup {
                         SwitchListItem(
                             value = state.running,
+                            leadingImageVector = MiuixIconVectors.close2,
                             headlineText = stringResource(R.string.mcp_enable_title),
                             supportingText = enableSummary,
                             enabled = !state.busy,
@@ -160,7 +161,7 @@ fun McpScreen(
                         )
                         SwitchListItem(
                             value = state.allowLan,
-                            leadingImageVector = MiuixIconVectors.desktop,
+                            leadingImageVector = MiuixIconVectors.subnetMask,
                             headlineText = stringResource(R.string.mcp_allow_lan_title),
                             supportingText = stringResource(R.string.mcp_allow_lan_summary),
                             enabled = !locked,

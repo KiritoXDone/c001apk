@@ -52,7 +52,7 @@ internal fun LazyListScope.appearancePreferences(
             )
             if (!prefs.materialYou) {
                 SelectionListItem(
-                    leadingImageVector = MiuixIconVectors.highlighterPen,
+                    leadingImageVector = MiuixIconVectors.background,
                     title = stringResource(R.string.settings_theme_color),
                     value = prefs.themeType,
                     selections =
@@ -66,7 +66,7 @@ internal fun LazyListScope.appearancePreferences(
                 )
                 if (prefs.themeType != ThemeType.Default && prefs.themeType != ThemeType.UNRECOGNIZED) {
                     SelectionListItem(
-                        leadingImageVector = MiuixIconVectors.custom,
+                        leadingImageVector = MiuixIconVectors.colorFilter,
                         title = stringResource(R.string.settings_palette_style),
                         value = prefs.paletteStyle,
                         selections =
@@ -78,7 +78,7 @@ internal fun LazyListScope.appearancePreferences(
                 }
             }
             SelectionListItem(
-                leadingImageVector = MiuixIconVectors.displayBrightness,
+                leadingImageVector = MiuixIconVectors.lightDarkMode,
                 title = stringResource(R.string.settings_dark_theme),
                 value = prefs.themeMode,
                 selections = themeModeItems(),
@@ -87,7 +87,7 @@ internal fun LazyListScope.appearancePreferences(
             if (prefs.themeMode != ThemeMode.ALWAYS_OFF) {
                 SwitchListItem(
                     value = prefs.pureBlack,
-                    leadingImageVector = MiuixIconVectors.background,
+                    leadingImageVector = MiuixIconVectors.scheduleManagement,
                     headlineText = stringResource(R.string.settings_pure_black),
                     onValueChanged = viewModel::setPureBlack,
                 )
@@ -112,7 +112,7 @@ internal fun LazyListScope.appearancePreferences(
             SwitchListItem(
                 value = prefs.blurBars && Build.VERSION.SDK_INT >= 33,
                 enabled = Build.VERSION.SDK_INT >= 33,
-                leadingImageVector = MiuixIconVectors.layers,
+                leadingImageVector = MiuixIconVectors.backup,
                 headlineText = stringResource(R.string.settings_blur_bars),
                 supportingText =
                     if (Build.VERSION.SDK_INT < 33) stringResource(R.string.settings_blur_bars_needs_android13)
@@ -121,7 +121,7 @@ internal fun LazyListScope.appearancePreferences(
             )
             SwitchListItem(
                 value = prefs.pinCategoryTabsOnly,
-                leadingImageVector = MiuixIconVectors.collapseList,
+                leadingImageVector = MiuixIconVectors.pin,
                 headlineText = stringResource(R.string.settings_pin_category_tabs_only),
                 supportingText = stringResource(R.string.settings_pin_category_tabs_only_summary),
                 onValueChanged = viewModel::setPinCategoryTabsOnly,
@@ -140,10 +140,10 @@ internal fun LazyListScope.appearancePreferences(
                 ),
                 onSelected = viewModel::setUseLargeFeedDetailImages,
             )
-            BasicListItem(headlineText = stringResource(R.string.settings_font_size), leadingImageVector = MiuixIconVectors.rename, onClick = onFontSize)
+            BasicListItem(headlineText = stringResource(R.string.settings_font_size), leadingImageVector = MiuixIconVectors.editSubtitle, onClick = onFontSize)
             BasicListItem(headlineText = stringResource(R.string.settings_content_size), leadingImageVector = MiuixIconVectors.screenSize, onClick = onContentScale)
             SelectionListItem(
-                leadingImageVector = MiuixIconVectors.verticalSplit,
+                leadingImageVector = MiuixIconVectors.sidebar,
                 title = stringResource(R.string.settings_split_reading),
                 value = prefs.readingMode,
                 selections = readingModeItems(),
@@ -161,7 +161,7 @@ internal fun LazyListScope.appearancePreferences(
             )
             SwitchListItem(
                 value = prefs.hapticFeedback,
-                leadingImageVector = MiuixIconVectors.soundVibration,
+                leadingImageVector = MiuixIconVectors.awareness,
                 headlineText = stringResource(R.string.settings_haptic_feedback),
                 onValueChanged = viewModel::setHapticFeedback,
             )
@@ -174,7 +174,7 @@ internal fun LazyListScope.appearancePreferences(
                 )
                 if (prefs.customHaptics) {
                     BasicListItem(
-                        leadingImageVector = MiuixIconVectors.hapticIntensity,
+                        leadingImageVector = MiuixIconVectors.signalStrength,
                         headlineText = stringResource(R.string.settings_haptic_strength),
                         supportingText = hapticStrengthLabel(prefs.hapticStrength),
                         onClick = onHapticStrength,

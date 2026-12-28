@@ -21,6 +21,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.MiuixActionButton
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.MiuixTopBar
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
@@ -41,7 +42,11 @@ fun NavigationBarOrderScreen(
     var order by rememberSaveable(
         stateSaver = listSaver<List<Int>, Int>(save = { it }, restore = { it }),
     ) { mutableStateOf(preferences.mainNavigationOrder) }
-    val pages = listOf(Router.HOME, Router.FOLLOW, Router.PROFILE)
+    val pages = listOf(
+        Router.HOME to MiuixIconVectors.desktop,
+        Router.FOLLOW to MiuixIconVectors.favorites,
+        Router.PROFILE to MiuixIconVectors.contactsBook,
+    )
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = viewModel.savingNavigationOrder,
@@ -79,10 +84,10 @@ fun NavigationBarOrderScreen(
                     title = stringResource(R.string.settings_bar_order_display),
                     enabled = !viewModel.savingNavigationOrder,
                 ) { pageId, dragging, dragHandle ->
-                    val page = pages[pageId]
+                    val (page, icon) = pages[pageId]
                     BasicComponent(
                         title = stringResource(page.stringId!!),
-                        startAction = { PreferenceLeadingIcon(page.unselectedIcon!!, !viewModel.savingNavigationOrder) },
+                        startAction = { PreferenceLeadingIcon(icon, !viewModel.savingNavigationOrder) },
                         endActions = { dragHandle() },
                         holdDownState = dragging,
                         enabled = !viewModel.savingNavigationOrder,

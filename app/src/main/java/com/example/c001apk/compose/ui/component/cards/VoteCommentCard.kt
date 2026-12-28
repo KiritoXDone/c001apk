@@ -124,7 +124,7 @@ internal fun VoteCommentCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             VoteCommentAction(
-                icon = if (liked) MiuixIconVectors.likeSelected else MiuixIconVectors.outlineLike,
+                icon = if (liked) MiuixIconVectors.likeSelected else MiuixIconVectors.like,
                 label = stringResource(if (liked) R.string.action_unlike else R.string.action_like),
                 text = data.likenum?.takeIf(String::isNotBlank) ?: "0",
                 enabled = LocalUserPreferences.current.isLogin && onLike != null && feedId.isNotBlank(),

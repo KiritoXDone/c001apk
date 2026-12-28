@@ -456,7 +456,7 @@ fun FeedReplyCard(
                         )
                         end.linkTo(parent.end)
                     },
-                imageVector = if (data.userAction?.like == 1) MiuixIconVectors.likeSelected else MiuixIconVectors.outlineLike,
+                imageVector = if (data.userAction?.like == 1) MiuixIconVectors.likeSelected else MiuixIconVectors.like,
                 title = data.likenum.orEmpty(),
                 contentDescription = stringResource(if (data.userAction?.like == 1) R.string.action_unlike else R.string.action_like),
                 onClick = {

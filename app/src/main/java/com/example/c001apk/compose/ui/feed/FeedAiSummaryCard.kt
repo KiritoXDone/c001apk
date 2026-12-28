@@ -54,7 +54,7 @@ internal fun FeedAiSummaryCard(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
-                imageVector = MiuixIconVectors.aiWriting,
+                imageVector = MiuixIconVectors.aiSummary,
                 contentDescription = null,
                 tint = colors.primary,
                 modifier = Modifier.size(16.dp),

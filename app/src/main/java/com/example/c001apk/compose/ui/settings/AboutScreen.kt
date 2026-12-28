@@ -152,7 +152,7 @@ fun AboutScreen(
                     onClick = onLicenseClick,
                     modifier = Modifier.size(40.dp),
                 ) {
-                    Icon(MiuixIconVectors.htmlViewer, stringResource(R.string.settings_about_license), Modifier.size(24.dp))
+                    Icon(MiuixIconVectors.document, stringResource(R.string.settings_about_license), Modifier.size(24.dp))
                 }
             }
             Spacer(Modifier.height(70.dp))
@@ -168,7 +168,7 @@ fun AboutScreen(
                         onClick = { context.openInBrowser(URL_PROJECT) },
                     )
                     BasicListItem(
-                        leadingImageVector = MiuixIconVectors.htmlViewer,
+                        leadingImageVector = MiuixIconVectors.install,
                         headlineText = stringResource(R.string.settings_about_source),
                         supportingText = URL_SOURCE_CODE,
                         onClick = { context.openInBrowser(URL_SOURCE_CODE) },

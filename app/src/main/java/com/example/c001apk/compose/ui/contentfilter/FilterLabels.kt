@@ -32,7 +32,7 @@ internal val FilterKind.icon: ImageVector
 
 internal val FilterScope.icon: ImageVector
     get() = when (this) {
-        FilterScope.FEED -> MiuixIconVectors.notesFill
+        FilterScope.FEED -> MiuixIconVectors.notes
         FilterScope.COMMENT -> MiuixIconVectors.reply
-        FilterScope.USER -> MiuixIconVectors.contactsCircle
+        FilterScope.USER -> MiuixIconVectors.contactsBook
     }

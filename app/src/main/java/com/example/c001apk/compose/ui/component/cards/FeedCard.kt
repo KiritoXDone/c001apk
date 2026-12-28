@@ -271,7 +271,7 @@ fun FeedBottomInfo(
 
         IconText(
             modifier = Modifier.padding(start = 10.dp),
-            imageVector = if (like == 1) MiuixIconVectors.likeSelected else MiuixIconVectors.outlineLike,
+            imageVector = if (like == 1) MiuixIconVectors.likeSelected else MiuixIconVectors.like,
             title = likeNum,
             contentDescription = stringResource(if (like == 1) R.string.action_unlike else R.string.action_like),
             onClick = onLike,
