@@ -27,6 +27,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.RecentAtUser
+import com.example.c001apk.compose.logic.providable.userDisplayName
 import com.example.c001apk.compose.logic.state.FooterState
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.CoilLoader
@@ -104,10 +105,16 @@ internal fun AtUserSuggestions(
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val visibleRecentUsers = recentUsers.take(5)
-    val recentNames = visibleRecentUsers.mapTo(mutableSetOf()) { it.username }
-    val followedUsers = (state as? LoadingState.Success)?.response.orEmpty().filter {
-        val user = it.asAtUser()
-        it.entityType in listOf("user", "contacts") && user != null && user.username !in recentNames
+    // 最近提及只保存公开昵称。名单去重时复用关注关系的 UID，不把备注写进历史。
+    val recentUids = visibleRecentUsers.associateTo(mutableMapOf<String, String?>()) { it.username to null }
+    val followedUsers = buildList {
+        for (item in (state as? LoadingState.Success)?.response.orEmpty()) {
+            if (item.entityType != "user" && item.entityType != "contacts") continue
+            val name = item.asAtUser()?.username ?: continue
+            if (name in recentUids) {
+                recentUids[name] = if (item.entityType == "contacts") item.userInfo?.uid ?: item.fUserInfo?.uid else item.uid
+            } else add(item)
+        }
     }
     val showFollowSection = visibleRecentUsers.isEmpty() || state !is LoadingState.Success ||
         followedUsers.isNotEmpty() || !stopAutomaticLoading || footerState is FooterState.Error
@@ -130,7 +137,9 @@ internal fun AtUserSuggestions(
                 )
             }
             items(visibleRecentUsers, key = { "recent_user:${it.username}" }) { user ->
-                RecentAtUserRow(user) { onSelectUser(AtUser(user.username, user.avatar)) }
+                RecentAtUserRow(user, recentUids[user.username]) {
+                    onSelectUser(AtUser(user.username, user.avatar))
+                }
             }
         }
         if (showFollowSection) {
@@ -196,7 +205,7 @@ private fun UserSectionTitle(title: String, @Suppress("UNUSED_PARAMETER") icon: 
 }
 
 @Composable
-private fun RecentAtUserRow(user: RecentAtUser, onClick: () -> Unit) {
+private fun RecentAtUserRow(user: RecentAtUser, uid: String?, onClick: () -> Unit) {
     val colors = MiuixTheme.colorScheme
     Row(
         modifier = Modifier
@@ -226,7 +235,7 @@ private fun RecentAtUserRow(user: RecentAtUser, onClick: () -> Unit) {
             CoilLoader(modifier = avatarModifier, url = user.avatar)
         }
         Text(
-            text = user.username,
+            text = userDisplayName(uid, user.username),
             modifier = Modifier.weight(1f),
             style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
             color = colors.onSurface,

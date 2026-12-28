@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.logic.repository
 
+import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
 import com.example.c001apk.compose.logic.network.ApiFailure
 import com.example.c001apk.compose.logic.network.ApiFailureKind
 import com.example.c001apk.compose.logic.network.ApiService
@@ -50,6 +51,17 @@ class UserRemarkRepositoryTest {
         .create(ApiService::class.java)
     private val network = NetworkRepo(api, api, api, api) { id, _ -> "message:$id" }
     private val repository = UserRemarkRepository(network)
+
+    @Test
+    fun screensOnlySeeRemarksFromTheCurrentSignedInSession() {
+        val preferences = UserPreferencesCompat.default().copy(isLogin = true, uid = "11", accountRevision = 8)
+        val names = mapOf("22" to "同学")
+        val remarks = UserRemarks(8, "11", LoadingState.Success(names))
+        assertEquals(names, remarks.forAccount(preferences)?.names)
+        assertNull(remarks.forAccount(preferences.copy(uid = "33")))
+        assertNull(remarks.forAccount(preferences.copy(accountRevision = 9)))
+        assertNull(remarks.forAccount(preferences.copy(isLogin = false)))
+    }
 
     @Test
     fun readsTheOwnersListAndIndexesOnlyNamedTargetsForThatAccount() = runBlocking {

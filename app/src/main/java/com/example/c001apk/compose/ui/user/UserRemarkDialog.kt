@@ -20,6 +20,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.logic.repository.forAccount
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.LocalDialogClose
 import com.example.c001apk.compose.ui.component.MiuixAlertDialog
@@ -44,7 +45,7 @@ internal fun EditUserRemarkDialog(uid: String, username: String, onDismiss: () -
     val prefs = LocalUserPreferences.current
     val model = hiltViewModel<UserRemarkViewModel>(key = "remark:${prefs.accountRevision}")
     val remarks by model.remarks.collectAsStateWithLifecycle()
-    val current = remarks?.takeIf { it.accountRevision == prefs.accountRevision && it.ownerUid == prefs.uid }
+    val current = remarks.forAccount(prefs)
     UserRemarkDialog(
         username = username,
         initial = current?.state ?: LoadingState.Loading,

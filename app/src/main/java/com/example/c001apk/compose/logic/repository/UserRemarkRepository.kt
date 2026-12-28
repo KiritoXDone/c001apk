@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.logic.repository
 
+import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
 import com.example.c001apk.compose.logic.network.ApiFailures
 import com.example.c001apk.compose.logic.state.LoadingState
 import javax.inject.Inject
@@ -18,6 +19,10 @@ data class UserRemarks(
     val state: LoadingState<Map<String, String>>,
 ) {
     val names get() = (state as? LoadingState.Success)?.response.orEmpty()
+}
+
+internal fun UserRemarks?.forAccount(preferences: UserPreferencesCompat) = this?.takeIf {
+    preferences.isLogin && it.ownerUid == preferences.uid && it.accountRevision == preferences.accountRevision
 }
 
 @Singleton

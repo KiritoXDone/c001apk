@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.c001apk.compose.R
+import com.example.c001apk.compose.logic.providable.LocalUserRemarks
 import com.example.c001apk.compose.logic.settings.AppLanguage
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
@@ -81,13 +83,17 @@ class AtTopicActivity : ComponentActivity() {
                 fontScale = CookieUtil.fontScale,
                 contentScale = CookieUtil.contentScale,
             ) {
-                AtTopicScreen(
-                    type = type,
-                    viewModel = viewModel,
-                    onBack = { finish() },
-                    onSelect = ::finishWithSelection,
-                    onSelectUser = ::selectUser,
-                )
+                val names = if (type == "topic") emptyMap()
+                else viewModel.remarkNames.collectAsStateWithLifecycle(initialValue = emptyMap()).value
+                CompositionLocalProvider(LocalUserRemarks provides names) {
+                    AtTopicScreen(
+                        type = type,
+                        viewModel = viewModel,
+                        onBack = { finish() },
+                        onSelect = ::finishWithSelection,
+                        onSelectUser = ::selectUser,
+                    )
+                }
             }
         }
     }

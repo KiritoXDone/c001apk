@@ -27,6 +27,7 @@ import com.example.c001apk.compose.logic.mcp.McpServiceManager
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.providable.LocalUserRemarks
 import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
+import com.example.c001apk.compose.logic.repository.forAccount
 import com.example.c001apk.compose.ui.component.MiuixRootPopupHost
 import com.example.c001apk.compose.ui.component.currentWindowWidthSizeClass
 import com.example.c001apk.compose.ui.search.SearchViewModel
@@ -209,9 +210,7 @@ class MainActivity : ComponentActivity() {
                 reverseHapticEffects = preferences.reverseHapticEffects
             }
             val remarks by viewModel.userRemarks.collectAsStateWithLifecycle()
-            val names = remarks?.takeIf {
-                preferences.isLogin && it.accountRevision == preferences.accountRevision && it.ownerUid == preferences.uid
-            }?.names.orEmpty()
+            val names = remarks.forAccount(preferences)?.names.orEmpty()
             CompositionLocalProvider(
                 LocalUserPreferences provides preferences,
                 LocalUserRemarks provides names,
