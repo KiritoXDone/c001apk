@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.logic.model.ReceivedLike
+import com.example.c001apk.compose.logic.providable.userDisplayName
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.theme.cardBg
 import com.example.c001apk.compose.util.DateUtils.fromToday
@@ -33,7 +34,8 @@ internal fun ReceivedLikeCard(
     onCopyText: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val username = if (data.hasUsername) data.username else stringResource(R.string.label_user)
+    val username = userDisplayName(data.userId, data.username.takeIf { data.hasUsername })
+        .ifBlank { stringResource(R.string.label_user) }
     val action = stringResource(if (data.isFeed) R.string.notice_liked_post else R.string.notice_liked_reply)
     val summary = if (data.hasSummary) data.summary else stringResource(if (data.isFeed) R.string.notice_view_post else R.string.action_view_replies)
     val likerDescription = stringResource(R.string.notice_liker, username)

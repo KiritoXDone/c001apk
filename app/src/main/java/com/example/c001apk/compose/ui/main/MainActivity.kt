@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.c001apk.compose.logic.mcp.McpServiceManager
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.logic.providable.LocalUserRemarks
 import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
 import com.example.c001apk.compose.ui.component.MiuixRootPopupHost
 import com.example.c001apk.compose.ui.component.currentWindowWidthSizeClass
@@ -207,8 +208,13 @@ class MainActivity : ComponentActivity() {
                 customHaptics = preferences.customHaptics
                 reverseHapticEffects = preferences.reverseHapticEffects
             }
+            val remarks by viewModel.userRemarks.collectAsStateWithLifecycle()
+            val names = remarks?.takeIf {
+                preferences.isLogin && it.accountRevision == preferences.accountRevision && it.ownerUid == preferences.uid
+            }?.names.orEmpty()
             CompositionLocalProvider(
                 LocalUserPreferences provides preferences,
+                LocalUserRemarks provides names,
             ) {
                 C001apkComposeTheme(
                     darkTheme = preferences.isDarkMode(),

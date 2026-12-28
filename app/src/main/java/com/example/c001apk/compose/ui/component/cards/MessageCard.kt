@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.logic.providable.userDisplayName
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.LinkText
 import com.example.c001apk.compose.ui.theme.cardBg
@@ -50,7 +51,8 @@ fun MessageCard(
     onHandleMessage: ((String, Int) -> Unit)? = null,
     onViewChat: ((String, String, String) -> Unit)? = null,
 ) {
-    val name = data.messageUsername?.takeIf(String::isNotBlank) ?: stringResource(R.string.accounts_default_name)
+    val name = userDisplayName(data.messageUid, data.messageUsername)
+        .ifBlank { stringResource(R.string.accounts_default_name) }
     val profileDescription = stringResource(R.string.user_view_named_profile, name)
     val unreadCount = (data.unreadNum ?: 0).coerceAtLeast(0)
     val preview = data.message?.takeIf(String::isNotBlank)

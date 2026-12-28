@@ -1,0 +1,9 @@
+<resources>
+    <string name="user_remark_edit">メモ名を設定</string>
+    <string name="user_remark_name">メモ名</string>
+    <string name="user_remark_hint">自分にだけ表示されます。空欄で保存すると削除できます。</string>
+    <string name="user_remark_invalid">14 文字以内で、先頭に数字やアンダースコアは使えません。</string>
+    <string name="user_remark_display">%1$s（%2$s）</string>
+    <string name="user_remark_load_failed">メモ名を読み込めませんでした。もう一度お試しください。</string>
+    <string name="user_remark_unconfirmed">変更を確認できませんでした。メモ名を確認してもう一度お試しください。</string>
+</resources>

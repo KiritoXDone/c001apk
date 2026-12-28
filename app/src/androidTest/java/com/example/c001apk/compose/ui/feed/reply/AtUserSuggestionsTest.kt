@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.feed.reply
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,8 +14,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.RecentAtUser
+import com.example.c001apk.compose.logic.providable.LocalUserRemarks
 import com.example.c001apk.compose.logic.state.FooterState
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
@@ -27,6 +30,7 @@ import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 
 class AtUserSuggestionsTest {
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val compose = createComposeRule()
     @get:Rule val rule: RuleChain = RuleChain.outerRule(object : ExternalResource() {
         override fun before() {
@@ -38,6 +42,31 @@ class AtUserSuggestionsTest {
             }
         }
     }).around(compose)
+
+    @Test
+    fun selectingAnAccountWithARemarkInsertsOnlyThePublicName() {
+        val user = Gson().fromJson(
+            """{"entityType":"contacts","fUserInfo":{"uid":22,"username":"山海"}}""",
+            HomeFeedResponse.Data::class.java,
+        )
+        var selected: AtUser? = null
+        compose.setContent {
+            C001apkComposeTheme(materialYou = false) {
+                CompositionLocalProvider(LocalUserRemarks provides mapOf("22" to "同学")) {
+                    AtUserSuggestions(
+                        recentUsers = emptyList(),
+                        state = LoadingState.Success(listOf(user)),
+                        footerState = FooterState.End,
+                        stopAutomaticLoading = true,
+                        onLoadMore = {},
+                        onSelectUser = { selected = it },
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.user_remark_display, "同学", "山海")).performClick()
+        compose.runOnIdle { assertEquals("山海", selected?.username) }
+    }
 
     @Test
     fun recentUsersAppearFirstAndAreNotRepeatedInFollowedUsers() {
@@ -58,9 +87,9 @@ class AtUserSuggestionsTest {
                 )
             }
         }
-        val recentTitle = compose.onNodeWithText("最近 @").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val recentTitle = compose.onNodeWithText(context.getString(R.string.mention_recent)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val recentUser = compose.onNodeWithText("小雨").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val followTitle = compose.onNodeWithText("关注用户").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val followTitle = compose.onNodeWithText(context.getString(R.string.mention_following)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val followedUser = compose.onNodeWithText("山海").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(recentTitle.top < recentUser.top && recentUser.top < followTitle.top && followTitle.top < followedUser.top)
         compose.onAllNodesWithText("小雨", useUnmergedTree = true).assertCountEquals(1)
@@ -97,14 +126,14 @@ class AtUserSuggestionsTest {
 
         val list = compose.onNode(hasScrollAction())
         list.performScrollToNode(hasText("用户6"))
-        val followTitle = compose.onNodeWithText("关注用户").assertIsDisplayed()
+        val followTitle = compose.onNodeWithText(context.getString(R.string.mention_following)).assertIsDisplayed()
             .fetchSemanticsNode().boundsInRoot
         val sixthUser = compose.onNodeWithText("用户6").assertIsDisplayed()
             .fetchSemanticsNode().boundsInRoot
         assertTrue(followTitle.top < sixthUser.top)
         compose.onNodeWithText("用户6").performClick()
 
-        list.performScrollToNode(hasText("最近 @"))
+        list.performScrollToNode(hasText(context.getString(R.string.mention_recent)))
         val movedUser = compose.onNodeWithText("用户6").assertIsDisplayed()
             .fetchSemanticsNode().boundsInRoot
         val firstUser = compose.onNodeWithText("用户1").assertIsDisplayed()
@@ -114,7 +143,7 @@ class AtUserSuggestionsTest {
         compose.runOnIdle { assertEquals(listOf("用户6"), selected) }
 
         list.performScrollToNode(hasText("用户5"))
-        val nextFollowTitle = compose.onNodeWithText("关注用户").assertIsDisplayed()
+        val nextFollowTitle = compose.onNodeWithText(context.getString(R.string.mention_following)).assertIsDisplayed()
             .fetchSemanticsNode().boundsInRoot
         val fifthUser = compose.onNodeWithText("用户5").assertIsDisplayed()
             .fetchSemanticsNode().boundsInRoot

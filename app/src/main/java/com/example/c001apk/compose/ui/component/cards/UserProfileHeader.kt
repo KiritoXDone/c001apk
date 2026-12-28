@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.constant.Constants.PREFIX_HTTP
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.logic.providable.userDisplayName
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.UserLevelBadge
 import com.example.c001apk.compose.ui.ffflist.FFFListType
@@ -175,7 +176,7 @@ fun UserProfileHeader(
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         ProfileCopyText(
-                            text = data.username.orEmpty(),
+                            text = userDisplayName(data.uid, data.username),
                             onClick = { context.copyText(data.username.orEmpty()) },
                             modifier = Modifier.testTag("user_copy_name"),
                             textStyle = MiuixTheme.textStyles.title2.copy(fontSize = 24.sp, fontWeight = FontWeight.SemiBold),

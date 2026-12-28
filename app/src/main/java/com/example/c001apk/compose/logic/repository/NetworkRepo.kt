@@ -19,6 +19,7 @@ import com.example.c001apk.compose.logic.network.ApiFailure
 import com.example.c001apk.compose.logic.network.ApiFailureKind
 import com.example.c001apk.compose.logic.network.ApiFailures
 import com.example.c001apk.compose.logic.network.ApiService
+import com.example.c001apk.compose.logic.network.SkipCaptcha
 import com.example.c001apk.compose.logic.network.feedSearchScope
 import com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision
 import com.example.c001apk.compose.logic.state.LoadingState
@@ -284,6 +285,56 @@ class NetworkRepo internal constructor(
 
     suspend fun getProfile(uid: String) = fire {
         Result.success(api2Service.getProfile(uid).await())
+    }
+
+    internal suspend fun getUserRemarks(
+        ownerUid: String,
+        accountRevision: Long,
+        interactive: Boolean,
+    ): Map<String, String> {
+        val response = apiService.getUserRemarks(
+            ownerUid,
+            ExpectedAccountRevision(accountRevision),
+            if (interactive) null else SkipCaptcha(),
+        ).await(accountRevision)
+        if (response.data == null || response.error?.let { it != 0 } == true ||
+            response.status?.let { it !in 0..1 } == true
+        ) {
+            throw ApiFailure(
+                ApiFailureKind.BUSINESS,
+                response.message.orEmpty(),
+                userMessageRes = R.string.user_remark_load_failed.takeIf { response.message.isNullOrBlank() },
+            )
+        }
+        return buildMap {
+            for (remark in response.data) {
+                if (remark.uid != null && remark.uid != ownerUid) continue
+                val target = remark.targetUid?.takeIf(String::isNotBlank) ?: continue
+                val name = remark.name?.trim()?.takeIf(String::isNotEmpty) ?: continue
+                put(target, name)
+            }
+        }
+    }
+
+    internal suspend fun updateUserRemark(
+        ownerUid: String,
+        targetUid: String,
+        name: String,
+        accountRevision: Long,
+    ): Map<String, String> {
+        val result = apiService.updateUserRemark(targetUid, name, ExpectedAccountRevision(accountRevision))
+            .await(accountRevision)
+        ApiFailures.fromBody(result)?.let { throw it }
+        // 写接口的返回值随版本变化，以当前账号读回的名单确认修改和清除。
+        val remarks = getUserRemarks(ownerUid, accountRevision, interactive = true)
+        if (remarks[targetUid].orEmpty() != name) {
+            throw ApiFailure(
+                ApiFailureKind.BUSINESS,
+                "Unconfirmed user remark",
+                userMessageRes = R.string.user_remark_unconfirmed,
+            )
+        }
+        return remarks
     }
 
     suspend fun getFollowList(

@@ -33,9 +33,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
+import androidx.core.text.htmlEncode
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.logic.providable.userDisplayName
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.IconText
@@ -189,8 +191,10 @@ fun FeedReplyCard(
                     },
         )
 
+        val usernameText = data.likeUserInfo?.username ?: data.username.orEmpty()
+        val displayName = userDisplayName(data.likeUserInfo?.uid ?: data.uid, usernameText)
         LinkText(
-            text = data.likeUserInfo?.username ?: data.username.orEmpty(),
+            text = if (usernameText == displayName) usernameText else displayName.htmlEncode(),
             modifier =
                 Modifier.padding(start = FEED_REPLY_AVATAR_GAP, top = vertical).constrainAs(username) {
                     start.linkTo(avatar.end)

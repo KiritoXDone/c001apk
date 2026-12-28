@@ -1,0 +1,9 @@
+<resources>
+    <string name="user_remark_edit">設定備註</string>
+    <string name="user_remark_name">備註名</string>
+    <string name="user_remark_hint">僅自己可見。留空儲存可清除備註。</string>
+    <string name="user_remark_invalid">最多 14 個字元，不能以數字或底線開頭</string>
+    <string name="user_remark_display">%1$s（%2$s）</string>
+    <string name="user_remark_load_failed">無法讀取備註，請重試</string>
+    <string name="user_remark_unconfirmed">酷安未確認備註修改，請檢查後重試</string>
+</resources>

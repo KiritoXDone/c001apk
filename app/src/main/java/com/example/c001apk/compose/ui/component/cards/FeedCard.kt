@@ -44,6 +44,7 @@ import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.feedPriceDisplay
 import com.example.c001apk.compose.logic.model.tradeLink
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.logic.providable.userDisplayName
 import com.example.c001apk.compose.util.openInBrowser
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
@@ -617,7 +618,7 @@ fun FeedHeader(
                         )
                         width = Dimension.fillToConstraints
                     },
-            text = data.username.orEmpty(),
+            text = userDisplayName(data.uid, data.username),
             style = MiuixTheme.textStyles.headline2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

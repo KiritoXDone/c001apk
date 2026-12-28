@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.logic.providable.userDisplayName
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.MiuixBottomSheet
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
@@ -123,7 +124,7 @@ internal fun RecentFollowUpdatesSheet(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                name.orEmpty(),
+                                if (isUser) userDisplayName(entity.uid ?: entity.userInfo?.uid, name) else name.orEmpty(),
                                 modifier = Modifier.weight(1f, fill = false),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

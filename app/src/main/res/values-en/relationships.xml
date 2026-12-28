@@ -1,0 +1,9 @@
+<resources>
+    <string name="user_remark_edit">Set remark</string>
+    <string name="user_remark_name">Remark</string>
+    <string name="user_remark_hint">Only you can see this. Save an empty field to remove the remark.</string>
+    <string name="user_remark_invalid">Use up to 14 characters. Start with a character other than a digit or underscore.</string>
+    <string name="user_remark_display">%1$s (%2$s)</string>
+    <string name="user_remark_load_failed">Could not load remarks. Try again.</string>
+    <string name="user_remark_unconfirmed">Coolapk did not confirm the change. Check the remark and try again.</string>
+</resources>

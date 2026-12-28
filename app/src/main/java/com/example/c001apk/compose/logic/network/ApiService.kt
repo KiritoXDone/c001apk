@@ -17,7 +17,9 @@ import com.example.c001apk.compose.logic.model.LoadUrlResponse
 import com.example.c001apk.compose.logic.model.OSSUploadPrepareResponse
 import com.example.c001apk.compose.logic.model.ProductConfigResponse
 import com.example.c001apk.compose.logic.model.TotalReplyResponse
+import com.example.c001apk.compose.logic.model.UserRemarkResponse
 import com.example.c001apk.compose.logic.model.VoteResponse
+import com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
@@ -171,6 +173,21 @@ interface ApiService {
     fun getProfile(
         @Query("uid") uid: String,
     ): Call<FeedContentResponse>
+
+    @GET("/v6/user/remarkList")
+    fun getUserRemarks(
+        @Query("uid") ownerUid: String,
+        @retrofit2.http.Tag expectedAccountRevision: ExpectedAccountRevision,
+        @retrofit2.http.Tag skipCaptcha: SkipCaptcha?,
+    ): Call<UserRemarkResponse>
+
+    @FormUrlEncoded
+    @POST("/v6/user/updateRemark")
+    fun updateUserRemark(
+        @Field("uid") targetUid: String,
+        @Field("name") name: String,
+        @retrofit2.http.Tag expectedAccountRevision: ExpectedAccountRevision,
+    ): Call<com.google.gson.JsonObject>
 
     @GET
     fun getFollowList(

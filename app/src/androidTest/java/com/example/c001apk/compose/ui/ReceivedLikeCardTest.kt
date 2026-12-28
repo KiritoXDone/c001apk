@@ -3,12 +3,15 @@ package com.example.c001apk.compose.ui
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.logic.providable.LocalUserRemarks
 import com.example.c001apk.compose.ui.component.FeedListEntry
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import com.google.gson.Gson
@@ -20,6 +23,7 @@ import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 
 class ReceivedLikeCardTest {
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val compose = createComposeRule()
     @get:Rule val rule: RuleChain = RuleChain.outerRule(object : ExternalResource() {
         override fun before() {
@@ -41,36 +45,40 @@ class ReceivedLikeCardTest {
         val users = mutableListOf<String>()
         val links = mutableListOf<String>()
         val copied = mutableListOf<String?>()
+        val displayName = context.getString(R.string.user_remark_display, "同学", "点赞人一")
         compose.setContent {
             C001apkComposeTheme(materialYou = false, fontScale = 1.3f) {
-                Column(Modifier.width(280.dp)) {
-                    rows.forEachIndexed { index, row ->
-                        FeedListEntry(
-                            item = row,
-                            index = index,
-                            isReceivedLikeList = true,
-                            onViewUser = users::add,
-                            onViewFeed = { _, _ -> error("Like entries must open the compact preview target") },
-                            onOpenLink = { url, _ -> links += url },
-                            onCopyText = copied::add,
-                            onBlockUser = { _, _ -> },
-                        )
+                CompositionLocalProvider(LocalUserRemarks provides mapOf("liker1" to "同学")) {
+                    Column(Modifier.width(280.dp)) {
+                        rows.forEachIndexed { index, row ->
+                            FeedListEntry(
+                                item = row,
+                                index = index,
+                                isReceivedLikeList = true,
+                                onViewUser = users::add,
+                                onViewFeed = { _, _ -> error("Like entries must open the compact preview target") },
+                                onOpenLink = { url, _ -> links += url },
+                                onCopyText = copied::add,
+                                onBlockUser = { _, _ -> },
+                            )
+                        }
                     }
                 }
             }
         }
-        compose.onNodeWithText("赞了你的帖子").assertIsDisplayed()
-        compose.onNodeWithText("赞了你的回复").assertIsDisplayed()
+        compose.onNodeWithText(displayName).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.notice_liked_post)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.notice_liked_reply)).assertIsDisplayed()
         compose.onNodeWithText("999", substring = true).assertDoesNotExist()
-        val previews = compose.onAllNodesWithContentDescription("被赞内容")
+        val previews = compose.onAllNodesWithContentDescription(context.getString(R.string.notice_liked_content))
         previews.assertCountEquals(2)
         val first = previews[0].fetchSemanticsNode().boundsInRoot
         val second = previews[1].fetchSemanticsNode().boundsInRoot
         assertEquals(first.width, second.width, 1f)
         assertEquals(first.height, second.height, 1f)
         assertTrue(first.right <= compose.onRoot().fetchSemanticsNode().boundsInRoot.right)
-        compose.onNodeWithContentDescription("点赞人：点赞人一").performClick()
-        compose.onNodeWithContentDescription("点赞人：点赞人二").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.notice_liker, displayName)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.notice_liker, "点赞人二")).performClick()
         previews[0].performClick()
         previews[1].performClick()
         previews[0].performTouchInput { longClick() }
@@ -101,7 +109,7 @@ class ReceivedLikeCardTest {
         }
         compose.onNodeWithText("原帖作者").assertIsDisplayed()
         compose.onNodeWithText("999", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("赞了你的帖子").assertDoesNotExist()
-        compose.onNodeWithContentDescription("被赞内容").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.notice_liked_post)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.notice_liked_content)).assertDoesNotExist()
     }
 }

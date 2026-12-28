@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.logic.providable.userDisplayName
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.MiuixActionButton as TextButton
 import com.example.c001apk.compose.ui.theme.cardBg
@@ -117,9 +118,11 @@ fun AppCard(
                     AppCardType.APP,
                     AppCardType.PRODUCT,
                     AppCardType.TOPIC -> data.title.orEmpty()
-                    AppCardType.USER -> data.username.orEmpty()
-                    AppCardType.CONTACTS ->
-                        data.userInfo?.username ?: data.fUserInfo?.username.orEmpty()
+                    AppCardType.USER -> userDisplayName(data.uid, data.username)
+                    AppCardType.CONTACTS -> userDisplayName(
+                        data.userInfo?.uid ?: data.fUserInfo?.uid,
+                        data.userInfo?.username ?: data.fUserInfo?.username,
+                    )
 
                     AppCardType.RECENT -> "${data.targetTypeTitle}: ${data.title}"
                 },

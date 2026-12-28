@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -54,6 +55,7 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.component.pullToRefreshTexts
 import com.example.c001apk.compose.ui.contentfilter.rememberContentFilter
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.logic.providable.userDisplayName
 import com.example.c001apk.compose.logic.model.TopBarStyle
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.FooterCard
@@ -112,6 +114,7 @@ fun UserScreen(
             factory.create(uid)
         }
     var showUserInfoDialog by remember { mutableStateOf(false) }
+    var showRemarkDialog by rememberSaveable(uid, prefs.accountRevision) { mutableStateOf(false) }
     var dropdownMenuExpanded by remember { mutableStateOf(false) }
     var menuHeldDown by remember { mutableStateOf(false) }
     val lazyListState = rememberLazyListState()
@@ -130,6 +133,8 @@ fun UserScreen(
         }
     }
     val profile = (viewModel.userState as? LoadingState.Success)?.response
+    val canSetRemark = prefs.isLogin && profile?.isFollow == 1 &&
+        !profile.uid.isNullOrBlank() && prefs.uid != profile.uid
     val colors = MiuixTheme.colorScheme
     val topInset = WindowInsets.statusBars.union(WindowInsets.displayCutout).asPaddingValues().calculateTopPadding()
     val coverHeight = maxOf(UserProfileDefaults.CoverHeight, topInset + 144.dp)
@@ -188,7 +193,7 @@ fun UserScreen(
                 },
                 title = {
                     Text(
-                        text = profile?.username ?: stringResource(R.string.user_profile),
+                        text = userDisplayName(profile?.uid, profile?.username ?: stringResource(R.string.user_profile)),
                         modifier = Modifier.graphicsLayer {
                             alpha = ((topBarProgress.value - 0.5f) * 2f).coerceIn(0f, 1f)
                         }.then(
@@ -257,6 +262,17 @@ fun UserScreen(
 
                                                     2 -> showUserInfoDialog = true
                                                 }
+                                            },
+                                        )
+                                    }
+                                    if (canSetRemark) {
+                                        DropdownMenuItem(
+                                            modifier = Modifier.testTag("user_edit_remark"),
+                                            leadingIcon = { Icon(MiuixIconVectors.edit, null, Modifier.size(26.dp)) },
+                                            text = { Text(stringResource(R.string.user_remark_edit)) },
+                                            onClick = {
+                                                dropdownMenuExpanded = false
+                                                showRemarkDialog = true
                                             },
                                         )
                                     }
@@ -452,6 +468,12 @@ fun UserScreen(
         }
     }
     when {
+        showRemarkDialog && canSetRemark -> {
+            EditUserRemarkDialog(profile.uid.orEmpty(), profile.username.orEmpty()) {
+                showRemarkDialog = false
+            }
+        }
+
         showUserInfoDialog -> {
             val data = (viewModel.userState as LoadingState.Success).response
             AlertDialog(

@@ -1,0 +1,9 @@
+<resources>
+    <string name="user_remark_edit">设置备注</string>
+    <string name="user_remark_name">备注名</string>
+    <string name="user_remark_hint">仅自己可见。留空保存可清除备注。</string>
+    <string name="user_remark_invalid">最多 14 个字符，不能以数字或下划线开头</string>
+    <string name="user_remark_display">%1$s（%2$s）</string>
+    <string name="user_remark_load_failed">无法读取备注，请重试</string>
+    <string name="user_remark_unconfirmed">酷安未确认备注修改，请检查后重试</string>
+</resources>

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.c001apk.compose.logic.cache.StartupImageCacheCleaner
 import com.example.c001apk.compose.logic.repository.NetworkRepo
 import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
+import com.example.c001apk.compose.logic.repository.UserRemarkRepository
 import com.example.c001apk.compose.logic.smid.DigitalUnionRepository
 import com.example.c001apk.compose.logic.smid.observeProtocolIdentityRefresh
 import com.example.c001apk.compose.util.CookieUtil
@@ -25,12 +26,14 @@ class MainViewModel
 constructor(
     private val networkRepo: NetworkRepo,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val remarks: UserRemarkRepository,
     private val digitalUnion: DigitalUnionRepository,
     private val accounts: com.example.c001apk.compose.logic.accounts.AccountStore,
     private val startupImageCacheCleaner: StartupImageCacheCleaner,
 ) : ViewModel() {
 
     internal val startup = MainStartupState()
+    val userRemarks = remarks.remarks
 
     init {
         viewModelScope.launch {
@@ -52,6 +55,9 @@ constructor(
                 },
             )
             getCheckLoginInfo()
+            accounts.data.distinctUntilChangedBy { it.accountRevision }.collectLatest { prefs ->
+                remarks.switchAccount(prefs.uid.takeIf { prefs.isLogin }, prefs.accountRevision)
+            }
         }
     }
 
