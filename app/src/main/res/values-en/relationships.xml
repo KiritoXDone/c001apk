@@ -6,4 +6,12 @@
     <string name="user_remark_display">%1$s (%2$s)</string>
     <string name="user_remark_load_failed">Could not load remarks. Try again.</string>
     <string name="user_remark_unconfirmed">Coolapk did not confirm the change. Check the remark and try again.</string>
+    <string name="search_following">Search following</string>
+    <string name="search_followers">Search followers</string>
+    <string name="search_local_follows">Search local follows</string>
+    <string name="search_relationship_hint">Name, UID or remark</string>
+    <string name="search_relationship_guest_hint">Name or UID</string>
+    <string name="search_relationship_loading">Searching…</string>
+    <string name="search_relationship_more">Search more (checked %1$d)</string>
+    <string name="search_relationship_empty">No matching users</string>
 </resources>

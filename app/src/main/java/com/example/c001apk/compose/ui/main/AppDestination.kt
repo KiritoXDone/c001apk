@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.main
 
+import com.example.c001apk.compose.logic.follow.RelationshipList
 import com.example.c001apk.compose.logic.model.UpdateCheckItem
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -46,6 +47,7 @@ sealed interface AppDestination {
     @Serializable data class Event(val id: String) : AppDestination
     @Serializable data object ApkDownloads : AppDestination
     @Serializable data class Updates(val items: List<UpdateCheckItem>) : AppDestination
+    @Serializable data class RelationshipSearch(val uid: String?, val list: RelationshipList) : AppDestination
     @Serializable data class FFFList(
         val uid: String?, @SerialName("contentType") val type: String, val id: String?, val title: String?,
     ) : AppDestination

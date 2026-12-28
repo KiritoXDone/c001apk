@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
+import com.example.c001apk.compose.logic.follow.RelationshipList
 import com.example.c001apk.compose.ui.carousel.CarouselContentScreen
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.MiuixHeader as TopAppBar
@@ -45,6 +46,13 @@ enum class FFFListType {
     COLLECTION_ITEM,
 }
 
+internal fun relationshipListForTab(type: String, tab: Int): RelationshipList? = when (type) {
+    FFFListType.FOLLOW.name -> RelationshipList.FOLLOWING.takeIf { tab == 0 }
+    FFFListType.USER_FOLLOW.name -> RelationshipList.FOLLOWING
+    FFFListType.FAN.name -> RelationshipList.FOLLOWERS
+    else -> null
+}
+
 @Composable
 fun FFFListScreen(
     onBackClick: () -> Unit,
@@ -53,6 +61,7 @@ fun FFFListScreen(
     id: String?,
     title: String?,
     onViewUser: (String) -> Unit,
+    onSearchUsers: (String?, RelationshipList) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     onOpenLink: (String, String?) -> Unit,
     onCopyText: (String?) -> Unit,
@@ -82,6 +91,11 @@ fun FFFListScreen(
                         ),
                     navigationIcon = {
                         BackButton { onBackClick() }
+                    },
+                    actions = {
+                        relationshipListForTab(type, pagerState.currentPage)?.let { list ->
+                            RelationshipSearchButton(list) { onSearchUsers(uid, list) }
+                        }
                     },
                     title = {
                         Text(

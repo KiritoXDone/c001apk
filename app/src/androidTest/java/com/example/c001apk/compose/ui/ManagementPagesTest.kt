@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.follow.LocalFollowUser
+import com.example.c001apk.compose.logic.follow.RelationshipList
 import com.example.c001apk.compose.logic.model.StringEntity
 import com.example.c001apk.compose.ui.blacklist.BlackListContent
 import com.example.c001apk.compose.ui.blacklist.BlackListType
@@ -119,6 +120,7 @@ class ManagementPagesTest {
     }
 
     @Test fun guestFollowTitleIsStaticAndWarningCanRetry() {
+        var searched: RelationshipList? = null
         var retried = 0
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent {
@@ -129,6 +131,7 @@ class ManagementPagesTest {
                             isLoggedIn = false,
                             selectedCategory = 0,
                             onSelectCategory = {},
+                            onSearch = { searched = it },
                         )
                     },
                 ) { padding ->
@@ -139,6 +142,8 @@ class ManagementPagesTest {
             }
         }
         compose.onNodeWithText(context.getString(R.string.follow)).assertHasNoClickAction()
+        compose.onNodeWithTag("relationship_search").performClick()
+        compose.runOnIdle { assertEquals(RelationshipList.LOCAL, searched) }
         compose.onNodeWithText(context.getString(R.string.action_retry)).performClick()
         compose.runOnIdle { assertEquals(1, retried) }
     }

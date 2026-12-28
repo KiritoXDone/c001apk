@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.FollowType
 import com.example.c001apk.compose.R
+import com.example.c001apk.compose.logic.follow.RelationshipList
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.CommonScreen
@@ -32,6 +33,7 @@ import com.example.c001apk.compose.ui.component.MiuixMenuItem
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
 import com.example.c001apk.compose.ui.component.rememberTopBarScrollState
+import com.example.c001apk.compose.ui.ffflist.RelationshipSearchButton
 import com.example.c001apk.compose.ui.follow.FollowSettingsViewModel
 import com.example.c001apk.compose.ui.follow.LocalFollowSourceFilter
 import com.example.c001apk.compose.ui.follow.LocalFollowSourceTabs
@@ -50,6 +52,7 @@ fun FollowScreen(
     refreshState: Boolean,
     resetRefreshState: () -> Unit,
     onLogin: () -> Unit,
+    onSearchUsers: (String?, RelationshipList) -> Unit,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     onOpenLink: (String, String?) -> Unit,
@@ -66,6 +69,9 @@ fun FollowScreen(
                     isLoggedIn = prefs.isLogin,
                     selectedCategory = prefs.followSelection,
                     onSelectCategory = settings::select,
+                    onSearch = { list ->
+                        onSearchUsers(prefs.uid.takeIf { list == RelationshipList.FOLLOWING }, list)
+                    },
                 )
                 if (localModel != null) {
                     LocalFollowSourceTabs(localModel.sourceFilter, localModel::selectSourceFilter)
@@ -149,10 +155,13 @@ internal fun FollowTopBar(
     isLoggedIn: Boolean,
     selectedCategory: Int,
     onSelectCategory: (Int) -> Unit,
+    onSearch: (RelationshipList) -> Unit,
 ) {
     MiuixTopBar(
         title = stringResource(R.string.follow),
         actions = {
+            val list = if (isLoggedIn && selectedCategory != 5) RelationshipList.FOLLOWING else RelationshipList.LOCAL
+            RelationshipSearchButton(list) { onSearch(list) }
             if (isLoggedIn) FollowCategoryMenu(selectedCategory, onSelectCategory)
         },
     )

@@ -1,6 +1,8 @@
 package com.example.c001apk.compose.ui.ffflist
 
 import com.example.c001apk.compose.logic.filter.ContentFilterStore
+import com.example.c001apk.compose.logic.follow.RelationshipList
+import com.example.c001apk.compose.logic.follow.forRelationshipList
 import com.example.c001apk.compose.logic.network.ApiFailures
 import androidx.lifecycle.viewModelScope
 import com.example.c001apk.compose.logic.repository.BlackListRepo
@@ -12,6 +14,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -43,7 +46,12 @@ class FFFContentViewModel @AssistedInject constructor(
     }
 
     override suspend fun customFetchData() =
-        networkRepo.getFollowList(url, uid, id, showDefault, page, lastItem)
+        networkRepo.getFollowList(url, uid, id, showDefault, page, lastItem).map { state ->
+            val list = RelationshipList.entries.firstOrNull { it.path == url }
+            if (state is LoadingState.Success && list != null) {
+                state.copy(response = state.response.map { it.forRelationshipList(list, uid) })
+            } else state
+        }
 
     enum class ActionType {
         TOP, DELETE, DELETE_ALL

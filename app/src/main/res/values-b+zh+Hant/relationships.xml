@@ -6,4 +6,12 @@
     <string name="user_remark_display">%1$s（%2$s）</string>
     <string name="user_remark_load_failed">無法讀取備註，請重試</string>
     <string name="user_remark_unconfirmed">酷安未確認備註修改，請檢查後重試</string>
+    <string name="search_following">搜尋關注的使用者</string>
+    <string name="search_followers">搜尋粉絲</string>
+    <string name="search_local_follows">搜尋本機關注</string>
+    <string name="search_relationship_hint">暱稱、UID 或備註</string>
+    <string name="search_relationship_guest_hint">暱稱或 UID</string>
+    <string name="search_relationship_loading">正在搜尋…</string>
+    <string name="search_relationship_more">繼續搜尋（已查看 %1$d 人）</string>
+    <string name="search_relationship_empty">找不到相符的使用者</string>
 </resources>

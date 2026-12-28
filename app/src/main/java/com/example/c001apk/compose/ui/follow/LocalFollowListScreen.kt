@@ -17,9 +17,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.logic.follow.LocalFollowTarget
 import com.example.c001apk.compose.logic.follow.LocalFollowTargetType
 import com.example.c001apk.compose.logic.follow.LocalFollowUser
+import com.example.c001apk.compose.logic.follow.RelationshipList
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.*
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
+import com.example.c001apk.compose.ui.ffflist.RelationshipSearchButton
 import com.example.c001apk.compose.util.makeToast
 import top.yukonga.miuix.kmp.basic.*
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
@@ -30,6 +32,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun LocalFollowListScreen(
     onBack: () -> Unit,
     onUser: (String) -> Unit,
+    onSearch: () -> Unit,
     onTarget: (LocalFollowTarget) -> Unit,
 ) {
     val prefs = LocalUserPreferences.current
@@ -44,7 +47,13 @@ fun LocalFollowListScreen(
         }
     }
     MiuixScaffold(
-        topBar = { MiuixTopBar(title = stringResource(R.string.follow_local_title), navigationIcon = { BackButton(onBack) }) },
+        topBar = {
+            MiuixTopBar(
+                title = stringResource(R.string.follow_local_title),
+                navigationIcon = { BackButton(onBack) },
+                actions = { RelationshipSearchButton(RelationshipList.LOCAL, onSearch) },
+            )
+        },
     ) { padding ->
         val listState = rememberLazyListState()
         val targetsByType = remember(prefs.localFollowTargets) { prefs.localFollowTargets.groupBy { it.type } }

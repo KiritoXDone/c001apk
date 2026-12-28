@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.example.c001apk.compose.constant.Constants.URL_LOGIN
 import com.example.c001apk.compose.logic.follow.LocalFollowTargetType
+import com.example.c001apk.compose.logic.follow.RelationshipList
 import com.example.c001apk.compose.ui.app.AppScreen
 import com.example.c001apk.compose.ui.appupdate.ApkDownloadsScreen
 import com.example.c001apk.compose.ui.appupdate.AppUpdateScreen
@@ -24,6 +25,7 @@ import com.example.c001apk.compose.ui.feed.FeedHistoryScreen
 import com.example.c001apk.compose.ui.feed.FeedScreen
 import com.example.c001apk.compose.ui.ffflist.FFFListScreen
 import com.example.c001apk.compose.ui.ffflist.FFFListType
+import com.example.c001apk.compose.ui.ffflist.RelationshipSearchScreen
 import com.example.c001apk.compose.ui.history.HistoryScreen
 import com.example.c001apk.compose.ui.history.HistoryType
 import com.example.c001apk.compose.ui.history.MyCollectionsScreen
@@ -64,6 +66,9 @@ internal fun AppDestinationContent(
 ) {
     val context = LocalContext.current
     val onOpenLink: (String, String?) -> Unit = { url, title -> openLink(url, title) }
+    val onSearchUsers: (String?, RelationshipList) -> Unit = { uid, list ->
+        navigator.navigate(AppDestination.RelationshipSearch(uid, list))
+    }
     when (route) {
         AppDestination.Main -> {
             MainScreen(
@@ -79,6 +84,7 @@ internal fun AppDestinationContent(
                 onSearch = {
                     navigator.navigateToSearch(null, null, null)
                 },
+                onSearchUsers = onSearchUsers,
                 onBottomSearch = {
                     navigator.navigate(AppDestination.Search(null, null, null, isFromBottomBar = true))
                 },
@@ -138,6 +144,7 @@ internal fun AppDestinationContent(
             com.example.c001apk.compose.ui.follow.LocalFollowListScreen(
                 onBack = { navigator.popBackStack() },
                 onUser = navigator::navigateToUser,
+                onSearch = { onSearchUsers(null, RelationshipList.LOCAL) },
                 onTarget = { target ->
                     when (target.type) {
                         LocalFollowTargetType.TOPIC -> navigator.navigateToTopic(tag = target.title, id = null)
@@ -409,12 +416,20 @@ internal fun AppDestinationContent(
             )
         }
 
+        is AppDestination.RelationshipSearch -> RelationshipSearchScreen(
+            list = route.list,
+            ownerUid = route.uid,
+            onBack = navigator::popBackStack,
+            onViewUser = navigator::navigateToUser,
+        )
+
         is AppDestination.FFFList -> {
             val uid = route.uid
             val type = route.type
             val id = route.id
             val title = route.title
             FFFListScreen(
+                onSearchUsers = onSearchUsers,
                 onBackClick = navigator::popBackStack,
                 id = id,
                 title = title,

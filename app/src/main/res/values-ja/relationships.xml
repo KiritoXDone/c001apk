@@ -6,4 +6,12 @@
     <string name="user_remark_display">%1$s（%2$s）</string>
     <string name="user_remark_load_failed">メモ名を読み込めませんでした。もう一度お試しください。</string>
     <string name="user_remark_unconfirmed">変更を確認できませんでした。メモ名を確認してもう一度お試しください。</string>
+    <string name="search_following">フォロー中のユーザーを検索</string>
+    <string name="search_followers">フォロワーを検索</string>
+    <string name="search_local_follows">ローカルフォローを検索</string>
+    <string name="search_relationship_hint">名前、UID、メモ名</string>
+    <string name="search_relationship_guest_hint">名前または UID</string>
+    <string name="search_relationship_loading">検索中…</string>
+    <string name="search_relationship_more">さらに検索（%1$d 人を確認済み）</string>
+    <string name="search_relationship_empty">一致するユーザーがいません</string>
 </resources>

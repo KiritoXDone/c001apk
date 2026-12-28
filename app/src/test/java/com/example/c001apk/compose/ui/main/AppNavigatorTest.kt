@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.main
 
+import com.example.c001apk.compose.logic.follow.RelationshipList
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.UpdateCheckItem
 import com.example.c001apk.compose.ui.feed.feedDetailUrl
@@ -33,6 +34,9 @@ class AppNavigatorTest {
             AppDestination.Login, AppDestination.Carousel(special, special), AppDestination.Event("12"),
             AppDestination.ApkDownloads,
             AppDestination.Updates(listOf(UpdateCheckItem("packageName", special))),
+            AppDestination.RelationshipSearch(special, RelationshipList.FOLLOWING),
+            AppDestination.RelationshipSearch("22", RelationshipList.FOLLOWERS),
+            AppDestination.RelationshipSearch(null, RelationshipList.LOCAL),
             AppDestination.FFFList(null, special, "null", null), AppDestination.Dyh("12", special),
             AppDestination.CoolPic(special), AppDestination.Notice(special), AppDestination.BlackList(special),
             AppDestination.History(special), AppDestination.Chat("1_2", "2", special), AppDestination.Collection("12"),

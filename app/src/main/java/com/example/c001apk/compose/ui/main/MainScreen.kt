@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import com.example.c001apk.compose.logic.follow.RelationshipList
 import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.model.MainNavigationOrder
 import com.example.c001apk.compose.logic.model.UpdateCheckItem
@@ -39,6 +40,7 @@ internal fun MainScreen(
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     onSearch: () -> Unit,
+    onSearchUsers: (String?, RelationshipList) -> Unit,
     onBottomSearch: () -> Unit,
     onOpenLink: (String, String?) -> Unit,
     onCopyText: (String?) -> Unit,
@@ -105,6 +107,7 @@ internal fun MainScreen(
 
                         MainNavigationOrder.FOLLOW ->
                             FollowScreen(
+                                onSearchUsers = onSearchUsers,
                                 bottomPadding = mainPadding.calculateBottomPadding(),
                                 refreshState = pageState.followRefreshing,
                                 resetRefreshState = { pageState.followRefreshing = false },
