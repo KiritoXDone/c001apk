@@ -106,7 +106,7 @@ class UserRemarkDialogTest {
     }
 
     @Test
-    fun onlyMatchingUsersShowTheRemarkAndTheOriginalName() {
+    fun remarkReplacesThePublicNameUntilCleared() {
         val names = mutableStateOf(mapOf("22" to "同学"))
         compose.setContent {
             MiuixTheme {
@@ -116,10 +116,11 @@ class UserRemarkDialogTest {
                 }
             }
         }
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        compose.onNodeWithText(context.getString(R.string.user_remark_display, "同学", "酷友")).assertIsDisplayed()
+        compose.onNodeWithText("同学").assertIsDisplayed()
+        compose.onNodeWithText("酷友", substring = true).assertDoesNotExist()
         compose.onNodeWithText("邻居").assertIsDisplayed()
         compose.runOnIdle { names.value = emptyMap() }
         compose.onNodeWithText("酷友").assertIsDisplayed()
+        compose.onNodeWithText("同学").assertDoesNotExist()
     }
 }

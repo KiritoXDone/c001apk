@@ -64,7 +64,8 @@ class AtUserSuggestionsTest {
                 }
             }
         }
-        compose.onNodeWithText(context.getString(R.string.user_remark_display, "同学", "山海")).performClick()
+        compose.onNodeWithText("山海", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("同学").performClick()
         compose.runOnIdle { assertEquals("山海", selected?.username) }
     }
 
