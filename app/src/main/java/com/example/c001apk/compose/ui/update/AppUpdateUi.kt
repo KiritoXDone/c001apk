@@ -7,36 +7,57 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.main.AppNavigator
 import com.example.c001apk.compose.ui.main.AppDestination
+import com.example.c001apk.compose.logic.update.ApkDownloadResult
+import com.example.c001apk.compose.logic.update.ApkDownloads
 import com.example.c001apk.compose.logic.update.AppUpdates
+import com.example.c001apk.compose.logic.update.ReleaseInfo
 import com.example.c001apk.compose.ui.component.*
 import com.example.c001apk.compose.ui.component.settings.*
 import com.example.c001apk.compose.util.makeToast
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.*
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
-@HiltViewModel class AppUpdateViewModel @Inject constructor(val updates: AppUpdates) : ViewModel()
+@HiltViewModel
+class AppUpdateViewModel @Inject constructor(
+    val updates: AppUpdates,
+    private val downloads: ApkDownloads,
+) : ViewModel() {
+    data class DownloadOutcome(val result: ApkDownloadResult, val releasePage: String)
 
-private fun Context.openUpdate(url: String, fallback: String = url) {
+    var downloadResult by mutableStateOf<DownloadOutcome?>(null)
+        private set
+
+    fun download(release: ReleaseInfo) {
+        viewModelScope.launch {
+            downloadResult = DownloadOutcome(downloads.requestSelfUpdate(release), release.page)
+        }
+    }
+
+    fun clearDownloadResult() {
+        downloadResult = null
+    }
+}
+
+private fun Context.openUpdate(url: String) {
     try {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (_: Exception) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fallback)))
-        } catch (_: Exception) {
-            makeToast(getString(R.string.update_cannot_open))
-        }
+        makeToast(getString(R.string.update_cannot_open))
     }
 }
 
@@ -45,7 +66,16 @@ fun AppUpdateHost(navigator: AppNavigator, model: AppUpdateViewModel = hiltViewM
     val state by model.updates.state.collectAsStateWithLifecycle()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     LaunchedEffect(Unit) { model.updates.coldStart() }
+    LaunchedEffect(model.downloadResult, lifecycle) {
+        if (!lifecycle.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
+        model.downloadResult?.let { outcome ->
+            if (outcome.result == ApkDownloadResult.FAILED) context.openUpdate(outcome.releasePage)
+            else context.makeToast(resources.getString(outcome.result.message))
+            model.clearDownloadResult()
+        }
+    }
     // Queue an automatic result until the home page is in the foreground; verification activities
     // pause this host.
     if (
@@ -77,6 +107,16 @@ fun AppUpdateHost(navigator: AppNavigator, model: AppUpdateViewModel = hiltViewM
                         MiuixMenuItem(
                             text = { Text(stringResource(R.string.update_view_page)) },
                             onClick = { isMenuExpanded = false; context.openUpdate(release.page) },
+                        )
+                        MiuixMenuItem(
+                            text = { Text(stringResource(R.string.apk_downloads)) },
+                            onClick = {
+                                isMenuExpanded = false
+                                close {
+                                    model.updates.dismiss()
+                                    navigator.navigate(AppDestination.ApkDownloads)
+                                }
+                            },
                         )
                         MiuixMenuItem(
                             text = { Text(stringResource(R.string.update_skip_version)) },
@@ -112,7 +152,8 @@ fun AppUpdateHost(navigator: AppNavigator, model: AppUpdateViewModel = hiltViewM
             confirmButton = {
                 MiuixDialogButton(
                     onClick = {
-                        context.openUpdate(release.download ?: release.page, release.page)
+                        if (release.download == null) context.openUpdate(release.page)
+                        else model.download(release)
                         model.updates.dismiss()
                     },
                 ) {
@@ -134,7 +175,7 @@ fun AppUpdateHost(navigator: AppNavigator, model: AppUpdateViewModel = hiltViewM
 }
 
 @Composable
-fun AppUpdateSettings(model: AppUpdateViewModel = hiltViewModel()) {
+fun AppUpdateSettings(onViewDownloads: () -> Unit, model: AppUpdateViewModel = hiltViewModel()) {
     val prefs by model.updates.preferences.collectAsStateWithLifecycle()
     val state by model.updates.state.collectAsStateWithLifecycle()
     SwitchListItem(
@@ -157,5 +198,10 @@ fun AppUpdateSettings(model: AppUpdateViewModel = hiltViewModel()) {
         leadingImageVector = MiuixIconVectors.refresh,
         enabled = !state.checking,
         onClick = { model.updates.check() },
+    )
+    BasicListItem(
+        headlineText = stringResource(R.string.apk_downloads),
+        leadingImageVector = MiuixIconVectors.download,
+        onClick = onViewDownloads,
     )
 }

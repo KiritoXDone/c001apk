@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apk_downloads">다운로드 관리</string>
+    <string name="apk_download_empty">아직 다운로드한 APK가 없습니다</string>
+    <string name="apk_download_started">다운로드를 시작했습니다. 다운로드 관리에서 진행 상황을 확인하세요.</string>
+    <string name="apk_download_in_progress">이미 다운로드 중입니다</string>
+    <string name="apk_download_exists">이미 다운로드했습니다. 다운로드 관리에서 설치하세요.</string>
+    <string name="apk_download_paused_hint">일시중지했습니다. 다운로드 관리에서 다시 시작하세요.</string>
+    <string name="apk_download_pending">다운로드 대기 중</string>
+    <string name="apk_download_running">다운로드 중</string>
+    <string name="apk_download_waiting">시스템에서 자동으로 다시 시작할 때까지 대기 중</string>
+    <string name="apk_download_paused">일시중지됨. 다시 시작하면 처음부터 다운로드합니다.</string>
+    <string name="apk_download_completed">다운로드 완료</string>
+    <string name="apk_download_progress">%1$s / %2$s · %3$d%%</string>
+    <string name="apk_download_installer">설치</string>
+    <string name="apk_download_pause">일시중지</string>
+    <string name="apk_download_resume">다시 시작</string>
+    <string name="apk_download_cancel">다운로드 취소</string>
+    <string name="apk_download_pause_confirm">%1$s의 다운로드한 부분이 삭제되며 다시 시작하면 처음부터 다운로드합니다.</string>
+    <string name="apk_download_cancel_confirm">%1$s 다운로드를 취소하고 목록에서 삭제하시겠습니까?</string>
+    <string name="apk_download_delete_confirm">기기에서 %1$s APK와 다운로드 기록을 삭제하시겠습니까?</string>
+    <string name="apk_download_action_failed">작업을 완료할 수 없습니다. 다시 시도하세요.</string>
+</resources>

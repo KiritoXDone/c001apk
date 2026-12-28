@@ -44,6 +44,7 @@ sealed interface AppDestination {
     @Serializable data object Login : AppDestination
     @Serializable data class Carousel(val url: String, val title: String) : AppDestination
     @Serializable data class Event(val id: String) : AppDestination
+    @Serializable data object ApkDownloads : AppDestination
     @Serializable data class Updates(val items: List<UpdateCheckItem>) : AppDestination
     @Serializable data class FFFList(
         val uid: String?, @SerialName("contentType") val type: String, val id: String?, val title: String?,

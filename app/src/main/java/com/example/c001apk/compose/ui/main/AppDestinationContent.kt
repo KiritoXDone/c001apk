@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.c001apk.compose.constant.Constants.URL_LOGIN
 import com.example.c001apk.compose.logic.follow.LocalFollowTargetType
 import com.example.c001apk.compose.ui.app.AppScreen
+import com.example.c001apk.compose.ui.appupdate.ApkDownloadsScreen
 import com.example.c001apk.compose.ui.appupdate.AppUpdateScreen
 import com.example.c001apk.compose.ui.blacklist.BlackListScreen
 import com.example.c001apk.compose.ui.carousel.CarouselScreen
@@ -183,6 +184,7 @@ internal fun AppDestinationContent(
 
         AppDestination.About -> {
             AboutScreen(
+                onViewDownloads = { navigator.navigate(AppDestination.ApkDownloads) },
                 onBackClick = navigator::popBackStack,
                 onLicenseClick = {
                     navigator.navigate(AppDestination.License)
@@ -342,6 +344,7 @@ internal fun AppDestinationContent(
         is AppDestination.App -> {
             val packageName = route.packageName
             AppScreen(
+                onViewDownloads = { navigator.navigate(AppDestination.ApkDownloads) },
                 onBackClick = navigator::popBackStack,
                 packageName = packageName,
                 onViewUser = navigator::navigateToUser,
@@ -394,9 +397,12 @@ internal fun AppDestinationContent(
             )
         }
 
+        AppDestination.ApkDownloads -> ApkDownloadsScreen(onBackClick = navigator::popBackStack)
+
         is AppDestination.Updates -> {
             val data = route.items
             AppUpdateScreen(
+                onViewDownloads = { navigator.navigate(AppDestination.ApkDownloads) },
                 onBackClick = navigator::popBackStack,
                 data = data,
                 onViewApp = navigator::navigateToApp,

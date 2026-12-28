@@ -68,6 +68,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun AboutScreen(
     onBackClick: () -> Unit,
     onLicenseClick: () -> Unit,
+    onViewDownloads: () -> Unit,
 ) {
     val context = LocalContext.current
     val colors = MiuixTheme.colorScheme
@@ -158,7 +159,7 @@ fun AboutScreen(
             Spacer(Modifier.height(70.dp))
             PreferenceSpacing(horizontal = 0.dp, spacing = 12.dp) {
                 PreferenceGroup(containerColor = cardColor, cardModifier = cardModifier) {
-                    com.example.c001apk.compose.ui.update.AppUpdateSettings()
+                    com.example.c001apk.compose.ui.update.AppUpdateSettings(onViewDownloads = onViewDownloads)
                 }
                 PreferenceGroup(containerColor = cardColor, cardModifier = cardModifier) {
                     BasicListItem(

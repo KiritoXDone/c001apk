@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apk_downloads">Downloads</string>
+    <string name="apk_download_empty">No APK downloads yet</string>
+    <string name="apk_download_started">Download started. See Downloads for progress.</string>
+    <string name="apk_download_in_progress">Already downloading</string>
+    <string name="apk_download_exists">Already downloaded. Install it from Downloads.</string>
+    <string name="apk_download_paused_hint">Paused. Resume it from Downloads.</string>
+    <string name="apk_download_pending">Queued</string>
+    <string name="apk_download_running">Downloading</string>
+    <string name="apk_download_waiting">Waiting for Android to resume</string>
+    <string name="apk_download_paused">Paused. Resuming starts from the beginning.</string>
+    <string name="apk_download_completed">Downloaded</string>
+    <string name="apk_download_progress">%1$s / %2$s · %3$d%%</string>
+    <string name="apk_download_installer">Install</string>
+    <string name="apk_download_pause">Pause</string>
+    <string name="apk_download_resume">Resume</string>
+    <string name="apk_download_cancel">Cancel download</string>
+    <string name="apk_download_pause_confirm">Pausing discards the downloaded part of %1$s. Resuming will download the file from the beginning.</string>
+    <string name="apk_download_cancel_confirm">Cancel the download of %1$s and remove it from the list?</string>
+    <string name="apk_download_delete_confirm">Delete the APK for %1$s from this device and remove its download record?</string>
+    <string name="apk_download_action_failed">Could not complete the action. Try again.</string>
+</resources>

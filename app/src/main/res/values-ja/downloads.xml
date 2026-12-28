@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apk_downloads">ダウンロード管理</string>
+    <string name="apk_download_empty">APK のダウンロード履歴はありません</string>
+    <string name="apk_download_started">ダウンロードを開始しました。ダウンロード管理で進捗を確認できます</string>
+    <string name="apk_download_in_progress">すでにダウンロード中です</string>
+    <string name="apk_download_exists">ダウンロード済みです。ダウンロード管理からインストールできます</string>
+    <string name="apk_download_paused_hint">一時停止中です。ダウンロード管理から再開できます</string>
+    <string name="apk_download_pending">待機中</string>
+    <string name="apk_download_running">ダウンロード中</string>
+    <string name="apk_download_waiting">システムによる再開を待機中</string>
+    <string name="apk_download_paused">一時停止中。再開すると最初からダウンロードします</string>
+    <string name="apk_download_completed">ダウンロード済み</string>
+    <string name="apk_download_progress">%1$s / %2$s · %3$d%%</string>
+    <string name="apk_download_installer">インストール</string>
+    <string name="apk_download_pause">一時停止</string>
+    <string name="apk_download_resume">再開</string>
+    <string name="apk_download_cancel">キャンセル</string>
+    <string name="apk_download_pause_confirm">「%1$s」のダウンロード済みの部分は削除され、再開すると最初からダウンロードします。</string>
+    <string name="apk_download_cancel_confirm">「%1$s」のダウンロードをキャンセルし、一覧から削除しますか？</string>
+    <string name="apk_download_delete_confirm">このデバイスから「%1$s」の APK とダウンロード履歴を削除しますか？</string>
+    <string name="apk_download_action_failed">操作できませんでした。もう一度お試しください</string>
+</resources>

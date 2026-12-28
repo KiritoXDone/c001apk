@@ -15,6 +15,7 @@ import android.os.Looper
 import androidx.core.content.ContextCompat
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.settings.AppLanguage
+import com.example.c001apk.compose.util.GalleryPermission
 import com.example.c001apk.compose.util.makeToast
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
@@ -36,13 +37,12 @@ object ApkDownloadInstaller : Application.ActivityLifecycleCallbacks {
         override fun onReceive(context: Context, intent: Intent?) {
             if (intent?.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
             val downloadId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
-            if (downloadId < 0L || !pendingDownloadIds.remove(downloadId)) return
+            if (downloadId < 0L || downloadId !in pendingDownloadIds) return
             val appContext = context.applicationContext
             val pendingResult = goAsync()
             queryExecutor.execute {
                 try {
-                    val apkUri = resolveCompletedApkUri(appContext, downloadId) ?: return@execute
-                    mainHandler.post { openOrQueueInstall(apkUri) }
+                    openIfCompleted(appContext, downloadId)
                 } finally {
                     pendingResult.finish()
                 }
@@ -50,29 +50,45 @@ object ApkDownloadInstaller : Application.ActivityLifecycleCallbacks {
         }
     }
 
-    fun downloadApk(
+    internal fun enqueue(
         context: Context,
         url: String,
-        name: String,
+        record: ApkDownloadRecord,
         autoOpenOnComplete: Boolean,
-    ): Long {
+    ) {
         val appContext = context.applicationContext
         if (autoOpenOnComplete) {
             ensureReceiverRegistered(appContext)
         }
-        val safeName = sanitizeFileName(name)
         val downloadManager =
             appContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val request = DownloadManager.Request(Uri.parse(url))
             .setMimeType(APK_MIME_TYPE)
-            .setTitle(safeName)
+            .setTitle(record.fileName)
+            .setDescription(record.target.packageName)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName)
+        if (GalleryPermission.granted(appContext)) {
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, record.fileName)
+        } else {
+            request.setDestinationInExternalFilesDir(appContext, Environment.DIRECTORY_DOWNLOADS, record.fileName)
+        }
         val downloadId = downloadManager.enqueue(request)
+        check(downloadId > 0L)
         if (autoOpenOnComplete) {
             pendingDownloadIds.add(downloadId)
+            // 极小文件可能在登记 ID 之前就已收到完成广播。
+            queryExecutor.execute { openIfCompleted(appContext, downloadId) }
         }
-        return downloadId
+    }
+
+    internal fun forget(downloadId: Long) {
+        pendingDownloadIds.remove(downloadId)
+    }
+
+    internal fun install(context: Context, downloadId: Long) {
+        val uri = checkNotNull(context.getSystemService(DownloadManager::class.java)?.getUriForDownloadedFile(downloadId))
+        forget(downloadId)
+        mainHandler.post { openOrQueueInstall(uri) }
     }
 
     override fun onActivityResumed(activity: Activity) {
@@ -111,17 +127,21 @@ object ApkDownloadInstaller : Application.ActivityLifecycleCallbacks {
         }
     }
 
-    private fun resolveCompletedApkUri(appContext: Context, downloadId: Long): Uri? {
-        val downloadManager =
-            appContext.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager ?: return null
-        val query = DownloadManager.Query().setFilterById(downloadId)
-        val succeeded = downloadManager.query(query)?.use { cursor ->
-            if (!cursor.moveToFirst()) return@use false
-            val statusIndex = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
-            statusIndex >= 0 && cursor.getInt(statusIndex) == DownloadManager.STATUS_SUCCESSFUL
-        } == true
-        if (!succeeded) return null
-        return downloadManager.getUriForDownloadedFile(downloadId)
+    private fun openIfCompleted(context: Context, downloadId: Long) {
+        try {
+            val manager = checkNotNull(context.getSystemService(DownloadManager::class.java))
+            val status = manager.query(DownloadManager.Query().setFilterById(downloadId))?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                else null
+            }
+            when (status) {
+                DownloadManager.STATUS_SUCCESSFUL -> if (pendingDownloadIds.remove(downloadId)) install(context, downloadId)
+                DownloadManager.STATUS_FAILED, null -> forget(downloadId)
+            }
+        } catch (failure: RuntimeException) {
+            forget(downloadId)
+            mainHandler.post { context.makeToast(AppLanguage.getString(R.string.apk_open_failed)) }
+        }
     }
 
     private fun openOrQueueInstall(apkUri: Uri) {
@@ -146,8 +166,4 @@ object ApkDownloadInstaller : Application.ActivityLifecycleCallbacks {
         }
     }
 
-    private fun sanitizeFileName(rawName: String): String {
-        val cleaned = rawName.trim().replace('/', '_').replace('\\', '_')
-        return cleaned.ifEmpty { "app.apk" }
-    }
 }

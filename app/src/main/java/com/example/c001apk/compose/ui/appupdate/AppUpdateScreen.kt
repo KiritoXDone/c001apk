@@ -21,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,12 +47,12 @@ import com.example.c001apk.compose.ui.component.MiuixHeader as TopAppBar
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.MiuixMenuItem
 import com.example.c001apk.compose.ui.component.MiuixMoreMenu
+import com.example.c001apk.compose.ui.component.MiuixToolbarIconButton
 import com.example.c001apk.compose.ui.component.MiuixScaffold as Scaffold
 import com.example.c001apk.compose.ui.component.cards.AppUpdateCard
 import com.example.c001apk.compose.ui.component.cards.LoadingCard
 import com.example.c001apk.compose.ui.theme.cardBg
 import com.example.c001apk.compose.util.Utils.getBase64
-import com.example.c001apk.compose.util.downloadApk
 import com.example.c001apk.compose.util.makeToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -69,6 +68,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun AppUpdateScreen(
     onBackClick: () -> Unit,
+    onViewDownloads: () -> Unit,
     data: List<UpdateCheckItem>?,
     onViewApp: (String) -> Unit,
 ) {
@@ -172,6 +172,9 @@ fun AppUpdateScreen(
                     Text(text = title)
                 },
                 actions = {
+                    MiuixToolbarIconButton(onClick = onViewDownloads) {
+                        Icon(MiuixIconVectors.download, stringResource(R.string.apk_downloads), Modifier.size(24.dp))
+                    }
                     MiuixMoreMenu(
                         expanded = isHeaderMenuExpanded,
                         onExpandedChange = { isHeaderMenuExpanded = it },
@@ -375,13 +378,6 @@ fun AppUpdateScreen(
                     }
                 }
             }
-        }
-    }
-
-    val autoOpenDownloadedApk by rememberUpdatedState(prefs.autoOpenDownloadedApk)
-    LaunchedEffect(viewModel) {
-        viewModel.downloadRequests.collect { download ->
-            context.downloadApk(download.url, download.fileName, autoOpenDownloadedApk)
         }
     }
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apk_downloads">下載管理</string>
+    <string name="apk_download_empty">暫無安裝套件下載記錄</string>
+    <string name="apk_download_started">已開始下載，可在「下載管理」中查看</string>
+    <string name="apk_download_in_progress">已在下載中</string>
+    <string name="apk_download_exists">已下載，可在「下載管理」中安裝</string>
+    <string name="apk_download_paused_hint">已暫停，可在「下載管理」中繼續</string>
+    <string name="apk_download_pending">等待下載</string>
+    <string name="apk_download_running">正在下載</string>
+    <string name="apk_download_waiting">等待系統自動繼續</string>
+    <string name="apk_download_paused">已暫停，繼續時將從頭下載</string>
+    <string name="apk_download_completed">已下載</string>
+    <string name="apk_download_progress">%1$s / %2$s · %3$d%%</string>
+    <string name="apk_download_installer">安裝</string>
+    <string name="apk_download_pause">暫停</string>
+    <string name="apk_download_resume">繼續</string>
+    <string name="apk_download_cancel">取消下載</string>
+    <string name="apk_download_pause_confirm">暫停將清除「%1$s」已下載的部分，繼續時需要從頭下載。</string>
+    <string name="apk_download_cancel_confirm">確定取消「%1$s」的下載並移除工作嗎？</string>
+    <string name="apk_download_delete_confirm">確定從裝置中刪除「%1$s」的安裝套件和下載記錄嗎？</string>
+    <string name="apk_download_action_failed">無法完成操作，請重試</string>
+</resources>

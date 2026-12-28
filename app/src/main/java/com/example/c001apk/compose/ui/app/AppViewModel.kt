@@ -14,15 +14,15 @@ import com.example.c001apk.compose.logic.repository.BlackListRepo
 import com.example.c001apk.compose.logic.repository.NetworkRepo
 import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
 import com.example.c001apk.compose.logic.state.LoadingState
+import com.example.c001apk.compose.logic.update.ApkDownloadTarget
+import com.example.c001apk.compose.logic.update.ApkDownloads
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Created by bggRGjQaUbCoE on 2024/6/10
@@ -33,6 +33,7 @@ class AppViewModel @AssistedInject constructor(
     private val networkRepo: NetworkRepo,
     private val blackListRepo: BlackListRepo,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val downloads: ApkDownloads,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -85,18 +86,10 @@ class AppViewModel @AssistedInject constructor(
         fetchAppInfo()
     }
 
-    data class PendingApkDownload(
-        val url: String,
-        val fileName: String,
-    )
-
-    private val _downloadRequests = MutableSharedFlow<PendingApkDownload>(extraBufferCapacity = 8)
-    val downloadRequests = _downloadRequests.asSharedFlow()
-    private val downloadUrlCache = ConcurrentHashMap<String, String>()
-
     fun onGetDownloadLink() {
         if (!::id.isInitialized || !::versionName.isInitialized || !::versionCode.isInitialized) return
-        requestDownload(packageName, id, title, versionName, versionCode)
+        val targetPackage = (appState as? LoadingState.Success)?.response?.packageName
+        requestDownload(targetPackage?.takeIf { it.isNotBlank() } ?: packageName, id, title, versionName, versionCode)
     }
 
     fun requestDownload(
@@ -106,25 +99,21 @@ class AppViewModel @AssistedInject constructor(
         targetVersionName: String,
         targetVersionCode: String,
     ) {
-        val fileName = "$targetTitle-$targetVersionName-$targetVersionCode.apk"
-        val cacheKey = "$targetPackageName:$targetId:$targetVersionCode"
-        val cachedLink = downloadUrlCache[cacheKey]
-        if (cachedLink != null) {
-            _downloadRequests.tryEmit(PendingApkDownload(cachedLink, fileName))
-            return
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            networkRepo.getAppDownloadLink(targetPackageName, targetId, targetVersionCode)
-                .collect { result ->
-                    val link = result.getOrNull()
-                    if (link != null) {
-                        downloadUrlCache[cacheKey] = link
-                        _downloadRequests.emit(PendingApkDownload(link, fileName))
-                    } else {
-                        toastText = ApiFailures.safeMessage(result.exceptionOrNull())
-                        result.exceptionOrNull()?.printStackTrace()
-                    }
-                }
+        val target = ApkDownloadTarget(
+            packageName = targetPackageName.trim(),
+            appId = targetId,
+            title = targetTitle,
+            versionName = targetVersionName.trim(),
+            versionCode = targetVersionCode.trim(),
+        )
+        viewModelScope.launch {
+            toastText = try {
+                AppLanguage.getString(downloads.request(target).message)
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: Exception) {
+                ApiFailures.safeMessage(failure)
+            }
         }
     }
 

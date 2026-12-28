@@ -31,6 +31,7 @@ class AppNavigatorTest {
             AppDestination.CopyText(special), AppDestination.Topic(special, null),
             AppDestination.WebView("https://example.com/a/b?q=$special", true), AppDestination.App("com.example.test"),
             AppDestination.Login, AppDestination.Carousel(special, special), AppDestination.Event("12"),
+            AppDestination.ApkDownloads,
             AppDestination.Updates(listOf(UpdateCheckItem("packageName", special))),
             AppDestination.FFFList(null, special, "null", null), AppDestination.Dyh("12", special),
             AppDestination.CoolPic(special), AppDestination.Notice(special), AppDestination.BlackList(special),

@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +40,6 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.constant.Constants.EMPTY_STRING
-import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.rememberCollapsingHeaderScrollConnection
@@ -60,7 +58,6 @@ import com.example.c001apk.compose.ui.component.TopBarScrollPage
 import com.example.c001apk.compose.ui.feed.reply.ReplyActivity
 import com.example.c001apk.compose.util.CookieUtil.isLogin
 import com.example.c001apk.compose.util.ReportType
-import com.example.c001apk.compose.util.downloadApk
 import com.example.c001apk.compose.util.makeToast
 import kotlinx.coroutines.launch
 import me.onebone.toolbar.CollapsingToolbarScaffold
@@ -79,6 +76,7 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
 @Composable
 fun AppScreen(
     onBackClick: () -> Unit,
+    onViewDownloads: () -> Unit,
     packageName: String,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
@@ -191,6 +189,13 @@ fun AppScreen(
                                                 .response
                                                 .title,
                                         dismiss = { dropdownMenuExpanded = false },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.apk_downloads)) },
+                                        onClick = {
+                                            dropdownMenuExpanded = false
+                                            onViewDownloads()
+                                        },
                                     )
                                     if (isLogin) {
                                         DropdownMenuItem(
@@ -337,13 +342,6 @@ fun AppScreen(
                     }
                 }
             }
-        }
-    }
-
-    val autoOpenDownloadedApk by rememberUpdatedState(LocalUserPreferences.current.autoOpenDownloadedApk)
-    LaunchedEffect(viewModel) {
-        viewModel.downloadRequests.collect { download ->
-            context.downloadApk(download.url, download.fileName, autoOpenDownloadedApk)
         }
     }
 
