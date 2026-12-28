@@ -21,7 +21,9 @@ Android 13 及以上在窄屏点击整张动态卡片时，通过 `navTransition
 
 ## Main sections and tabs
 
-Home / Following / Profile are peer sections, not entries in the back history. They use a Pager with Miuix's `springAnimateToPage`, following the upstream example's split between page navigation and main-section navigation. Main-section dragging remains disabled so nested topic/home pagers keep their existing gestures. The existing selected-section state, page saveable state, badge handling, and repeated-selection refresh are retained.
+主页、关注和我的属于同级主页面，不进入返回栈。点击底栏或侧栏仍使用 Miuix 的 `springAnimateToPage`。主页停在第一个已启用的分类时，向右滑可进入关注；从关注向左滑回主页。分类列表只有一项时也能使用。首页分类和内容中的横向列表优先处理滚动，分类切换完成后才更新主页面的横滑条件。
+
+`MainSectionPager` 的手势顺序固定为关注、主页，独立于底栏和侧栏排序。“我的”只参与点击切页。主页面复用 Compose 原生 Pager 的嵌套滚动和吸附，完成切换后按页面 ID 更新选中项和阅读分栏。短拖取消不改变选择，滑动也不会触发重选刷新。各主页面继续按身份保存状态。
 
 Top tabs use the same Miuix pager helper and read selection directly from the pager's target page. Taps and swipes update selection without waiting for the pager to settle. The OS4 track scrolls when the labels overflow and otherwise supports dragging the selection indicator. Loading states, list expansion, dialogs, and image viewers retain their component-specific behavior; they are not forced into the page back stack.
 
@@ -84,6 +86,7 @@ JDK 21 and app JVM target 21 are required by Miuix's public inline navigation AP
 
 - `AppNavigatorTest`: route serialization, special/nullable arguments, duplicate taps, repeated visits, account reset and pane replacement.
 - `MiuixNavigationTest`: native drag completion/cancellation, pager and list arbitration, inner system-back priority, inactive pane handling, saved-state restoration and entry ViewModel lifetime.
+- `MainSectionSwipeTest` 覆盖首页分类边界、短拖取消、单分类、主页面重排、关注左滑返回和“我的”入口。
 - Compile and unit tests: `:app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`.
 - The navigation instrumentation class is `com.example.c001apk.compose.ui.MiuixNavigationTest`. Building its APK does not constitute a device test pass.
 
