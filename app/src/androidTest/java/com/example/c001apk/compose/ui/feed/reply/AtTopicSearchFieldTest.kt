@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
@@ -61,7 +62,8 @@ class AtTopicSearchFieldTest {
             }
         }
         compose.onNodeWithTag("at_search_field").performTextInput("C++")
-        compose.onNodeWithContentDescription("清空搜索").assertIsDisplayed().performClick()
+        val clear = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.search_clear)
+        compose.onNodeWithContentDescription(clear).assertIsDisplayed().performClick()
         compose.runOnIdle {
             assertEquals("", keyword)
             assertEquals(listOf("C++", ""), changes)
