@@ -39,8 +39,7 @@ toolbarCompose = "2.3.5"
 viewpager2 = "1.1.0"
 webkit = "1.11.0"
 
-# TODO(next-release): 待 Maven Central 恢复同步后切回正式版本并移除 GitHub Packages 临时配置。
-miuix = "0.9.5-b461048b-SNAPSHOT"
+miuix = "0.9.5-rc07"
 
 [libraries]
 desugar-jdk = { module = "com.android.tools:desugar_jdk_libs", version = "2.1.5" }
