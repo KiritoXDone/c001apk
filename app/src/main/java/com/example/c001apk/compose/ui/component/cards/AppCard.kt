@@ -19,6 +19,7 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.userDisplayName
+import com.example.c001apk.compose.ui.component.CatalogImageSlot
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.MiuixActionButton as TextButton
 import com.example.c001apk.compose.ui.theme.cardBg
@@ -102,24 +103,25 @@ fun AppCard(
     ) {
         val (logo, appName, commentNum, downCount, active, follow) = createRefs()
 
-        CoilLoader(
-            url =
-                when (appCardType) {
-                    AppCardType.APP,
-                    AppCardType.PRODUCT,
-                    AppCardType.TOPIC,
-                    AppCardType.RECENT -> data.logo
-                    AppCardType.USER -> data.userAvatar
-                    AppCardType.CONTACTS -> data.userInfo?.userAvatar ?: data.fUserInfo?.userAvatar
-                },
-            modifier =
-                Modifier.clip(RoundedCornerShape(8.dp)).aspectRatio(1f).constrainAs(logo) {
-                    start.linkTo(parent.start)
-                    top.linkTo(appName.top)
-                    bottom.linkTo(commentNum.bottom)
-                    height = Dimension.fillToConstraints
-                },
-        )
+        val logoModifier = Modifier.clip(RoundedCornerShape(8.dp)).aspectRatio(1f).constrainAs(logo) {
+            start.linkTo(parent.start)
+            top.linkTo(appName.top)
+            bottom.linkTo(commentNum.bottom)
+            height = Dimension.fillToConstraints
+        }
+        val logoUrl = when (appCardType) {
+            AppCardType.APP,
+            AppCardType.PRODUCT,
+            AppCardType.TOPIC,
+            AppCardType.RECENT -> data.logo
+            AppCardType.USER -> data.userAvatar
+            AppCardType.CONTACTS -> data.userInfo?.userAvatar ?: data.fUserInfo?.userAvatar
+        }
+        if (appCardType == AppCardType.PRODUCT && logoUrl != null) {
+            CatalogImageSlot(logoModifier) { CoilLoader(modifier = it, url = logoUrl) }
+        } else {
+            CoilLoader(modifier = logoModifier, url = logoUrl)
+        }
 
         Text(
             text =

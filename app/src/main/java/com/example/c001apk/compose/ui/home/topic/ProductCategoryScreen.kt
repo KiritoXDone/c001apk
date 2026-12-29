@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import com.example.c001apk.compose.logic.model.ProductCategory
 import com.example.c001apk.compose.logic.model.TopicBean
 import com.example.c001apk.compose.ui.carousel.CarouselContentScreen
+import com.example.c001apk.compose.ui.component.ProductCatalogImages
 import com.example.c001apk.compose.ui.theme.cardBg
 
 @Composable
@@ -85,7 +86,9 @@ internal fun ProductCategoryLayout(
             }
         }
         Box(Modifier.fillMaxHeight().weight(0.78f)) {
-            contentState.SaveableStateProvider(target.url) { content(target) }
+            contentState.SaveableStateProvider(target.url) {
+                ProductCatalogImages { content(target) }
+            }
         }
     }
 }

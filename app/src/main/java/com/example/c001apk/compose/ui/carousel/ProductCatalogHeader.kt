@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.logic.model.ProductCatalogHeader
 import com.example.c001apk.compose.logic.model.TopicBean
+import com.example.c001apk.compose.ui.component.CatalogImageSlot
 import com.example.c001apk.compose.ui.component.CoilLoader
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -66,11 +67,14 @@ internal fun ProductCatalogHeader(
                                     }.padding(horizontal = 4.dp, vertical = 8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    CoilLoader(
-                                        url = brand.logo,
-                                        modifier = Modifier.size(width = 48.dp, height = 28.dp),
-                                        contentScale = ContentScale.Fit,
-                                    )
+                                    brand.logo?.let { url ->
+                                        CatalogImageSlot(
+                                            modifier = Modifier.size(width = 48.dp, height = 28.dp),
+                                            isBrand = true,
+                                        ) { modifier ->
+                                            CoilLoader(modifier = modifier, url = url, contentScale = ContentScale.Fit)
+                                        }
+                                    }
                                     Text(
                                         brand.page.title,
                                         modifier = Modifier.padding(top = 4.dp),
