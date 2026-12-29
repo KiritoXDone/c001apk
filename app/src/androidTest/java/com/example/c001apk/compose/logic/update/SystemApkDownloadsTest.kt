@@ -2,6 +2,7 @@ package com.example.c001apk.compose.logic.update
 
 import android.app.DownloadManager
 import android.content.ContextWrapper
+import android.content.Intent
 import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -19,6 +20,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -52,6 +54,14 @@ class SystemApkDownloadsTest {
     private fun queue(url: String) = ApkDownloadQueue(SystemApkDownloads(context), autoOpen = { false }) { url }
 
     @Test
+    fun notificationClickReceiverRequiresTheSystemDownloadPermission() {
+        val click = Intent(DownloadManager.ACTION_NOTIFICATION_CLICKED).setPackage(app.packageName)
+        val receiver = app.packageManager.queryBroadcastReceivers(click, 0).single().activityInfo
+        assertTrue(receiver.exported)
+        assertEquals("android.permission.SEND_DOWNLOAD_COMPLETED_INTENTS", receiver.permission)
+    }
+
+    @Test
     fun concurrentRequestsRestorePauseRestartAndCancelOneSystemTask() = runBlocking {
         // 只监听环回地址，不发送响应，让系统任务保持在可取消状态。
         ServerSocket(0, 8, InetAddress.getByName("127.0.0.1")).use { server ->
@@ -77,11 +87,15 @@ class SystemApkDownloadsTest {
             val restored = queue(url).tasks().single()
             assertTrue(restored.status.isActive)
             assertEquals(listOf(restored.id), ids())
+            val id = checkNotNull(restored.id)
+            assertTrue(queue(url).hasActiveDownload(longArrayOf(id + 1, id)))
+            assertFalse(queue(url).hasActiveDownload(longArrayOf(id + 1)))
             assertEquals(ApkDownloadResult.ALREADY_DOWNLOADING, queue(url).request(target))
             queue(url).remove(restored, pause = true)
             assertTrue(ids().isEmpty())
             val paused = queue(url).tasks().single()
             assertEquals(ApkDownloadStatus.PAUSED, paused.status)
+            assertFalse(queue(url).hasActiveDownload(longArrayOf(id)))
             assertEquals(ApkDownloadResult.STARTED, queue(url).request(target, restart = paused))
             val resumed = queue(url).tasks().single()
             assertNotEquals(restored.id, resumed.id)
@@ -127,6 +141,7 @@ class SystemApkDownloadsTest {
             assertEquals(contents.size.toLong(), completed.downloadedBytes)
             assertEquals(contents.size.toLong(), completed.totalBytes)
             val id = checkNotNull(completed.id)
+            assertFalse(queue(url).hasActiveDownload(longArrayOf(id)))
             assertNotNull(manager.getUriForDownloadedFile(id))
             ParcelFileDescriptor.AutoCloseInputStream(checkNotNull(manager.openDownloadedFile(id))).use {
                 assertArrayEquals(contents, it.readBytes())

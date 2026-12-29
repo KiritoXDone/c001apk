@@ -58,6 +58,9 @@ class ApkDownloads @Inject constructor(
 
     internal suspend fun tasks(verifiedFiles: Set<Long>) = withContext(Dispatchers.IO) { queue.tasks(verifiedFiles) }
 
+    internal suspend fun hasActiveDownload(ids: LongArray) =
+        withContext(Dispatchers.IO) { queue.hasActiveDownload(ids) }
+
     internal suspend fun remove(task: ApkDownloadTask, pause: Boolean) = withContext(Dispatchers.IO) {
         queue.remove(task, pause)
         refresh()

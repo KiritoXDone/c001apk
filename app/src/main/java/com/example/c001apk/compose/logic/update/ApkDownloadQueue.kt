@@ -68,7 +68,7 @@ internal data class ApkDownloadTask(
 internal interface ApkDownloadStorage {
     fun read(): List<ApkDownloadRecord>
     fun save(records: List<ApkDownloadRecord>)
-    fun query(records: List<ApkDownloadRecord>): List<ApkDownloadTask>
+    fun query(records: List<ApkDownloadRecord>, ids: LongArray? = null): List<ApkDownloadTask>
     fun isReadable(id: Long): Boolean
     fun enqueue(record: ApkDownloadRecord, url: String, autoOpen: Boolean)
     fun remove(id: Long)
@@ -85,6 +85,12 @@ internal class ApkDownloadQueue(
 
     suspend fun tasks(verifiedFiles: Set<Long> = emptySet()): List<ApkDownloadTask> =
         mutex.withLock { currentTasks(verifiedFiles) }
+
+    suspend fun hasActiveDownload(ids: LongArray): Boolean = mutex.withLock {
+        if (ids.isEmpty()) return@withLock false
+        val records = storage.read()
+        records.isNotEmpty() && storage.query(records, ids).any { it.status.isActive }
+    }
 
     private fun currentTasks(verifiedFiles: Set<Long> = emptySet()): List<ApkDownloadTask> {
         val records = storage.read()

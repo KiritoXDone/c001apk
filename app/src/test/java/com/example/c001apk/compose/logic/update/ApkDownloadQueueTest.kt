@@ -100,6 +100,30 @@ class ApkDownloadQueueTest {
     }
 
     @Test
+    fun notificationOnlyMatchesActiveRegisteredDownloadsEvenWhenGrouped() = runBlocking {
+        assertEquals(ApkDownloadResult.STARTED, queue().request(app))
+        val pending = storage.saved
+        val ids = longArrayOf(8L, 1L)
+        assertFalse(queue().hasActiveDownload(longArrayOf()))
+        assertFalse(queue().hasActiveDownload(longArrayOf(8L)))
+        val webDownload = ApkDownloadRecord(app, "browser.apk")
+        storage.rows[8L] = ApkDownloadTask(webDownload, 8L, ApkDownloadStatus.RUNNING)
+        assertFalse(queue().hasActiveDownload(longArrayOf(8L)))
+        storage.rows.remove(8L)
+        for (state in listOf(ApkDownloadStatus.PENDING, ApkDownloadStatus.RUNNING, ApkDownloadStatus.WAITING)) {
+            storage.update(state)
+            assertTrue(queue().hasActiveDownload(ids))
+        }
+        for (state in listOf(ApkDownloadStatus.COMPLETED, ApkDownloadStatus.FAILED)) {
+            storage.update(state)
+            assertFalse(queue().hasActiveDownload(ids))
+        }
+        storage.rows.clear()
+        assertFalse(queue().hasActiveDownload(ids))
+        assertEquals(pending, storage.saved)
+    }
+
+    @Test
     fun canceledSystemTaskIsPrunedButQueryFailuresNeverEraseHistory() = runBlocking {
         queue().request(app)
         val pending = storage.saved
@@ -240,9 +264,12 @@ class ApkDownloadQueueTest {
             saved = Json.encodeToString(records)
         }
 
-        override fun query(records: List<ApkDownloadRecord>): List<ApkDownloadTask> {
+        override fun query(records: List<ApkDownloadRecord>, ids: LongArray?): List<ApkDownloadTask> {
             queryError?.let { throw it }
-            return rows.values.filter { task -> records.any { it.fileName == task.record.fileName } }
+            return rows.values.filter { task ->
+                (ids == null || task.id != null && task.id in ids) &&
+                    records.any { it.fileName == task.record.fileName }
+            }
         }
 
         override fun enqueue(record: ApkDownloadRecord, url: String, autoOpen: Boolean) {

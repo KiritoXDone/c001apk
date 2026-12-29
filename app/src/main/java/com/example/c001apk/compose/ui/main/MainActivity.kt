@@ -3,6 +3,7 @@ package com.example.c001apk.compose.ui.main
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Parcelable
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.settings.AppLanguage
 import android.view.View
@@ -16,9 +17,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.core.graphics.Insets
+import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +35,7 @@ import com.example.c001apk.compose.ui.component.MiuixRootPopupHost
 import com.example.c001apk.compose.ui.component.currentWindowWidthSizeClass
 import com.example.c001apk.compose.ui.search.SearchViewModel
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
+import com.example.c001apk.compose.util.CoolapkLink
 import com.example.c001apk.compose.util.CookieUtil.apiVersion
 import com.example.c001apk.compose.util.CookieUtil.contentScale
 import com.example.c001apk.compose.util.CookieUtil.customHaptics
@@ -65,8 +69,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
+import kotlinx.parcelize.Parcelize
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+@Parcelize
+private sealed class LaunchRequest : Parcelable {
+    data class Link(val url: String) : LaunchRequest()
+    data object ApkDownloads : LaunchRequest()
+}
 
 /** Created by bggRGjQaUbCoE on 2024/5/29 */
 @AndroidEntryPoint
@@ -82,7 +93,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel by viewModels<MainViewModel>()
     private val searchViewModel by viewModels<SearchViewModel>()
     private var stableStatusBarInset: Int? = null
-    private val pendingLinks = androidx.compose.runtime.mutableStateListOf<String>()
+    private val pendingRequests = mutableStateListOf<LaunchRequest>()
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -91,20 +102,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun enqueueIntent(intent: Intent) {
-        val url =
+        val request =
             when (intent.action) {
-                Intent.ACTION_VIEW -> intent.dataString
-                Intent.ACTION_SEND ->
-                    com.example.c001apk.compose.util.CoolapkLink.fromSharedText(
-                        intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty(),
-                    )
+                ACTION_OPEN_APK_DOWNLOADS -> LaunchRequest.ApkDownloads
+                Intent.ACTION_VIEW -> intent.dataString?.let(LaunchRequest::Link)
+                Intent.ACTION_SEND -> CoolapkLink.fromSharedText(
+                    intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty(),
+                )?.let(LaunchRequest::Link)
                 else -> null
             } ?: return
-        if (pendingLinks.lastOrNull() != url && pendingLinks.size < 16) pendingLinks.add(url)
+        if (pendingRequests.lastOrNull() != request && pendingRequests.size < 16) pendingRequests.add(request)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putStringArrayList("pending_links", ArrayList(pendingLinks))
+        outState.putParcelableArrayList("pending_requests", ArrayList(pendingRequests))
         super.onSaveInstanceState(outState)
     }
 
@@ -120,8 +131,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) enqueueIntent(intent)
-        else pendingLinks.addAll(savedInstanceState.getStringArrayList("pending_links").orEmpty())
+        if (savedInstanceState == null) {
+            enqueueIntent(intent)
+        } else {
+            pendingRequests.addAll(
+                BundleCompat.getParcelableArrayList(
+                    savedInstanceState,
+                    "pending_requests",
+                    LaunchRequest::class.java,
+                ).orEmpty(),
+            )
+        }
         enableEdgeToEdge()
         setupStableStatusBarInsets()
 
@@ -244,17 +264,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(navigator, viewModel.startup.preparingAccount, pendingLinks.size) {
+            LaunchedEffect(navigator, viewModel.startup.preparingAccount, pendingRequests.size) {
                 if (!viewModel.startup.preparingAccount) {
                     androidx.compose.runtime.withFrameNanos {}
-                    while (pendingLinks.isNotEmpty()) {
-                        val url = pendingLinks.first()
-                        navigator.onOpenLink(
-                            context = this@MainActivity,
-                            url = url,
-                            onSearch = searchViewModel::saveHistory,
-                        )
-                        pendingLinks.removeAt(0)
+                    while (pendingRequests.isNotEmpty()) {
+                        when (val request = pendingRequests.first()) {
+                            LaunchRequest.ApkDownloads -> navigator.navigate(AppDestination.ApkDownloads)
+                            is LaunchRequest.Link -> navigator.onOpenLink(
+                                context = this@MainActivity,
+                                url = request.url,
+                                onSearch = searchViewModel::saveHistory,
+                            )
+                        }
+                        pendingRequests.removeAt(0)
                         androidx.compose.runtime.withFrameNanos {}
                     }
                 }

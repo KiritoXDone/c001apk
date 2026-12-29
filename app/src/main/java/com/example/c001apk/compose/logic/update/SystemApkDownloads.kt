@@ -31,10 +31,12 @@ internal class SystemApkDownloads(private val context: Context) : ApkDownloadSto
         this.records = records
     }
 
-    override fun query(records: List<ApkDownloadRecord>): List<ApkDownloadTask> {
+    override fun query(records: List<ApkDownloadRecord>, ids: LongArray?): List<ApkDownloadTask> {
         val byName = records.associateBy { it.fileName }
         val tasks = mutableListOf<ApkDownloadTask>()
-        checkNotNull(manager.query(DownloadManager.Query())).use { cursor ->
+        val query = DownloadManager.Query()
+        if (ids != null) query.setFilterById(*ids)
+        checkNotNull(manager.query(query)).use { cursor ->
             val title = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE)
             val description = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_DESCRIPTION)
             val id = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_ID)

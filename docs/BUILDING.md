@@ -142,4 +142,6 @@ Latest 始终指向正式版。Beta 发布说明基于 Git 历史提取自上一
 ./gradlew :app:assembleRelease -PupdateRepository=owner/repo
 ```
 
-本地构建默认读取 `KiritoXDone/c001apk`，CI 默认使用当前 GitHub 仓库。应用默认检查正式版，在应用更新设置中开启 Beta 后，自动检查和手动检查都会包含 Beta。用户可以跳过指定版本，APK 下载由浏览器处理。
+本地构建默认读取 `KiritoXDone/c001apk`，CI 默认使用当前 GitHub 仓库。应用默认检查正式版，在应用更新设置中开启 Beta 后，自动检查和手动检查都会包含 Beta。用户可以跳过指定版本。
+
+应用更新和应用详情页的 APK 下载由系统下载管理器执行。点击下载中的系统通知可直达应用内的“下载管理”，点击下载完成的通知仍由系统打开安装包。自更新没有可用的 APK 或无法开始下载时，会用浏览器打开发布页。
