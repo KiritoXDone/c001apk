@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
 import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
@@ -47,6 +48,7 @@ class NavigationAppearanceTest {
 
     @Test
     fun navigationAndBadgeSurviveIndependentAppearanceChanges() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val preferences = mutableStateOf(UserPreferencesCompat.default())
         val selected = mutableIntStateOf(0)
         val unread = mutableIntStateOf(3)
@@ -97,7 +99,9 @@ class NavigationAppearanceTest {
                     val before = selections
                     compose.onNodeWithContentDescription("关注").performClick()
                     compose.runOnIdle { assertEquals(before + 1, selections) }
-                    compose.onNodeWithContentDescription("我的，未读 3 条").assertIsDisplayed()
+                    compose.onNodeWithContentDescription(
+                        context.getString(R.string.unread_description, "我的", "3"),
+                    ).assertIsDisplayed()
                 }
                 (if (floating || glass) compose.onNodeWithContentDescription("我的", substring = glass)
                     else compose.onNodeWithText("我的")).performClick()
@@ -112,7 +116,9 @@ class NavigationAppearanceTest {
             unread.intValue = 100
         }
         compose.onNodeWithText("99+", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithContentDescription("我的，未读 99+ 条").assertIsDisplayed()
+        compose.onNodeWithContentDescription(
+            context.getString(R.string.unread_description, "我的", "99+"),
+        ).assertIsDisplayed()
         compose.runOnIdle { unread.intValue = 0 }
         compose.onNodeWithText("99+", useUnmergedTree = true).assertDoesNotExist()
     }

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.database.HomeMenuDatabase
 import com.example.c001apk.compose.logic.dao.HomeMenuDao
 import androidx.compose.runtime.DisposableEffect
@@ -29,10 +30,30 @@ import org.junit.Test
 
 class HomeTabEditorTest {
     @get:Rule val compose = createComposeRule()
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val appTab get() = compose.onNodeWithText(context.getString(R.string.label_app))
+    private val feedTab get() = compose.onNodeWithText(context.getString(R.string.label_feed))
+    private val doneButton get() = compose.onNodeWithText(context.getString(R.string.settings_bar_order_done))
+    private val backButton get() = compose.onAllNodesWithContentDescription(context.getString(R.string.action_back))[0]
+
+    private fun moveAppBelowFeed() {
+        val first = compose.onAllNodesWithContentDescription(
+            context.getString(R.string.reorder_drag),
+            useUnmergedTree = true,
+        )[0]
+        val appTop = appTab.fetchSemanticsNode().boundsInRoot.top
+        val feedTop = feedTab.fetchSemanticsNode().boundsInRoot.top
+        first.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, feedTop - appTop), delayMillis = 500)
+            up()
+        }
+        compose.waitForIdle()
+        assertTrue(feedTab.fetchSemanticsNode().boundsInRoot.top < appTab.fetchSemanticsNode().boundsInRoot.top)
+    }
 
     @Test
     fun reorderedDraftSurvivesRestorationAndSavesOrderWithVisibilityTogether() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, HomeMenuDatabase::class.java).build()
         try {
             val repo = HomeMenuRepo(db.homeMenuDao())
@@ -44,17 +65,12 @@ class HomeTabEditorTest {
                 HomeTabEditorScreen(onBackClick = { returned.set(true) }, viewModel = model)
             } }
             compose.waitForIdle()
-            compose.onNodeWithText("应用").performClick()
-            val first = compose.onAllNodesWithContentDescription("拖动排序", useUnmergedTree = true)[0]
-            val a = compose.onNodeWithText("应用").fetchSemanticsNode().boundsInRoot
-            val b = compose.onNodeWithText("动态").fetchSemanticsNode().boundsInRoot
-            first.performTouchInput { down(center); moveBy(Offset(0f, b.top - a.top), delayMillis = 500); up() }
-            compose.waitForIdle()
-            assertTrue(compose.onNodeWithText("动态").fetchSemanticsNode().boundsInRoot.top < compose.onNodeWithText("应用").fetchSemanticsNode().boundsInRoot.top)
+            appTab.performClick()
+            moveAppBelowFeed()
             restore.emulateSavedInstanceStateRestore()
             compose.waitForIdle()
-            assertTrue(compose.onNodeWithText("动态").fetchSemanticsNode().boundsInRoot.top < compose.onNodeWithText("应用").fetchSemanticsNode().boundsInRoot.top)
-            compose.onNodeWithText("完成").performClick()
+            assertTrue(feedTab.fetchSemanticsNode().boundsInRoot.top < appTab.fetchSemanticsNode().boundsInRoot.top)
+            doneButton.performClick()
             compose.waitUntil(5000) { returned.get() }
             val saved = runBlocking { repo.loadAllList() }
             assertEquals(listOf("FEED", "APP", "HOT", "TOPIC", "PRODUCT", "COOLPIC"), saved.map { it.title })
@@ -65,7 +81,6 @@ class HomeTabEditorTest {
 
     @Test
     fun anAcceptedSaveFinishesBeforeBackCanDiscardTheEntry() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, HomeMenuDatabase::class.java).build()
         val releaseWrite = CompletableDeferred<Unit>()
         try {
@@ -89,10 +104,10 @@ class HomeTabEditorTest {
                 HomeTabEditorScreen(onBackClick = { returned.set(true) }, viewModel = model)
             } }
             compose.waitForIdle()
-            compose.onNodeWithText("应用").performClick()
-            compose.onNodeWithText("完成").performClick()
+            appTab.performClick()
+            doneButton.performClick()
             compose.runOnIdle { assertTrue(model.saving.value); input.backCompleted() }
-            compose.onAllNodesWithContentDescription("返回")[0].performClick()
+            backButton.performClick()
             compose.runOnIdle { assertFalse(returned.get()) }
             releaseWrite.complete(Unit)
             compose.waitUntil(5000) { returned.get() }
@@ -102,7 +117,6 @@ class HomeTabEditorTest {
 
     @Test
     fun backDiscardsChangesAndLastEnabledTabRemainsDraggable() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, HomeMenuDatabase::class.java).build()
         try {
             val repo = HomeMenuRepo(db.homeMenuDao())
@@ -114,14 +128,9 @@ class HomeTabEditorTest {
                 HomeTabEditorScreen(onBackClick = { returned.set(true) }, viewModel = model)
             } }
             compose.waitForIdle()
-            compose.onNodeWithText("应用").performClick()
-            val first = compose.onAllNodesWithContentDescription("拖动排序", useUnmergedTree = true)[0]
-            val a = compose.onNodeWithText("应用").fetchSemanticsNode().boundsInRoot
-            val b = compose.onNodeWithText("动态").fetchSemanticsNode().boundsInRoot
-            first.performTouchInput { down(center); moveBy(Offset(0f, b.top - a.top), delayMillis = 500); up() }
-            compose.waitForIdle()
-            assertTrue(compose.onNodeWithText("动态").fetchSemanticsNode().boundsInRoot.top < compose.onNodeWithText("应用").fetchSemanticsNode().boundsInRoot.top)
-            compose.onAllNodesWithContentDescription("返回")[0].performClick()
+            appTab.performClick()
+            moveAppBelowFeed()
+            backButton.performClick()
             compose.runOnIdle { assertTrue(returned.get()) }
             assertEquals(original, runBlocking { repo.loadAllList() })
         } finally { db.close() }
