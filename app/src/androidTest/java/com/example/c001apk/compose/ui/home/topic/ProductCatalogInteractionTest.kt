@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.model.ProductBrand
 import com.example.c001apk.compose.logic.model.ProductCategory
 import com.example.c001apk.compose.logic.model.ProductCatalogHeader
@@ -62,6 +63,7 @@ class ProductCatalogInteractionTest {
     }
 
     @Test fun allBrandsIncludeTheLastItemAndSortSelectionDoesNotNavigate() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val brands = (1..7).map { ProductBrand(TopicBean("/brand/$it?category_id=1021", "品牌$it"), null) }
         val sorts = listOf(TopicBean("/hot", "热度"), TopicBean("/score", "评分"), TopicBean("/new", "最新"))
         val opened = mutableListOf<String>()
@@ -81,7 +83,7 @@ class ProductCatalogInteractionTest {
             }
         }
         compose.onNodeWithText("品牌7").assertDoesNotExist()
-        compose.onNodeWithText("全部").performClick()
+        compose.onNodeWithText(context.getString(R.string.label_all)).performClick()
         compose.onNodeWithText("品牌7").assertIsDisplayed().performClick()
         compose.onNodeWithText("评分").performClick().assertIsSelected()
         compose.onNodeWithText("评分").performClick()
@@ -89,7 +91,7 @@ class ProductCatalogInteractionTest {
             assertEquals(listOf("/brand/7?category_id=1021"), opened)
             assertEquals(listOf(sorts[1]), selected)
         }
-        compose.onNodeWithText("收起").performClick()
+        compose.onNodeWithText(context.getString(R.string.action_collapse)).performClick()
         compose.onNodeWithText("品牌7").assertDoesNotExist()
     }
 }
