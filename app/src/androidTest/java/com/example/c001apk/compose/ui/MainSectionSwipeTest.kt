@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.c001apk.compose.R
@@ -35,6 +37,7 @@ import com.example.c001apk.compose.ui.main.MainSectionPager
 import com.example.c001apk.compose.ui.main.mainNavigationItems
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -60,14 +63,21 @@ class MainSectionSwipeTest {
         }
     }).around(compose)
 
-    private fun showSections(tabCount: Int, initialTab: Int = 0) {
+    private fun showSections(
+        tabCount: Int,
+        initialTab: Int = 0,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+    ) {
         compose.setContent {
             val pages = order.value
             val preferences = UserPreferencesCompat.default().copy(
                 mainNavigationOrder = pages,
                 bottomBarStyle = BottomBarStyle.Classic,
             )
-            CompositionLocalProvider(LocalUserPreferences provides preferences) {
+            CompositionLocalProvider(
+                LocalUserPreferences provides preferences,
+                LocalLayoutDirection provides layoutDirection,
+            ) {
                 MiuixTheme {
                     MiuixNavigationScaffold(
                         items = mainNavigationItems(state.selectedIndex, pages),
@@ -102,20 +112,76 @@ class MainSectionSwipeTest {
         }
     }
 
-    private fun drag(start: Float, end: Float) {
+    private fun drag(start: Float, end: Float, durationMillis: Long = 550) {
         compose.onNodeWithTag("sections").performTouchInput {
-            swipe(Offset(width * start, centerY), Offset(width * end, centerY), durationMillis = 550)
+            swipe(Offset(width * start, centerY), Offset(width * end, centerY), durationMillis = durationMillis)
         }
     }
 
     private fun assertPage(page: Int, tab: Int = 0) {
         val tag = if (page == MainNavigationOrder.HOME) "tab-$tab" else "section-$page"
-        compose.onNodeWithTag(tag).assertIsDisplayed()
+        val viewport = compose.onNodeWithTag("sections").fetchSemanticsNode().boundsInRoot
+        val pageBounds = compose.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(viewport.width, pageBounds.width, 1f)
         compose.runOnIdle {
             assertEquals(page, state.selectedIndex)
             assertFalse(state.homeRefreshing)
             assertFalse(state.followRefreshing)
         }
+    }
+
+    @Test
+    fun quarterPageDragSwitchesBetweenFirstTabAndFollowing() {
+        showSections(tabCount = 2)
+        drag(.25f, .5f, durationMillis = 900)
+        assertPage(MainNavigationOrder.FOLLOW)
+        drag(.75f, .5f, durationMillis = 900)
+        assertPage(MainNavigationOrder.HOME)
+        compose.runOnIdle { assertEquals(listOf(MainNavigationOrder.FOLLOW, MainNavigationOrder.HOME), selections) }
+    }
+
+    @Test
+    fun shortSwipeFromFirstTabOpensFollowingOnlyAtSpeed() {
+        showSections(tabCount = 2)
+        drag(.25f, .4f, durationMillis = 900)
+        assertPage(MainNavigationOrder.HOME)
+        drag(.25f, .4f, durationMillis = 80)
+        assertPage(MainNavigationOrder.FOLLOW)
+        drag(.75f, .6f, durationMillis = 80)
+        assertPage(MainNavigationOrder.HOME)
+    }
+
+    @Test
+    fun fastSwipeFollowsLayoutDirectionAndKeepsTabPriority() {
+        showSections(tabCount = 2, layoutDirection = LayoutDirection.Rtl)
+        drag(.25f, .4f, durationMillis = 80)
+        assertPage(MainNavigationOrder.HOME, tab = 1)
+        drag(.75f, .6f, durationMillis = 80)
+        assertPage(MainNavigationOrder.HOME, tab = 0)
+        drag(.75f, .6f, durationMillis = 80)
+        assertPage(MainNavigationOrder.FOLLOW)
+    }
+
+    @Test
+    fun dragFollowsTheFingerAndFlickingBackCancelsTheSwitch() {
+        showSections(tabCount = 2)
+        val sections = compose.onNodeWithTag("sections")
+        val bounds = sections.fetchSemanticsNode().boundsInRoot
+        sections.performTouchInput {
+            down(Offset(width * .25f, centerY))
+            moveTo(Offset(width * .35f, centerY))
+        }
+        val left = compose.onNodeWithTag("tab-0").fetchSemanticsNode().boundsInRoot.left
+        assertEquals(.1f, (left - bounds.left) / bounds.width, .04f)
+        sections.performTouchInput {
+            moveTo(Offset(width * .65f, centerY), delayMillis = 200)
+            moveTo(Offset(width * .6f, centerY), delayMillis = 16)
+            moveTo(Offset(width * .55f, centerY), delayMillis = 16)
+            moveTo(Offset(width * .5f, centerY), delayMillis = 16)
+            up()
+        }
+        assertPage(MainNavigationOrder.HOME)
+        compose.runOnIdle { assertTrue(selections.isEmpty()) }
     }
 
     @Test

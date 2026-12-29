@@ -1,7 +1,11 @@
 package com.example.c001apk.compose.ui.main
 
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +17,10 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Velocity
 import com.example.c001apk.compose.logic.follow.RelationshipList
 import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.model.MainNavigationOrder
@@ -26,6 +34,7 @@ import com.example.c001apk.compose.ui.message.MessageScreen
 import com.example.c001apk.compose.util.ReportType
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 /** Created by bggRGjQaUbCoE on 2024/5/30 */
@@ -171,12 +180,48 @@ internal fun MainSectionPager(
         }.filterNotNull().first { it != target }
         if (pageState.selectedIndex == selectedPageId) currentOnSelect(mainPages[destination])
     }
+
+    val canSwipe = isSwipeReady && pageState.canSwipeBetweenFeeds
+    val flingBehavior = PagerDefaults.flingBehavior(
+        state = pager,
+        snapAnimationSpec = PagerNavigationSpringSpec,
+        snapPositionalThreshold = 0.2f,
+    )
     HorizontalPager(
         state = pager,
         modifier = Modifier.fillMaxSize(),
         key = { mainPageRouter(mainPages[it]).name },
-        userScrollEnabled = isSwipeReady && pageState.canSwipeBetweenFeeds,
+        userScrollEnabled = canSwipe,
+        flingBehavior = flingBehavior,
+        pageNestedScrollConnection = rememberMainSectionScrollConnection(pager, flingBehavior, canSwipe),
     ) { page ->
         content(mainPages[page])
+    }
+}
+
+@Composable
+private fun rememberMainSectionScrollConnection(
+    pager: PagerState,
+    flingBehavior: FlingBehavior,
+    enabled: Boolean,
+): NestedScrollConnection {
+    val native = PagerDefaults.pageNestedScrollConnection(pager, Orientation.Horizontal)
+    if (!enabled) return native
+
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    return remember(pager, native, flingBehavior, isRtl) {
+        object : NestedScrollConnection by native {
+            // 分类在边界仍会消耗松手速度。仅当主页面已接收剩余位移时，才优先用该速度吸附。
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (available.x == 0f || pager.currentPageOffsetFraction == 0f || pager.isScrollInProgress) {
+                    return native.onPreFling(available)
+                }
+                val velocity = if (isRtl) available.x else -available.x
+                pager.scroll {
+                    with(flingBehavior) { performFling(velocity) }
+                }
+                return Velocity(available.x, 0f)
+            }
+        }
     }
 }
