@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.MiuixScaffold
 import com.example.c001apk.compose.ui.component.MoreMenuButton
@@ -28,6 +29,7 @@ import org.junit.rules.RuleChain
 
 class FeedTopBarTest {
     private val compose = createComposeRule()
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val calls = mutableListOf<String>()
 
     @get:Rule val rule: RuleChain = RuleChain.outerRule(object : ExternalResource() {
@@ -73,16 +75,17 @@ class FeedTopBarTest {
             compose.waitForIdle()
         }
         compose.runOnIdle { assertEquals(listOf("comments", "top"), calls) }
+        val toggleLabel = context.getString(R.string.feed_toggle_position)
         compose.onNode(SemanticsMatcher("Title navigation action") {
-            it.config.getOrNull(SemanticsActions.OnClick)?.label == "切换动态与评论位置"
+            it.config.getOrNull(SemanticsActions.OnClick)?.label == toggleLabel
         }).performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.runOnIdle { assertEquals(listOf("comments", "top", "comments"), calls) }
     }
 
     @Test fun buttonsDoNotAlsoTriggerTitleNavigation() {
         header()
-        for (label in listOf("返回", "更多操作")) {
-            compose.onNodeWithContentDescription(label).performTouchInput { click() }
+        for (label in listOf(R.string.action_back, R.string.update_more)) {
+            compose.onNodeWithContentDescription(context.getString(label)).performTouchInput { click() }
         }
         compose.runOnIdle { assertEquals(listOf("back", "menu"), calls) }
     }
