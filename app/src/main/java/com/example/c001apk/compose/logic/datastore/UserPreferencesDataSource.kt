@@ -59,6 +59,10 @@ constructor(
         it.copy(bottomBarStyle = value, floatingNavigationBar = value == BottomBarStyle.Floating)
     }
 
+    suspend fun setUseFloatingFeedReplyButton(value: Boolean) = userPreferences.updateData {
+        it.copy(useFloatingFeedReplyButton = value)
+    }
+
     suspend fun setBlurBars(value: Boolean) = userPreferences.updateData {
         it.copy(blurBars = value)
     }

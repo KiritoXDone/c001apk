@@ -71,6 +71,9 @@
     <string name="settings_pure_black">Pure black background</string>
     <string name="settings_dim_images">Dim images</string>
     <string name="settings_bar_order">Bottom bar order</string>
+    <string name="settings_feed_reply_button">Post reply button</string>
+    <string name="settings_feed_reply_top_bar">Top bar</string>
+    <string name="settings_feed_reply_floating">Bottom right (floating)</string>
     <string name="settings_blur_bars">Blur bar backgrounds</string>
     <string name="settings_blur_bars_needs_android13">Requires Android 13 or later</string>
     <string name="settings_pin_category_tabs_only">Pin only category tabs when scrolling</string>

@@ -97,6 +97,7 @@ message UserPreferences {
   string topicSortType = 84;
   // 未设置时仅固定分类栏，旧版的标签栏隐藏偏好不参与判断。
   bool keepTabHeadersVisible = 85;
+  bool useFloatingFeedReplyButton = 86;
 }
 
 enum ThemeType{

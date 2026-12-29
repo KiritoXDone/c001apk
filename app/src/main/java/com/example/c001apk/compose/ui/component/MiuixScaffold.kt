@@ -20,6 +20,7 @@ fun MiuixScaffold(
     modifier: Modifier = Modifier,
     topBar: (@Composable () -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
+    floatingActionButton: (@Composable () -> Unit)? = null,
     snackbarHost: @Composable () -> Unit = {},
     blurBars: Boolean = LocalUserPreferences.current.blurBars,
     floatingBottomBar: Boolean = false,
@@ -31,8 +32,8 @@ fun MiuixScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // WebView's hardware compositor must draw once, outside the backdrop recording pass.
-    // 无顶栏与底栏时没有任何组件采样背景，跳过全屏离屏录制以节省 GPU 填充率。
-    val backdrop = rememberBarBackdrop(blurBars && (topBar != null || bottomBar != null))
+    // 仅在有控件采样背景时录制正文，栏与悬浮按钮共用同一层。
+    val backdrop = rememberBarBackdrop(blurBars && (topBar != null || bottomBar != null || floatingActionButton != null))
     val topBarStyle = LocalUserPreferences.current.topBarStyle
     val scrollRequests = topBarScrollRequests ?: remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
     CompositionLocalProvider(LocalTopBarScroll provides scrollRequests) {
@@ -89,6 +90,11 @@ fun MiuixScaffold(
                             CompactBar { bottomBar() }
                         }
                     }
+                }
+            },
+            floatingActionButton = {
+                if (floatingActionButton != null) {
+                    CompositionLocalProvider(LocalBarBackdrop provides backdrop, content = floatingActionButton)
                 }
             },
             snackbarHost = snackbarHost,

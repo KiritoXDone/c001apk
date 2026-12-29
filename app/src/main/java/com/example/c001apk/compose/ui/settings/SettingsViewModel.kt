@@ -90,6 +90,16 @@ constructor(
         viewModelScope.launch { userPreferencesRepository.setBottomBarStyle(value) }
     }
 
+    fun setUseFloatingFeedReplyButton(value: Boolean) {
+        viewModelScope.launch {
+            try {
+                userPreferencesRepository.setUseFloatingFeedReplyButton(value)
+            } catch (_: IOException) {
+                toastText = AppLanguage.getString(R.string.settings_device_save_failed)
+            }
+        }
+    }
+
     fun setBlurBars(value: Boolean) {
         viewModelScope.launch { userPreferencesRepository.setBlurBars(value) }
     }

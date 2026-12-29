@@ -109,6 +109,16 @@ internal fun LazyListScope.appearancePreferences(
                 onBottomBarStyleChange = viewModel::setBottomBarStyle,
             )
             BasicListItem(headlineText = stringResource(R.string.settings_bar_order), leadingImageVector = MiuixIconVectors.sort1, onClick = onNavigationOrder)
+            SelectionListItem(
+                leadingImageVector = MiuixIconVectors.reply,
+                title = stringResource(R.string.settings_feed_reply_button),
+                value = prefs.useFloatingFeedReplyButton,
+                selections = listOf(
+                    SelectionItem(stringResource(R.string.settings_feed_reply_top_bar), false),
+                    SelectionItem(stringResource(R.string.settings_feed_reply_floating), true),
+                ),
+                onSelected = viewModel::setUseFloatingFeedReplyButton,
+            )
             SwitchListItem(
                 value = prefs.blurBars && Build.VERSION.SDK_INT >= 33,
                 enabled = Build.VERSION.SDK_INT >= 33,

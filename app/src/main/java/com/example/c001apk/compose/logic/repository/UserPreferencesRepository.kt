@@ -43,6 +43,9 @@ constructor(
 
     suspend fun setBottomBarStyle(value: BottomBarStyle) = userPreferencesDataSource.setBottomBarStyle(value)
 
+    suspend fun setUseFloatingFeedReplyButton(value: Boolean) =
+        userPreferencesDataSource.setUseFloatingFeedReplyButton(value)
+
     suspend fun setBlurBars(value: Boolean) = userPreferencesDataSource.setBlurBars(value)
 
     suspend fun setPinCategoryTabsOnly(value: Boolean) =

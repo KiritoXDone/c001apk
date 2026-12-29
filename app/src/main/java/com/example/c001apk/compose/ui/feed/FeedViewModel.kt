@@ -1007,7 +1007,7 @@ constructor(
         """<a class="feed-link-uname" href="/u/${reply.uid}">${reply.username}${replyTag}</a>${AppLanguage.getString(R.string.reply_to_user, rReplyUser)}: ${reply.message}${replyPic}"""
     }
 
-    var isSheet: Boolean = false
+    private var isSheet: Boolean = false
     var frid: String? = null
     lateinit var replyId: String
     lateinit var replyUid: String
@@ -1038,6 +1038,15 @@ constructor(
         replyFocusId = focusReplyId
         replyThreadId = id
         fetchTotalReply()
+    }
+
+    fun prepareFeedReply() {
+        isSheet = false
+        frid = null
+        replyId = id
+        replyUid = feedUid
+        replyName = feedUsername
+        replyType = "feed"
     }
 
     fun prepareSheetReply(rid: String, uid: String, username: String) {

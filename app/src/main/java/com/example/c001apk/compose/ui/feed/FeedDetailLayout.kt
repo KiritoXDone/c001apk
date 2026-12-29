@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.ui.component.cards.FEED_CONTENT_HORIZONTAL_PADDING
 import kotlinx.coroutines.flow.filterNotNull
@@ -31,15 +32,16 @@ internal fun FeedDetailLists(
     postState: LazyListState,
     replyState: LazyListState,
     padding: PaddingValues,
+    replyBottomSpacing: Dp,
     hideUntilReplyPositioned: Boolean,
     postItems: LazyListScope.() -> Unit,
     replyItems: LazyListScope.() -> Unit,
 ) {
-    val contentPadding = PaddingValues(
+    fun contentPadding(extraBottom: Dp = 0.dp) = PaddingValues(
         start = FEED_CONTENT_HORIZONTAL_PADDING,
         end = FEED_CONTENT_HORIZONTAL_PADDING,
         top = padding.calculateTopPadding() + 12.dp,
-        bottom = padding.calculateBottomPadding() + 16.dp,
+        bottom = padding.calculateBottomPadding() + 16.dp + extraBottom,
     )
     val replyVisibility = Modifier.graphicsLayer { alpha = if (hideUntilReplyPositioned) 0f else 1f }
     if (split) {
@@ -48,13 +50,13 @@ internal fun FeedDetailLists(
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxHeight().testTag("feed_detail_post"),
                     state = postState,
-                    contentPadding = contentPadding,
+                    contentPadding = contentPadding(),
                     content = postItems,
                 )
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxHeight().then(replyVisibility).testTag("feed_detail_replies"),
                     state = replyState,
-                    contentPadding = contentPadding,
+                    contentPadding = contentPadding(replyBottomSpacing),
                     content = replyItems,
                 )
             }
@@ -63,7 +65,7 @@ internal fun FeedDetailLists(
         LazyColumn(
             modifier = Modifier.fillMaxSize().then(replyVisibility).testTag("feed_detail_list"),
             state = replyState,
-            contentPadding = contentPadding,
+            contentPadding = contentPadding(replyBottomSpacing),
         ) {
             postItems()
             replyItems()

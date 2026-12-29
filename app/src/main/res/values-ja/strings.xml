@@ -153,6 +153,9 @@
     <string name="settings_pure_black">完全な黒の背景</string>
     <string name="settings_dim_images">画像を暗くする</string>
     <string name="settings_bar_order">下部バーの順序</string>
+    <string name="settings_feed_reply_button">投稿への返信ボタン</string>
+    <string name="settings_feed_reply_top_bar">上部バー</string>
+    <string name="settings_feed_reply_floating">右下（フローティング）</string>
     <string name="settings_blur_bars">バーの背景をぼかす</string>
     <string name="settings_blur_bars_needs_android13">Android 13 以降が必要です</string>
     <string name="settings_pin_category_tabs_only">スクロール時にカテゴリタブのみ固定</string>

@@ -99,6 +99,7 @@ data class UserPreferencesCompat(
     val foldLongFeeds: Boolean = false,
     val autoLoadHomeFeed: Boolean = true,
     val topicSortType: String = "",
+    val useFloatingFeedReplyButton: Boolean = false,
 ) {
     val hasLocalFollows: Boolean get() = localFollows.isNotEmpty() || localFollowTargets.isNotEmpty()
 
@@ -188,6 +189,7 @@ data class UserPreferencesCompat(
         foldLongFeeds = original.foldLongFeeds,
         autoLoadHomeFeed = !original.disableAutoLoadHomeFeed,
         topicSortType = original.topicSortType,
+        useFloatingFeedReplyButton = original.useFloatingFeedReplyButton,
         followSelection =
             if (original.followSelectionConfigured) original.followSelection.coerceIn(0, 5)
             else original.followTypeValue.takeIf { it in FollowType.ALL_VALUE..FollowType.APP_VALUE } ?: FollowType.ALL_VALUE,
@@ -299,6 +301,7 @@ data class UserPreferencesCompat(
             .setFoldLongFeeds(foldLongFeeds)
             .setDisableAutoLoadHomeFeed(!autoLoadHomeFeed)
             .setTopicSortType(topicSortType)
+            .setUseFloatingFeedReplyButton(useFloatingFeedReplyButton)
             .build()
 
     companion object {

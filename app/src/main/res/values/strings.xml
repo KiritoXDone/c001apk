@@ -153,6 +153,9 @@
     <string name="settings_pure_black">纯黑背景</string>
     <string name="settings_dim_images">压暗图片</string>
     <string name="settings_bar_order">底栏排序</string>
+    <string name="settings_feed_reply_button">动态回复按钮</string>
+    <string name="settings_feed_reply_top_bar">顶栏</string>
+    <string name="settings_feed_reply_floating">右下角悬浮</string>
     <string name="settings_blur_bars">栏背景模糊</string>
     <string name="settings_blur_bars_needs_android13">需要 Android 13 及以上</string>
     <string name="settings_pin_category_tabs_only">滚动时仅固定分类栏</string>

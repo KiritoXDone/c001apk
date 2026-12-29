@@ -428,9 +428,13 @@ fun FeedScreen(
             )
         }
         val replySkeletonCount = ceil(maxHeight.value / 142f).toInt()
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            topBar = {
+        FeedDetailScaffold(
+            feed = filterData.takeIf { feedReady },
+            onReply = {
+                viewModel.prepareFeedReply()
+                launchReply()
+            },
+            topBar = { replyButton ->
                 FeedTopBar(
                     onTitleClick = {
                         scope.launch {
@@ -469,20 +473,8 @@ fun FeedScreen(
                             else "",
                     actions = {
                         ReadingSidebarButton(sidebarHidden, onToggleSidebar)
+                        replyButton()
                         if (viewModel.feedState is LoadingState.Success) {
-                            if (isLogin && !isQuestion && filterData?.isVoteFeed != true) {
-                                MiuixToolbarIconButton(
-                                    onClick = rememberHapticClick {
-                                        viewModel.replyId = viewModel.id
-                                        viewModel.replyUid = viewModel.feedUid
-                                        viewModel.replyName = viewModel.feedUsername
-                                        viewModel.replyType = "feed"
-                                        launchReply()
-                                    },
-                                ) {
-                                    Icon(MiuixIconVectors.reply, contentDescription = stringResource(R.string.feed_reply_action), modifier = Modifier.size(24.dp))
-                                }
-                            }
                             val feed = (viewModel.feedState as LoadingState.Success).response
                             val exportModel = hiltViewModel<FeedExportViewModel>(key = "export-${feed.id}")
                             var chooseExport by remember(feed.id) { mutableStateOf(false) }
@@ -613,7 +605,7 @@ fun FeedScreen(
                     },
                 )
             },
-        ) { paddingValues ->
+        ) { paddingValues, replyBottomSpacing ->
             top.yukonga.miuix.kmp.basic.PullToRefresh(
                 refreshTexts = pullToRefreshTexts(),
                 modifier =
@@ -644,6 +636,7 @@ fun FeedScreen(
                     postState = postListState,
                     replyState = replyListState,
                     padding = paddingValues,
+                    replyBottomSpacing = replyBottomSpacing,
                     hideUntilReplyPositioned = isViewReply && feedReady && !initialScrollApplied,
                     postItems = {
                         when (val state = viewModel.feedState) {

@@ -153,6 +153,9 @@
     <string name="settings_pure_black">완전한 검정 배경</string>
     <string name="settings_dim_images">이미지 어둡게 하기</string>
     <string name="settings_bar_order">하단 바 순서</string>
+    <string name="settings_feed_reply_button">게시물 답글 버튼</string>
+    <string name="settings_feed_reply_top_bar">상단 바</string>
+    <string name="settings_feed_reply_floating">오른쪽 아래에 띄우기</string>
     <string name="settings_blur_bars">바 배경 흐리게 하기</string>
     <string name="settings_blur_bars_needs_android13">Android 13 이상 필요</string>
     <string name="settings_pin_category_tabs_only">스크롤 시 카테고리 탭만 고정</string>

@@ -29,6 +29,7 @@ class BarPreferencesTest {
         val legacy = UserPreferencesCompat(UserPreferences.parseFrom(byteArrayOf(0xc0.toByte(), 0x03, 0x01)))
         for (preferences in listOf(fresh, existing, legacy)) {
             assertFalse(preferences.floatingNavigationBar)
+            assertFalse(preferences.useFloatingFeedReplyButton)
             assertEquals(TopBarStyle.OS4, preferences.topBarStyle)
             assertNull(preferences.bottomBarStyle)
             assertEquals(BottomBarStyle.OS4, preferences.effectiveBottomBarStyle)
@@ -63,6 +64,7 @@ class BarPreferencesTest {
         for (floating in listOf(false, true)) {
             val old = UserPreferences.newBuilder().setFloatingNavigationBar(floating).build()
             val restored = UserPreferencesCompat(UserPreferences.parseFrom(old.toByteArray()))
+            assertFalse(restored.useFloatingFeedReplyButton)
             assertEquals(TopBarStyle.OS4, restored.topBarStyle)
             assertNull(restored.bottomBarStyle)
             assertEquals(
@@ -143,6 +145,7 @@ class BarPreferencesTest {
             }
             repository.setPinCategoryTabsOnly(false)
             repository.setBlurBars(true)
+            repository.setUseFloatingFeedReplyButton(true)
             for (topStyle in TopBarStyle.entries) {
                 repository.setTopBarStyle(topStyle)
                 for (bottomStyle in BottomBarStyle.entries) {
@@ -151,6 +154,7 @@ class BarPreferencesTest {
                     assertEquals(topStyle, saved.topBarStyle)
                     assertEquals(bottomStyle, saved.bottomBarStyle)
                     assertEquals(bottomStyle == BottomBarStyle.Floating, saved.floatingNavigationBar)
+                    assertTrue(saved.useFloatingFeedReplyButton)
                     assertTrue(saved.blurBars)
                     assertEquals(account, saved.savedAccounts.single())
                     assertEquals(1.2f, saved.fontScale)
@@ -194,6 +198,14 @@ class BarPreferencesTest {
             assertEquals(7L, restored.accountRevision)
             assertEquals(1.2f, restored.fontScale)
             assertFalse(restored.pinCategoryTabsOnly)
+            assertTrue(restored.useFloatingFeedReplyButton)
+
+            val reopenedRepository = UserPreferencesRepository(UserPreferencesDataSource(reopened))
+            reopenedRepository.setUseFloatingFeedReplyButton(false)
+            val updated = UserPreferencesCompat(UserPreferences.parseFrom(file.readBytes()))
+            assertFalse(updated.useFloatingFeedReplyButton)
+            assertEquals(BottomBarStyle.OS4, updated.bottomBarStyle)
+            assertEquals(TopBarStyle.Classic, updated.topBarStyle)
         } finally {
             firstScope.coroutineContext[Job]!!.cancelAndJoin()
             secondScope.coroutineContext[Job]!!.cancelAndJoin()
