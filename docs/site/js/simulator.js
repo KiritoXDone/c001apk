@@ -302,7 +302,7 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
   function renderFeedTab() {
     const banners = [
       { eyebrow: "机主专属活动", title: "vivo X500 系列光影集", pill: "晒样张赢好礼 · 点击切换" },
-      { eyebrow: "Miuix OS4 现已默认", title: "渐进模糊 × 宽屏双栏阅读", pill: "c001apk v1.10.0 原生体验" },
+      { eyebrow: "Miuix OS4 现已默认", title: "渐进模糊 × 宽屏双栏阅读", pill: "c001apk v1.10.1 原生体验" },
     ];
     const b = banners[state.bannerIdx % banners.length];
     return `
@@ -442,8 +442,8 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
 
   function renderAppsTab() {
     const apps = [
-      { name: "c001apk", ver: "v1.10.0 · Miuix OS4", score: "9.8", bg: "#244675", mark: "∞" },
-      { name: "Miuix Demo", ver: "0.9.5-rc07 · KMP", score: "9.6", bg: "#3482ff", mark: "M" },
+      { name: "c001apk", ver: "v1.10.1 · Miuix OS4", score: "9.8", bg: "#244675", mark: "∞" },
+      { name: "Miuix Demo", ver: "0.9.5-rc08 · KMP", score: "9.6", bg: "#3482ff", mark: "M" },
       { name: "Tailscale", ver: "虚拟组网 · MCP 远程访问", score: "9.5", bg: "#2d3440", mark: "TS" },
       { name: "KernelSU Next", ver: "内核级权限管理", score: "9.4", bg: "#1f7a53", mark: "K" },
     ];
@@ -594,7 +594,7 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
           <span class="sim-pref-val">${ICONS.chevron.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="14" height="14"')}</span>
         </button>
         <button type="button" class="sim-pref-row" data-sim-nav-page="about">
-          <div class="sim-pref-left"><div><div class="sim-pref-title">${i18n.t("sim.about")}</div><div class="sim-pref-sub">HyperOS 流光背景 · v1.10.0</div></div></div>
+          <div class="sim-pref-left"><div><div class="sim-pref-title">${i18n.t("sim.about")}</div><div class="sim-pref-sub">HyperOS 流光背景 · v1.10.1</div></div></div>
           <span class="sim-pref-val">${ICONS.chevron.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="14" height="14"')}</span>
         </button>
       </div>
@@ -607,7 +607,7 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
       { id: "appearance", title: i18n.t("sim.appearance"), sub: "主题配色与 OS4 栏样式" },
       { id: "content", title: "内容与 AI 偏好", sub: "AI 总结、长动态与酷币折叠" },
       { id: "mcp", title: i18n.t("sim.mcp"), sub: state.mcpRunning ? "运行中 · :18080" : "已停止" },
-      { id: "about", title: i18n.t("sim.about"), sub: "v1.10.0 · Miuix OS4" },
+      { id: "about", title: i18n.t("sim.about"), sub: "v1.10.1 · Miuix OS4" },
     ];
     return `
       <div class="sim-large-title">${i18n.t("sim.settings")}</div>
@@ -758,7 +758,7 @@ export function initSimulator({ themeState, onThemeChange, i18n, onToast }) {
       <div class="sim-about-screen">
         <img src="assets/favicon.svg" alt="c001apk" style="width:72px;height:72px;border-radius:20px;margin-bottom:12px;box-shadow:0 12px 28px rgba(36,70,117,.3)">
         <div style="font-size:28px;font-weight:800;letter-spacing:-.03em;margin-bottom:2px">c001apk</div>
-        <div style="font-size:12.5px;color:var(--on-surface-secondary);margin-bottom:22px">v1.10.0 · Miuix OS4</div>
+        <div style="font-size:12.5px;color:var(--on-surface-secondary);margin-bottom:22px">v1.10.1 · Miuix OS4</div>
         <div class="sim-pref-group" style="width:100%;background:var(--hero-card-bg);backdrop-filter:var(--glass-blur);text-align:left">
           <div class="sim-pref-row"><div class="sim-pref-title">自动检查更新</div><button type="button" class="miuix-switch" role="switch" aria-checked="true" aria-label="自动检查更新"></button></div>
           <div class="sim-pref-row"><div class="sim-pref-title">项目主页</div><span class="sim-pref-val">KiritoXDone/c001apk</span></div>

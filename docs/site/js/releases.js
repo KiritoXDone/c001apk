@@ -3,13 +3,13 @@
 const REPO = "KiritoXDone/c001apk";
 
 const FALLBACK_STABLE = {
-  tag_name: "v1.10.0",
-  name: "c001apk v1.10.0",
-  published_at: "2026-12-30T04:00:00Z",
+  tag_name: "v1.10.1",
+  name: "c001apk v1.10.1",
+  published_at: "2026-12-30",
   html_url: `https://github.com/${REPO}/releases/latest`,
   apkUrl: `https://github.com/${REPO}/releases/latest`,
   shaUrl: `https://github.com/${REPO}/releases/latest`,
-  sizeText: "arm64-v8a",
+  sizeText: "APK",
   prerelease: false,
 };
 
@@ -19,6 +19,15 @@ const FALLBACK_RELEASES = {
 };
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "1.10.1",
+    date: "2026-12-30",
+    items: [
+      "Miuix 升级至 0.9.5-rc08，修复部分搭载骁龙 8 至尊版的设备在显示玻璃效果时可能闪退的问题。",
+      "修复快速连点设置项后玻璃下拉菜单可能无法关闭的问题。",
+      "多个对话框叠加时，关闭上层对话框不再意外收起下层输入框的键盘。",
+    ],
+  },
   {
     version: "1.10.0",
     date: "2026-12-30",
