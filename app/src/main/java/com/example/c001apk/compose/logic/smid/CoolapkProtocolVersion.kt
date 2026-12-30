@@ -25,10 +25,16 @@ internal fun UserPreferencesCompat.withProtocolVersion(version: CoolapkProtocolV
     )
 }
 
+private val LEGACY_BUNDLED_PROTOCOLS = setOf(
+    CoolapkProtocolVersion("16.7.0", "2610291", "16"),
+    CoolapkProtocolVersion("16.1.3", "2604022", "16"),
+    CoolapkProtocolVersion("13.4.1", "2312121", "13"),
+)
+
+internal fun UserPreferencesCompat.isLegacyBundledProtocol(): Boolean =
+    !protocolVersionCustomized && protocolVersion() in LEGACY_BUNDLED_PROTOCOLS
+
 /** Upgrade only known bundled defaults; deliberately configured versions stay unchanged. */
 internal fun UserPreferencesCompat.upgradeDefaultProtocol(): UserPreferencesCompat =
-    if (protocolVersionCustomized) this
-    else if ((versionName == "16.1.3" && versionCode == "2604022" && apiVersion == "16") ||
-        (versionName == "13.4.1" && versionCode == "2312121" && apiVersion == "13")) {
-        withProtocolVersion(CoolapkProtocolVersion(), customized = false)
-    } else this
+    if (isLegacyBundledProtocol()) withProtocolVersion(CoolapkProtocolVersion(), customized = false)
+    else this
