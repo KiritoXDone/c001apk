@@ -20,12 +20,27 @@ class DigitalUnionIdentityTest {
                 )
         val updated = original.withDigitalUnionId("test-device-id-123456")
         assertEquals("test-device-id-123456", updated.szlmId)
-        assertEquals("16.7.0", updated.versionName)
-        assertEquals("2610291", updated.versionCode)
+        assertEquals("16.7.5", updated.versionName)
+        assertEquals("2612081", updated.versionCode)
         assertTrue(updated.xAppDevice.isNotBlank())
-        assertTrue(updated.userAgent.contains("CoolMarket/16.7.0-2610291"))
+        assertTrue(updated.userAgent.contains("CoolMarket/16.7.5-2612081"))
         assertEquals(original.uid, updated.uid)
         assertEquals(original.token, updated.token)
         assertTrue(updated.pureBlack)
+
+        val previousDefault =
+            UserPreferencesCompat.default()
+                .copy(
+                    versionName = "16.7.0",
+                    versionCode = "2610291",
+                    apiVersion = "16",
+                    uid = "test-user",
+                    token = "test-token",
+                    pureBlack = true,
+                )
+        val upgraded = previousDefault.withDigitalUnionId("test-device-id-123456")
+        assertEquals("16.7.5", upgraded.versionName)
+        assertEquals("2612081", upgraded.versionCode)
+        assertTrue(upgraded.userAgent.contains("CoolMarket/16.7.5-2612081"))
     }
 }
