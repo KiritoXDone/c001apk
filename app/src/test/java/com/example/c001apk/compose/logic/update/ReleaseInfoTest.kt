@@ -36,7 +36,8 @@ class ReleaseInfoTest {
     }"""
 
     private fun asset(name: String, path: String = "owner/miuix") =
-        """{"name":"$name","browser_download_url":"https://github.com/$path/releases/download/v1.4.0/$name"}"""
+        """{"name":"$name","id":42,"size":123,"digest":"sha256:${"a".repeat(64)}",
+            "browser_download_url":"https://github.com/$path/releases/download/v1.4.0/$name"}"""
 
     @Test
     fun matchesAbiAndPreservesFullNotes() {
@@ -54,7 +55,7 @@ class ReleaseInfoTest {
                 "owner/miuix",
                 listOf("arm64-v8a"),
             )
-        assertTrue(info.download!!.endsWith("app-arm64-v8a.apk"))
+        assertTrue(info.asset!!.url.endsWith("app-arm64-v8a.apk"))
         assertEquals("# Notes\nFull notes", info.notes)
     }
 
@@ -70,7 +71,36 @@ class ReleaseInfoTest {
                 "owner/miuix",
                 listOf("arm64-v8a"),
             )
-        assertNull(info.download)
+        assertNull(info.asset)
+    }
+
+    @Test
+    fun skipsMalformedAssetsAndDoesNotConfuseX86WithX86_64() {
+        val assets = listOf(
+            asset("app-x86_64.apk"),
+            asset("app-x86.apk").replace("\"app-x86.apk\"", "null"),
+            asset("app-universal.apk"),
+        )
+        val info = ReleaseInfo.parse(release(assets = assets.joinToString(",")), "owner/miuix", listOf("x86"))
+        assertTrue(requireNotNull(info.asset).url.endsWith("app-universal.apk"))
+    }
+
+    @Test
+    fun requiresVerifiableAssetForThisRelease() {
+        val apk = asset("app-arm64.apk")
+        fun parse(item: String) = ReleaseInfo.parse(release(assets = item), "owner/miuix", listOf("arm64-v8a"))
+        assertNull(parse(apk.replace("sha256:", "")).asset)
+        assertNull(parse(apk.replace("123", "0")).asset)
+        assertNull(parse(apk.replace("v1.4.0", "v1.4.1")).asset)
+        assertNull(parse(apk.replace("42", "null")).asset)
+        val info = parse(apk.replace("/app-arm64.apk", "/app-arm64.apk?temporary=1#asset"))
+        val asset = requireNotNull(info.asset)
+        assertFalse("temporary" in asset.url)
+        val ready = UpdateState(info, UpdateStatus.READY)
+        assertTrue(ready.matches(info.copy(notes = "Revised")))
+        assertFalse(ready.matches(info.copy(asset = asset.copy(id = 43))))
+        assertFalse(ready.matches(info.copy(asset = asset.copy(sha256 = "b".repeat(64)))))
+        assertFalse(ready.matches(info.copy(version = AppVersion(1, 4, 1))))
     }
 
     @Test

@@ -26,27 +26,13 @@ class ApkDownloadQueueTest {
     }
 
     @Test
-    fun selfUpdatesKeepOnlyThePublicAssetPathAndDeduplicateByReleaseVersion() = runBlocking {
+    fun legacySelfUpdatesDeduplicateByReleaseVersion() = runBlocking {
         val path = "/${BuildConfig.UPDATE_REPOSITORY}/releases/download/v1.4.0-beta.2/c001apk-arm64.apk"
-        val release = ReleaseInfo(
-            version = AppVersion(1, 4, 0, 2),
-            tag = "v1.4.0-beta.2",
-            publishedAt = "",
-            notes = "",
-            page = "https://github.com/${BuildConfig.UPDATE_REPOSITORY}/releases/tag/v1.4.0-beta.2",
-            download = "https://github.com$path?temporary=1#asset",
-        )
-        val target = checkNotNull(release.downloadTarget())
-        assertEquals(path, target.releasePath)
-        assertEquals(BuildConfig.APPLICATION_ID, target.packageName)
-        assertEquals("1.4.0-beta.2", target.versionName)
+        val target = ApkDownloadTarget(BuildConfig.APPLICATION_ID, "", "c001apk", "1.4.0-beta.2", "", path)
         assertEquals(ApkDownloadResult.STARTED, queue().request(target))
-        assertFalse("temporary" in storage.saved)
+        assertEquals(path, storage.read().single().target.releasePath)
         assertEquals(ApkDownloadResult.ALREADY_DOWNLOADING, queue().request(target.copy(versionCode = "234")))
         assertEquals(1, lookups)
-        assertNull(release.copy(download = null).downloadTarget())
-        assertNull(release.copy(download = "https://example.org$path").downloadTarget())
-        assertNull(release.copy(download = "https://github.com/other/project/releases/download/v1/app.apk").downloadTarget())
     }
 
     @Test

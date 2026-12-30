@@ -1,0 +1,81 @@
+package com.example.c001apk.compose.ui.update
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.c001apk.compose.R
+import com.example.c001apk.compose.logic.update.AppVersion
+import com.example.c001apk.compose.logic.update.ReleaseInfo
+import com.example.c001apk.compose.logic.update.UpdateAsset
+import com.example.c001apk.compose.logic.update.UpdateState
+import com.example.c001apk.compose.logic.update.UpdateStatus
+import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class AppUpdateDialogTest {
+    @get:Rule val compose = createComposeRule()
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val release = ReleaseInfo(
+        AppVersion(1, 10, 0), "v1.10.0", "- [Notes](https://github.com)", "https://github.com",
+        UpdateAsset(1, 100, "a".repeat(64), "https://github.com/app.apk"),
+    )
+
+    @Test
+    fun progressCancelsInPlaceAndVerificationDisablesTheButton() {
+        val download = mutableStateOf(UpdateState())
+        val starting = mutableStateOf(false)
+        val actions = mutableListOf<UpdateStatus>()
+        compose.setContent {
+            C001apkComposeTheme(materialYou = false) {
+                AppUpdateDialog(
+                    release, download.value,
+                    starting = starting.value,
+                    onConfirm = { actions += download.value.status },
+                    onDismiss = { error("Unexpected dismissal") },
+                    onIgnore = {}, onOpenRelease = {},
+                )
+            }
+        }
+        val confirm = compose.onNodeWithTag("btn_update_confirm")
+        compose.onNodeWithText("• Notes").assertIsDisplayed()
+        confirm.performClick()
+        compose.runOnIdle { starting.value = true }
+        confirm.assertIsNotEnabled()
+        compose.onNodeWithContentDescription(context.getString(R.string.update_progress, 0)).assertIsDisplayed()
+        compose.runOnIdle {
+            starting.value = false
+            download.value = UpdateState(release, UpdateStatus.DOWNLOADING, 42, percent = 35)
+        }
+        compose.onNodeWithText(context.getString(R.string.update_hide)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.update_progress, 35)).assertIsDisplayed()
+        confirm.performClick()
+        compose.runOnIdle { download.value = UpdateState() }
+        compose.onNodeWithText(context.getString(R.string.update_title)).assertIsDisplayed()
+        compose.runOnIdle { download.value = UpdateState(release, UpdateStatus.VERIFYING) }
+        confirm.assertIsNotEnabled()
+        compose.runOnIdle { download.value = UpdateState(release, UpdateStatus.READY) }
+        compose.onNodeWithText(context.getString(R.string.apk_download_installer)).performClick()
+        compose.runOnIdle { assertEquals(listOf(UpdateStatus.IDLE, UpdateStatus.DOWNLOADING, UpdateStatus.READY), actions) }
+    }
+
+    @Test
+    fun missingAssetDisablesUpdateButKeepsReleaseMenu() {
+        compose.setContent {
+            C001apkComposeTheme(materialYou = false) {
+                AppUpdateDialog(release.copy(asset = null), UpdateState(), {}, {}, {}, {})
+            }
+        }
+        compose.onNodeWithTag("btn_update_confirm").assertIsNotEnabled()
+        compose.onNodeWithContentDescription(context.getString(R.string.update_dialog_more)).performClick()
+        compose.onNodeWithTag("menu_update_ignore").assertIsDisplayed()
+        compose.onNodeWithTag("menu_update_release_page").assertIsDisplayed()
+    }
+}

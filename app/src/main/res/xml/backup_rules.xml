@@ -6,6 +6,8 @@
    See https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
+    <exclude domain="file" path="updates/" />
+    <exclude domain="external" path="updates/" />
     <exclude domain="sharedpref" path="reply_drafts.xml" />
     <exclude domain="sharedpref" path="mcp_server.xml" />
     <exclude domain="file" path="reply_draft_images/" />

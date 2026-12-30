@@ -3,7 +3,9 @@ package com.example.c001apk.compose.logic.update
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.net.URI
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class AppVersion(
     val major: Long,
     val minor: Long,
@@ -39,27 +41,38 @@ data class AppVersion(
     }
 }
 
+@Serializable
+data class UpdateAsset(val id: Long, val sizeBytes: Long, val sha256: String, val url: String)
+
+@Serializable
 data class ReleaseInfo(
     val version: AppVersion,
     val tag: String,
-    val publishedAt: String,
     val notes: String,
     val page: String,
-    val download: String?,
+    val asset: UpdateAsset?,
 ) {
     companion object {
-        private fun validUrl(value: String, repository: String, prefix: String): Boolean =
+        private fun validUrl(value: String, repository: String, path: String): Boolean =
             runCatching {
                 val uri = URI(value)
-                uri.scheme == "https" &&
-                    uri.host == "github.com" &&
-                    uri.userInfo == null &&
-                    uri.port == -1 &&
-                    uri.rawPath
-                        .lowercase()
-                        .startsWith("/${repository.lowercase()}/releases/$prefix")
-            }
-            .getOrDefault(false)
+                uri.scheme == "https" && uri.host == "github.com" && uri.userInfo == null &&
+                    uri.port == -1 && uri.rawPath.equals("/$repository/releases/$path", ignoreCase = true)
+            }.getOrDefault(false)
+
+        private fun asset(item: JsonObject, repository: String, tag: String): Pair<String, UpdateAsset>? {
+            fun field(key: String) = item.get(key)?.takeIf { it.isJsonPrimitive }?.asString
+            val name = field("name") ?: return null
+            val lower = name.lowercase()
+            if (!lower.endsWith(".apk") || "debug" in lower || "unsigned" in lower || '/' in name) return null
+            val url = field("browser_download_url") ?: return null
+            if (!validUrl(url, repository, "download/$tag/$name")) return null
+            val id = field("id")?.toLongOrNull() ?: return null
+            val size = field("size")?.toLongOrNull() ?: return null
+            val digest = field("digest") ?: return null
+            if (id <= 0 || size <= 0 || !digest.matches(Regex("sha256:[a-fA-F0-9]{64}"))) return null
+            return lower to UpdateAsset(id, size, digest.substringAfter(':').lowercase(), url.substringBefore('?').substringBefore('#'))
+        }
 
         fun parse(json: String, repository: String, abis: List<String>): ReleaseInfo {
             require(json.length <= 1024 * 1024)
@@ -92,23 +105,8 @@ data class ReleaseInfo(
         ): ReleaseInfo {
             val tag = obj.get("tag_name")?.asString.orEmpty()
             val page = obj.get("html_url")?.asString.orEmpty()
-            require(validUrl(page, repository, "tag/"))
-            val candidates =
-                obj.getAsJsonArray("assets")
-                    ?.mapNotNull { element ->
-                        val item = element.asJsonObject
-                        val name = item.get("name")?.asString.orEmpty().lowercase()
-                        val url = item.get("browser_download_url")?.asString.orEmpty()
-                        if (
-                            name.endsWith(".apk") &&
-                                !name.contains("debug") &&
-                                !name.contains("unsigned") &&
-                                validUrl(url, repository, "download/")
-                        )
-                            name to url
-                        else null
-                    }
-                    .orEmpty()
+            require(validUrl(page, repository, "tag/$tag"))
+            val candidates = obj.getAsJsonArray("assets")?.mapNotNull { asset(it.asJsonObject, repository, tag) }.orEmpty()
             val download =
                 abis.firstNotNullOfOrNull { abi ->
                     val aliases =
@@ -118,7 +116,9 @@ data class ReleaseInfo(
                             else -> listOf(abi)
                         }
                     candidates
-                        .firstOrNull { (name, _) -> aliases.any { name.contains(it) } }
+                        .firstOrNull { (name, _) ->
+                            aliases.any { name.contains(it) } && !(abi == "x86" && "x86_64" in name)
+                        }
                         ?.second
                 }
                     ?: candidates
@@ -132,7 +132,6 @@ data class ReleaseInfo(
             return ReleaseInfo(
                 version,
                 tag,
-                obj.get("published_at")?.takeUnless { it.isJsonNull }?.asString.orEmpty(),
                 obj.get("body")?.takeUnless { it.isJsonNull }?.asString.orEmpty(),
                 page,
                 download,

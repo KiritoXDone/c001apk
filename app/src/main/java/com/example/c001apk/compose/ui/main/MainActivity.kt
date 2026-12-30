@@ -6,6 +6,8 @@ import android.os.Bundle
 import android.os.Parcelable
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.settings.AppLanguage
+import com.example.c001apk.compose.logic.update.AppUpdates
+import com.example.c001apk.compose.logic.update.UpdateInstaller
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
@@ -89,6 +91,8 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var userPreferencesRepository: UserPreferencesRepository
     @Inject lateinit var mcpServiceManager: McpServiceManager
+    @Inject lateinit var updates: AppUpdates
+    @Inject lateinit var updateInstaller: UpdateInstaller
     private lateinit var navigator: AppNavigator
     private val viewModel by viewModels<MainViewModel>()
     private val searchViewModel by viewModels<SearchViewModel>()
@@ -104,6 +108,7 @@ class MainActivity : ComponentActivity() {
     private fun enqueueIntent(intent: Intent) {
         val request =
             when (intent.action) {
+                UpdateInstaller.SHOW_UPDATE -> return updates.showDownload()
                 ACTION_OPEN_APK_DOWNLOADS -> LaunchRequest.ApkDownloads
                 Intent.ACTION_VIEW -> intent.dataString?.let(LaunchRequest::Link)
                 Intent.ACTION_SEND -> CoolapkLink.fromSharedText(
@@ -122,6 +127,16 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         mcpServiceManager.onAppForegrounded()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateInstaller.resume(this)
+    }
+
+    override fun onPause() {
+        updateInstaller.pause(this)
+        super.onPause()
     }
 
     override fun onStop() {
