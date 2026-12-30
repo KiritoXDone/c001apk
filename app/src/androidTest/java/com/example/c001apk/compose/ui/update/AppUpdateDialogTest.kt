@@ -1,8 +1,11 @@
 package com.example.c001apk.compose.ui.update
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -64,6 +67,53 @@ class AppUpdateDialogTest {
         compose.runOnIdle { download.value = UpdateState(release, UpdateStatus.READY) }
         compose.onNodeWithText(context.getString(R.string.apk_download_installer)).performClick()
         compose.runOnIdle { assertEquals(listOf(UpdateStatus.IDLE, UpdateStatus.DOWNLOADING, UpdateStatus.READY), actions) }
+    }
+
+    @Test
+    fun channelMenuTracksTheSelectedReleaseChannel() {
+        val beta = mutableStateOf(false)
+        compose.setContent {
+            C001apkComposeTheme(materialYou = false) {
+                UpdateChannelMenu(beta.value) { beta.value = it }
+            }
+        }
+        compose.onNodeWithTag("item_settings_about_update_channel").assertIsDisplayed()
+        val menu = compose.onNodeWithText(context.getString(R.string.update_channel_title))
+        menu.performClick()
+        compose.onNodeWithTag("option_settings_about_update_channel_stable").assertIsSelected()
+        compose.onNodeWithTag("option_settings_about_update_channel_test").performClick()
+        compose.runOnIdle { assertEquals(true, beta.value) }
+        menu.performClick()
+        compose.onNodeWithTag("option_settings_about_update_channel_test").assertIsSelected()
+    }
+
+    @Test
+    fun retainedDialogIsReleasedOnlyAfterExitAndCanReopen() {
+        val active = mutableStateOf<ReleaseInfo?>(release)
+        var finish: (() -> Unit)? = null
+        var visible: Boolean? = null
+        compose.setContent {
+            UpdateDialogHost(active.value) { _, shown, onFinished ->
+                SideEffect {
+                    visible = shown
+                    finish = onFinished
+                }
+                DisposableEffect(Unit) { onDispose { visible = null } }
+            }
+        }
+        compose.runOnIdle { active.value = null }
+        val stale = compose.runOnIdle {
+            assertEquals(false, visible)
+            requireNotNull(finish)
+        }
+        compose.runOnIdle { active.value = release }
+        compose.runOnIdle { stale() }
+        compose.runOnIdle {
+            assertEquals(true, visible)
+            active.value = null
+        }
+        compose.runOnIdle { requireNotNull(finish)() }
+        compose.runOnIdle { assertEquals(null, visible) }
     }
 
     @Test

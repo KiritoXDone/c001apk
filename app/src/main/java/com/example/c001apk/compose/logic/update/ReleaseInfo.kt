@@ -52,26 +52,36 @@ data class ReleaseInfo(
     val page: String,
     val asset: UpdateAsset?,
 ) {
+    internal fun canDownload(repository: String, abis: List<String>): Boolean =
+        tag == "v$version" && "arm64-v8a" in abis && validUrl(page, repository, "tag/$tag") &&
+            asset != null && asset.id > 0 && asset.sizeBytes > 0 && sha256.matches(asset.sha256) &&
+            validUrl(asset.url, repository, "download/$tag/${apkName(tag)}")
+
     companion object {
+        private val sha256 = Regex("[a-f0-9]{64}")
+
+        private fun apkName(tag: String) = "c001apk-$tag-android-arm64.apk"
+
         private fun validUrl(value: String, repository: String, path: String): Boolean =
             runCatching {
                 val uri = URI(value)
                 uri.scheme == "https" && uri.host == "github.com" && uri.userInfo == null &&
-                    uri.port == -1 && uri.rawPath.equals("/$repository/releases/$path", ignoreCase = true)
+                    uri.port == -1 && uri.rawQuery == null && uri.rawFragment == null &&
+                    uri.rawPath.startsWith("/$repository/", ignoreCase = true) &&
+                    uri.rawPath.drop(repository.length + 2) == "releases/$path"
             }.getOrDefault(false)
 
-        private fun asset(item: JsonObject, repository: String, tag: String): Pair<String, UpdateAsset>? {
+        private fun asset(item: JsonObject, tag: String): UpdateAsset? {
             fun field(key: String) = item.get(key)?.takeIf { it.isJsonPrimitive }?.asString
-            val name = field("name") ?: return null
-            val lower = name.lowercase()
-            if (!lower.endsWith(".apk") || "debug" in lower || "unsigned" in lower || '/' in name) return null
+            if (field("state") != "uploaded" || field("name") != apkName(tag)) return null
+            val digest = field("digest")?.takeIf { it.startsWith("sha256:") } ?: return null
             val url = field("browser_download_url") ?: return null
-            if (!validUrl(url, repository, "download/$tag/$name")) return null
-            val id = field("id")?.toLongOrNull() ?: return null
-            val size = field("size")?.toLongOrNull() ?: return null
-            val digest = field("digest") ?: return null
-            if (id <= 0 || size <= 0 || !digest.matches(Regex("sha256:[a-fA-F0-9]{64}"))) return null
-            return lower to UpdateAsset(id, size, digest.substringAfter(':').lowercase(), url.substringBefore('?').substringBefore('#'))
+            return UpdateAsset(
+                id = field("id")?.toLongOrNull() ?: return null,
+                sizeBytes = field("size")?.toLongOrNull() ?: return null,
+                sha256 = digest.substringAfter(':').lowercase(),
+                url = url.substringBefore('?').substringBefore('#'),
+            )
         }
 
         fun parse(json: String, repository: String, abis: List<String>): ReleaseInfo {
@@ -85,7 +95,7 @@ data class ReleaseInfo(
         fun latestOnPage(json: String, repository: String, abis: List<String>): ReleaseInfo? {
             require(json.length <= 1024 * 1024)
             val (version, release) = JsonParser.parseString(json).asJsonArray.asSequence()
-                .map { it.asJsonObject }
+                .filter { it.isJsonObject }.map { it.asJsonObject }
                 .mapNotNull { obj -> publishedVersion(obj)?.let { version -> version to obj } }
                 .maxByOrNull { it.first } ?: return null
             return fromRelease(release, version, repository, abis)
@@ -104,38 +114,14 @@ data class ReleaseInfo(
             abis: List<String>,
         ): ReleaseInfo {
             val tag = obj.get("tag_name")?.asString.orEmpty()
-            val page = obj.get("html_url")?.asString.orEmpty()
+            val page = obj.get("html_url")?.asString.orEmpty().substringBefore('?').substringBefore('#')
             require(validUrl(page, repository, "tag/$tag"))
-            val candidates = obj.getAsJsonArray("assets")?.mapNotNull { asset(it.asJsonObject, repository, tag) }.orEmpty()
-            val download =
-                abis.firstNotNullOfOrNull { abi ->
-                    val aliases =
-                        when (abi) {
-                            "arm64-v8a" -> listOf("arm64-v8a", "arm64", "aarch64")
-                            "armeabi-v7a" -> listOf("armeabi-v7a", "armv7")
-                            else -> listOf(abi)
-                        }
-                    candidates
-                        .firstOrNull { (name, _) ->
-                            aliases.any { name.contains(it) } && !(abi == "x86" && "x86_64" in name)
-                        }
-                        ?.second
-                }
-                    ?: candidates
-                        .firstOrNull { (name, _) ->
-                            name.contains("universal") ||
-                                listOf("arm64", "aarch64", "armeabi", "armv7", "x86").none {
-                                    name.contains(it)
-                                }
-                        }
-                        ?.second
-            return ReleaseInfo(
-                version,
-                tag,
-                obj.get("body")?.takeUnless { it.isJsonNull }?.asString.orEmpty(),
-                page,
-                download,
-            )
+            val release = ReleaseInfo(version, tag, obj.get("body")?.takeUnless { it.isJsonNull }?.asString.orEmpty(), page, null)
+            return obj.get("assets")?.takeIf { it.isJsonArray }?.asJsonArray?.asSequence()
+                ?.filter { it.isJsonObject }
+                ?.mapNotNull { asset(it.asJsonObject, tag) }
+                ?.map { release.copy(asset = it) }
+                ?.firstOrNull { it.canDownload(repository, abis) } ?: release
         }
     }
 }

@@ -7,33 +7,35 @@ import android.os.Build
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.update.AppUpdates
+import com.example.c001apk.compose.logic.update.ReleaseInfo
 import com.example.c001apk.compose.logic.update.UpdateInstaller
 import com.example.c001apk.compose.logic.update.UpdateState
 import com.example.c001apk.compose.logic.update.UpdateStatus
-import com.example.c001apk.compose.ui.component.MiuixAlertDialog
-import com.example.c001apk.compose.ui.component.MiuixDialogButton
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
+import com.example.c001apk.compose.ui.component.MiuixMenu
+import com.example.c001apk.compose.ui.component.MiuixMenuItem
 import com.example.c001apk.compose.ui.component.settings.BasicListItem
 import com.example.c001apk.compose.ui.component.settings.SwitchListItem
-import com.example.c001apk.compose.ui.main.AppDestination
-import com.example.c001apk.compose.ui.main.AppNavigator
 import com.example.c001apk.compose.util.makeToast
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -46,19 +48,16 @@ class AppUpdateViewModel @Inject constructor(
 ) : ViewModel()
 
 @Composable
-fun AppUpdateHost(navigator: AppNavigator, model: AppUpdateViewModel = hiltViewModel()) {
+fun AppUpdateHost(model: AppUpdateViewModel = hiltViewModel()) {
     val updates = model.updates
     val state by updates.state.collectAsStateWithLifecycle()
     val download by updates.download.collectAsStateWithLifecycle()
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) model.installer.display()
     }
     LaunchedEffect(Unit) { updates.coldStart() }
-    if (!lifecycle.isAtLeast(Lifecycle.State.RESUMED) || !state.manual && navigator.currentDestination != AppDestination.Main) return
-    val release = state.release
-    if (release != null) {
+    UpdateDialogHost(state.release) { release, visible, onDismissFinished ->
         val matching = download.takeIf { it.matches(release) } ?: UpdateState()
         val cannotOpen = stringResource(R.string.update_cannot_open)
         if (release.asset == null) {
@@ -68,6 +67,8 @@ fun AppUpdateHost(navigator: AppNavigator, model: AppUpdateViewModel = hiltViewM
         key(release) {
             AppUpdateDialog(
                 release = release,
+                visible = visible,
+                onDismissFinished = onDismissFinished,
                 download = matching,
                 starting = state.starting,
                 onConfirm = {
@@ -96,17 +97,21 @@ fun AppUpdateHost(navigator: AppNavigator, model: AppUpdateViewModel = hiltViewM
                 onDismiss = { updates.dismiss() },
             )
         }
-    } else {
-        state.message?.let { message ->
-            MiuixAlertDialog(
-                onDismissRequest = { updates.dismiss() },
-                title = { Text(stringResource(R.string.update_check_title)) },
-                text = { Text(message) },
-                confirmButton = {
-                    MiuixDialogButton(onClick = { updates.dismiss() }) { Text(stringResource(R.string.update_got_it)) }
-                },
-            )
-        }
+    }
+}
+
+// 业务状态立即关闭，窗口在退出动画结束后释放内容。
+@Composable
+internal fun UpdateDialogHost(
+    release: ReleaseInfo?,
+    content: @Composable (ReleaseInfo, Boolean, () -> Unit) -> Unit,
+) {
+    var retained by remember { mutableStateOf(release) }
+    val latest by rememberUpdatedState(release)
+    val current = release ?: retained ?: return
+    SideEffect { if (release != null) retained = release }
+    content(current, release != null) {
+        if (latest == null) retained = null
     }
 }
 
@@ -118,19 +123,22 @@ fun AppUpdateSettings(onViewDownloads: () -> Unit, model: AppUpdateViewModel = h
     val download by updates.download.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val ready = download.release.takeIf { download.ready }
-    val candidate = state.available?.takeUnless { ready != null && download.matches(it) }
+    val candidate = state.available
     BasicListItem(
         modifier = Modifier.testTag("item_settings_about_check_updates"),
-        headlineText = stringResource(if (state.checking) R.string.update_checking else R.string.update_check),
+        headlineText = stringResource(R.string.update_check),
         supportingText = when {
+            state.starting -> stringResource(R.string.update_progress, 0)
             download.status == UpdateStatus.VERIFYING -> stringResource(R.string.update_verifying)
             download.busy -> stringResource(R.string.update_progress, download.percent)
-            state.starting -> stringResource(R.string.update_progress, 0)
+            state.checking -> stringResource(R.string.update_checking)
             candidate != null -> listOfNotNull(
-                stringResource(R.string.update_new_version, candidate.version),
-                candidate.asset?.let { stringResource(R.string.update_size, Formatter.formatFileSize(context, it.sizeBytes)) },
+                stringResource(R.string.update_status_available, candidate.version),
+                candidate.takeUnless { ready != null && download.matches(it) }?.asset?.let {
+                    stringResource(R.string.update_size, Formatter.formatFileSize(context, it.sizeBytes))
+                },
             ).joinToString("\n")
-            else -> null
+            else -> state.message
         },
         leadingImageVector = MiuixIconVectors.refresh,
         enabled = !state.checking && !state.starting,
@@ -148,22 +156,56 @@ fun AppUpdateSettings(onViewDownloads: () -> Unit, model: AppUpdateViewModel = h
             onClick = updates::showDownload,
         )
     }
-    SwitchListItem(
-        value = prefs.includeBeta,
-        leadingImageVector = MiuixIconVectors.tags,
-        headlineText = stringResource(R.string.update_include_beta),
-        onValueChanged = updates::setIncludeBeta,
-    )
-    SwitchListItem(
-        value = prefs.automatic,
-        leadingImageVector = MiuixIconVectors.update,
-        headlineText = stringResource(R.string.update_auto_check),
-        supportingText = stringResource(R.string.update_auto_check_summary),
-        onValueChanged = updates::setAutomatic,
-    )
+    UpdateChannelMenu(prefs.includeBeta, updates::setIncludeBeta)
+    Box(Modifier.testTag("switch_settings_about_check_updates_on_startup")) {
+        SwitchListItem(
+            value = prefs.automatic,
+            leadingImageVector = MiuixIconVectors.update,
+            headlineText = stringResource(R.string.update_auto_check),
+            supportingText = stringResource(R.string.update_auto_check_summary),
+            onValueChanged = updates::setAutomatic,
+        )
+    }
     BasicListItem(
         headlineText = stringResource(R.string.apk_downloads),
         leadingImageVector = MiuixIconVectors.download,
         onClick = onViewDownloads,
+    )
+}
+
+@Composable
+internal fun UpdateChannelMenu(includeBeta: Boolean, onSelected: (Boolean) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val stable = stringResource(R.string.update_channel_stable)
+    val beta = stringResource(R.string.update_channel_test)
+    BasicListItem(
+        modifier = Modifier.testTag("item_settings_about_update_channel"),
+        headlineText = stringResource(R.string.update_channel_title),
+        leadingImageVector = MiuixIconVectors.tags,
+        holdDownState = expanded,
+        onClick = { expanded = true },
+        trailingContent = {
+            Box {
+                Text(if (includeBeta) beta else stable)
+                MiuixMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    positionProvider = UpdateMenuPosition,
+                ) {
+                    listOf(false, true).forEach { test ->
+                        val channel = if (test) "test" else "stable"
+                        MiuixMenuItem(
+                            modifier = Modifier.testTag("option_settings_about_update_channel_$channel"),
+                            text = { Text(if (test) beta else stable) },
+                            isSelected = includeBeta == test,
+                            onClick = {
+                                expanded = false
+                                onSelected(test)
+                            },
+                        )
+                    }
+                }
+            }
+        },
     )
 }

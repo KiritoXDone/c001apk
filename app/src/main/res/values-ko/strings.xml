@@ -257,11 +257,12 @@
     <string name="update_progress_channel">업데이트 진행 상황</string>
     <string name="update_notification_title">c001apk %1$s 업데이트</string>
     <string name="update_notification_ready">업데이트 확인 완료. 탭하여 설치하세요.</string>
-    <string name="update_check_title">c001apk 업데이트 확인</string>
-    <string name="update_got_it">확인</string>
+    <string name="update_channel_title">업데이트 채널</string>
+    <string name="update_channel_stable">안정 버전</string>
+    <string name="update_channel_test">베타 버전</string>
+    <string name="update_status_available">새 버전 %1$s 사용 가능. 탭하여 보기</string>
     <string name="update_auto_check">자동 업데이트 확인</string>
     <string name="update_auto_check_summary">앱을 실행할 때마다 업데이트 확인</string>
-    <string name="update_include_beta">베타 버전 포함</string>
     <string name="update_checking">업데이트 확인 중…</string>
     <string name="update_check">업데이트 확인</string>
     <string name="update_latest">최신 버전입니다</string>

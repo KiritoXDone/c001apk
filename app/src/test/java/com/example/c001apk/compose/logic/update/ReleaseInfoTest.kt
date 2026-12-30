@@ -35,8 +35,10 @@ class ReleaseInfoTest {
       "assets":[$assets]
     }"""
 
-    private fun asset(name: String, path: String = "owner/miuix") =
-        """{"name":"$name","id":42,"size":123,"digest":"sha256:${"a".repeat(64)}",
+    private val official = "c001apk-v1.4.0-android-arm64.apk"
+
+    private fun asset(name: String = official, path: String = "owner/miuix") =
+        """{"name":"$name","state":"uploaded","id":42,"size":123,"digest":"sha256:${"a".repeat(64)}",
             "browser_download_url":"https://github.com/$path/releases/download/v1.4.0/$name"}"""
 
     @Test
@@ -46,16 +48,16 @@ class ReleaseInfoTest {
                 release(
                     assets =
                         listOf(
-                                asset("app-x86_64.apk"),
-                                asset("app-arm64-v8a.apk"),
+                                asset("helper-arm64.apk"),
                                 asset("app-universal.apk"),
+                                asset(),
                             )
                             .joinToString(","),
                 ),
                 "owner/miuix",
                 listOf("arm64-v8a"),
             )
-        assertTrue(info.asset!!.url.endsWith("app-arm64-v8a.apk"))
+        assertTrue(info.asset!!.url.endsWith(official))
         assertEquals("# Notes\nFull notes", info.notes)
     }
 
@@ -65,7 +67,7 @@ class ReleaseInfoTest {
             ReleaseInfo.parse(
                 release(
                     assets =
-                        listOf(asset("app-x86_64.apk"), asset("app-arm64-v8a.apk", "other/project"))
+                        listOf(asset("app-x86_64.apk"), asset(official, "other/project"))
                             .joinToString(","),
                 ),
                 "owner/miuix",
@@ -75,25 +77,30 @@ class ReleaseInfoTest {
     }
 
     @Test
-    fun skipsMalformedAssetsAndDoesNotConfuseX86WithX86_64() {
-        val assets = listOf(
-            asset("app-x86_64.apk"),
-            asset("app-x86.apk").replace("\"app-x86.apk\"", "null"),
-            asset("app-universal.apk"),
-        )
-        val info = ReleaseInfo.parse(release(assets = assets.joinToString(",")), "owner/miuix", listOf("x86"))
-        assertTrue(requireNotNull(info.asset).url.endsWith("app-universal.apk"))
+    fun skipsMalformedAndUnpublishedAssetsAndRequiresArm64() {
+        val invalid = listOf("null", "42", "{}", asset("demo-riscv64.apk"), asset("app-universal.apk"),
+            asset("other-arm64.apk"), asset().replace("uploaded", "starter"))
+        fun parse(items: List<String>, abi: String) =
+            ReleaseInfo.parse(release(assets = items.joinToString(",")), "owner/miuix", listOf(abi))
+        assertNull(parse(invalid, "arm64-v8a").asset)
+        assertNull(parse(invalid + asset(), "x86").asset)
+        val info = parse(invalid + asset(), "arm64-v8a")
+        assertTrue(requireNotNull(info.asset).url.endsWith(official))
+        assertFalse(info.copy(tag = "v1.4.1").canDownload("owner/miuix", listOf("arm64-v8a")))
+        assertFalse(info.canDownload("other/repo", listOf("arm64-v8a")))
+        val beta = release(true, asset(), "v1.4.0").replace("v1.4.0", "v1.4.0-beta.1")
+        assertNotNull(ReleaseInfo.latestOnPage("[null,$beta]", "owner/miuix", listOf("arm64-v8a"))?.asset)
     }
 
     @Test
     fun requiresVerifiableAssetForThisRelease() {
-        val apk = asset("app-arm64.apk")
+        val apk = asset()
         fun parse(item: String) = ReleaseInfo.parse(release(assets = item), "owner/miuix", listOf("arm64-v8a"))
         assertNull(parse(apk.replace("sha256:", "")).asset)
         assertNull(parse(apk.replace("123", "0")).asset)
         assertNull(parse(apk.replace("v1.4.0", "v1.4.1")).asset)
         assertNull(parse(apk.replace("42", "null")).asset)
-        val info = parse(apk.replace("/app-arm64.apk", "/app-arm64.apk?temporary=1#asset"))
+        val info = parse(apk.replace("/$official", "/$official?temporary=1#asset"))
         val asset = requireNotNull(info.asset)
         assertFalse("temporary" in asset.url)
         val ready = UpdateState(info, UpdateStatus.READY)

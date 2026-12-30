@@ -54,11 +54,14 @@ import com.example.c001apk.compose.ui.component.MiuixMenuItem
 import com.example.c001apk.compose.ui.component.miuixOverlayInteraction
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
+
+internal val UpdateMenuPosition = ListPopupDefaults.dropdownPositionProvider(horizontalMargin = 12.dp, verticalMargin = 0.dp)
 
 @Composable
 internal fun AppUpdateDialog(
@@ -69,18 +72,19 @@ internal fun AppUpdateDialog(
     onOpenRelease: () -> Unit,
     onDismiss: () -> Unit,
     starting: Boolean = false,
+    visible: Boolean = true,
+    onDismissFinished: () -> Unit = {},
 ) {
     val language = LocalConfiguration.current.locales[0].language
     val notes = remember(release.notes, language) { formatReleaseNotes(release.notes, language) }
     val downloading = download.status == UpdateStatus.DOWNLOADING
     val verifying = download.status == UpdateStatus.VERIFYING
-    var visible by remember { mutableStateOf(true) }
     var expanded by remember { mutableStateOf(false) }
     WindowDialog(
         show = visible,
         modifier = Modifier.testTag("dialog_app_update").miuixOverlayInteraction(visible),
-        onDismissRequest = { visible = false },
-        onDismissFinished = onDismiss,
+        onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
     ) {
         Column {
             Box(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
@@ -109,7 +113,11 @@ internal fun AppUpdateDialog(
                             for (offset in -1..1) drawCircle(color, 2 * unit, center + Offset(7 * unit * offset, 0f))
                         }
                     }
-                    MiuixMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    MiuixMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false },
+                        positionProvider = UpdateMenuPosition,
+                    ) {
                         MiuixMenuItem(
                             modifier = Modifier.testTag("menu_update_ignore"),
                             text = { Text(stringResource(R.string.update_skip_version)) },
@@ -140,7 +148,7 @@ internal fun AppUpdateDialog(
                 TextButton(
                     modifier = Modifier.weight(1f).testTag("btn_update_not_now"),
                     text = stringResource(if (starting || download.busy) R.string.update_hide else R.string.update_not_now),
-                    onClick = { visible = false },
+                    onClick = onDismiss,
                 )
                 val modifier = Modifier.weight(1f).testTag("btn_update_confirm")
                 if (downloading || (starting && !verifying)) {

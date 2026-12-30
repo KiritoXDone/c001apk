@@ -78,6 +78,7 @@ fun MiuixMenu(
     onDismissFinished: (() -> Unit)? = null,
     contentScale: Float = 1f,
     enableWindowDim: Boolean = true,
+    positionProvider: PopupPositionProvider = ListPopupDefaults.DropdownPositionProvider,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -97,7 +98,7 @@ fun MiuixMenu(
         WindowListPopup(
             show = expanded,
             popupModifier = modifier,
-            popupPositionProvider = ListPopupDefaults.DropdownPositionProvider,
+            popupPositionProvider = positionProvider,
             alignment = alignment,
             enableWindowDim = enableWindowDim,
             onDismissRequest = onDismissRequest,

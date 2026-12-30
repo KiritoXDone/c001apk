@@ -27,7 +27,9 @@ import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.withResumed
 import com.example.c001apk.compose.logic.mcp.McpServiceManager
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.providable.LocalUserRemarks
@@ -70,6 +72,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.parcelize.Parcelize
 import top.yukonga.miuix.kmp.basic.Surface
@@ -108,7 +111,17 @@ class MainActivity : ComponentActivity() {
     private fun enqueueIntent(intent: Intent) {
         val request =
             when (intent.action) {
-                UpdateInstaller.SHOW_UPDATE -> return updates.showDownload()
+                UpdateInstaller.SHOW_UPDATE, UpdateInstaller.INSTALL_UPDATE -> {
+                    val install = intent.action == UpdateInstaller.INSTALL_UPDATE
+                    intent.action = null
+                    lifecycleScope.launch {
+                        updateInstaller.refresh()
+                        lifecycle.withResumed {
+                            if (install) updateInstaller.display() else updates.showDownload()
+                        }
+                    }
+                    return
+                }
                 ACTION_OPEN_APK_DOWNLOADS -> LaunchRequest.ApkDownloads
                 Intent.ACTION_VIEW -> intent.dataString?.let(LaunchRequest::Link)
                 Intent.ACTION_SEND -> CoolapkLink.fromSharedText(
@@ -127,16 +140,6 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         mcpServiceManager.onAppForegrounded()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        updateInstaller.resume(this)
-    }
-
-    override fun onPause() {
-        updateInstaller.pause(this)
-        super.onPause()
     }
 
     override fun onStop() {
@@ -266,7 +269,7 @@ class MainActivity : ComponentActivity() {
                                 Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background),
                         ) {
                             if (!viewModel.startup.preparingAccount) {
-                                com.example.c001apk.compose.ui.update.AppUpdateHost(navigator)
+                                com.example.c001apk.compose.ui.update.AppUpdateHost()
                                 MainNavigation(
                                     navigator = navigator,
                                     badge = viewModel.badge,

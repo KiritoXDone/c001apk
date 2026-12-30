@@ -20,7 +20,7 @@ internal enum class UpdateFailure(val message: Int) {
 
 internal class UpdateException(val failure: UpdateFailure, reason: String) : IOException(reason)
 
-internal fun verifyUpdate(context: Context, file: File, release: ReleaseInfo) {
+internal fun verifyUpdate(context: Context, file: File, release: ReleaseInfo): Long {
     val asset = requireNotNull(release.asset)
     if (!file.isFile || file.length() != asset.sizeBytes) {
         throw UpdateException(UpdateFailure.VERIFICATION, "Unexpected APK size")
@@ -52,13 +52,12 @@ internal fun verifyUpdate(context: Context, file: File, release: ReleaseInfo) {
         throw UpdateException(UpdateFailure.INCOMPATIBLE, "Incompatible package, version or signer")
     }
     ZipFile(file).use { zip ->
-        val abis = zip.entries().asSequence().map { it.name }
-            .filter { it.startsWith("lib/") && it.endsWith(".so") }
-            .map { it.substringAfter('/').substringBefore('/') }.toSet()
-        if (abis.isNotEmpty() && Build.SUPPORTED_ABIS.none { it in abis }) {
+        val arm64 = zip.entries().asSequence().any { it.name.startsWith("lib/arm64-v8a/") && it.name.endsWith(".so") }
+        if (!arm64 || "arm64-v8a" !in Build.SUPPORTED_ABIS) {
             throw UpdateException(UpdateFailure.INCOMPATIBLE, "Unsupported APK ABI")
         }
     }
+    return PackageInfoCompat.getLongVersionCode(archive)
 }
 
 @Suppress("DEPRECATION")

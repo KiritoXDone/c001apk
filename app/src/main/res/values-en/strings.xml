@@ -259,11 +259,12 @@
     <string name="update_progress_channel">Update progress</string>
     <string name="update_notification_title">c001apk %1$s update</string>
     <string name="update_notification_ready">Update verified. Tap to install.</string>
-    <string name="update_check_title">Check for c001apk updates</string>
-    <string name="update_got_it">Got it</string>
+    <string name="update_channel_title">Update channel</string>
+    <string name="update_channel_stable">Stable</string>
+    <string name="update_channel_test">Beta</string>
+    <string name="update_status_available">Version %1$s available. Tap to view.</string>
     <string name="update_auto_check">Check for updates automatically</string>
     <string name="update_auto_check_summary">Check for updates on launch</string>
-    <string name="update_include_beta">Include beta releases</string>
     <string name="update_checking">Checking for updates…</string>
     <string name="update_check">Check for updates</string>
     <string name="update_latest">You are on the latest version</string>

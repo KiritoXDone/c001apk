@@ -2,5 +2,4 @@
 <paths>
     <external-cache-path name="imageShare" path="imageShare/" />
     <files-path name="replyDraftImages" path="reply_draft_images/" />
-    <files-path name="updates" path="updates/" />
 </paths>

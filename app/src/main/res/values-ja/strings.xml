@@ -257,11 +257,12 @@
     <string name="update_progress_channel">更新の進捗</string>
     <string name="update_notification_title">c001apk %1$s の更新</string>
     <string name="update_notification_ready">検証完了。タップしてインストール。</string>
-    <string name="update_check_title">c001apk の更新を確認</string>
-    <string name="update_got_it">確認</string>
+    <string name="update_channel_title">更新チャンネル</string>
+    <string name="update_channel_stable">安定版</string>
+    <string name="update_channel_test">ベータ版</string>
+    <string name="update_status_available">新バージョン %1$s が利用可能です。タップして表示します。</string>
     <string name="update_auto_check">更新を自動確認</string>
     <string name="update_auto_check_summary">起動時に更新を確認</string>
-    <string name="update_include_beta">ベータ版も確認</string>
     <string name="update_checking">更新を確認中…</string>
     <string name="update_check">更新を確認</string>
     <string name="update_latest">最新バージョンです</string>

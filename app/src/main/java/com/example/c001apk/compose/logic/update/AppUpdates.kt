@@ -33,15 +33,15 @@ class AppUpdates @Inject constructor(
         val release: ReleaseInfo? = null,
         val message: String? = null,
         val available: ReleaseInfo? = null,
-        val manual: Boolean = false,
     )
 
     private val storage = context.getSharedPreferences("miuix_app_updates", Context.MODE_PRIVATE)
+    private val notificationPermission = context.getSharedPreferences("app_update_notification_permission", Context.MODE_PRIVATE)
     private val repository = BuildConfig.UPDATE_REPOSITORY
     private val _preferences =
         MutableStateFlow(
             Preferences(
-                automatic = storage.getBoolean("automatic", true),
+                automatic = storage.getBoolean("automatic", false),
                 includeBeta = storage.getBoolean("includeBeta", false),
             ),
         )
@@ -58,37 +58,37 @@ class AppUpdates @Inject constructor(
             .build()
     }
     private var coldChecked = false
+    private var startup: Job? = null
     private var job: Job? = null
     private var manualRequested = false
 
     fun setAutomatic(value: Boolean) {
         storage.edit().putBoolean("automatic", value).apply()
         _preferences.value = _preferences.value.copy(automatic = value)
-        if (!value && !manualRequested) {
-            job?.cancel()
-            _state.value = State()
-        }
+        if (!value) startup?.cancel()
     }
 
     fun setIncludeBeta(value: Boolean) {
         if (preferences.value.includeBeta == value) return
         storage.edit().putBoolean("includeBeta", value).apply()
         _preferences.value = _preferences.value.copy(includeBeta = value)
-        if (job?.isActive == true) {
-            job?.cancel()
-            check(manual = manualRequested)
-        } else {
-            _state.value = State(starting = state.value.starting)
-        }
+        job?.cancel()
+        _state.value = State(starting = state.value.starting)
     }
 
     fun coldStart() {
         if (coldChecked) return
         coldChecked = true
-        if (preferences.value.automatic && !state.value.manual) check(manual = false)
+        if (preferences.value.automatic && !manualRequested) {
+            startup = scope.launch {
+                delay(2_000)
+                if (preferences.value.automatic) check(manual = false)
+            }
+        }
     }
 
     fun check(manual: Boolean = true) {
+        if (manual) startup?.cancel()
         if (state.value.starting) return
         if (download.value.busy) {
             if (manual) showDownload()
@@ -99,12 +99,12 @@ class AppUpdates @Inject constructor(
             return
         }
         manualRequested = manual
-        _state.value = State(checking = true, manual = manual)
+        _state.value = State(checking = true)
         job = scope.launch {
             try {
                 downloads.refresh(clearFailure = manualRequested)
                 if (download.value.busy) {
-                    _state.value = State(release = download.value.release.takeIf { manualRequested }, manual = manualRequested)
+                    _state.value = State(release = download.value.release.takeIf { manualRequested })
                     return@launch
                 }
                 val release = latestRelease(preferences.value.includeBeta)
@@ -114,41 +114,29 @@ class AppUpdates @Inject constructor(
                 _state.value =
                     if (release.version > current) {
                         val ready = download.value.let { it.ready && it.matches(release) }
-                        val show = manualRequested || (!skipped && !ready)
-                        State(release = release.takeIf { show }, manual = manualRequested, available = release)
+                        val show = !download.value.busy && !state.value.starting && (manualRequested || !skipped && !ready)
+                        State(release = release.takeIf { show }, available = release)
                     } else {
-                        State(
-                            message = if (manualRequested) AppLanguage.getString(R.string.update_latest) else null,
-                            manual = manualRequested,
-                        )
+                        State(message = AppLanguage.getString(R.string.update_latest))
                     }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.value =
-                    State(
-                        message =
-                            if (manualRequested)
-                                when (e) {
-                                    is ReleaseFailure -> e.message
-                                    is IOException -> AppLanguage.getString(R.string.update_network_error)
-                                    else -> AppLanguage.getString(R.string.update_format_error)
-                                }
-                            else null,
-                        manual = manualRequested,
-                    )
+                val message = when (e) {
+                    is ReleaseFailure -> e.message
+                    is IOException -> AppLanguage.getString(R.string.update_network_error)
+                    else -> AppLanguage.getString(R.string.update_format_error)
+                }
+                _state.value = State(message = message)
             }
         }
     }
 
     fun showDownload() {
+        startup?.cancel()
         job?.cancel()
-        _state.value = state.value.copy(manual = true, checking = false)
-        scope.launch {
-            downloads.refresh()
-            val current = download.value
-            _state.value = State(release = current.release, manual = true, available = state.value.available)
-        }
+        manualRequested = true
+        _state.value = state.value.copy(checking = false, release = download.value.release)
     }
 
     fun dismiss(skip: Boolean = false) {
@@ -157,7 +145,7 @@ class AppUpdates @Inject constructor(
             storage.edit().putString("skipped", "$repository:${release.version}").apply()
             scope.launch { downloads.setInstallRequest(release, false) }
         }
-        _state.value = State(available = state.value.available, starting = state.value.starting)
+        _state.value = state.value.copy(release = null)
     }
 
     fun startDownload(release: ReleaseInfo): Boolean {
@@ -185,8 +173,8 @@ class AppUpdates @Inject constructor(
     }
 
     fun shouldAskForNotifications(): Boolean {
-        if (storage.getBoolean("askedForNotifications", false)) return false
-        storage.edit().putBoolean("askedForNotifications", true).apply()
+        if (notificationPermission.getBoolean("askedForNotifications", false)) return false
+        notificationPermission.edit().putBoolean("askedForNotifications", true).apply()
         return true
     }
 
