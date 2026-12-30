@@ -6,11 +6,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.c001apk.compose.ui.component.settings.SelectionListItem
 import com.example.c001apk.compose.ui.component.MiuixRootPopupHost
@@ -61,7 +65,7 @@ class MiuixPreferencesTest {
     }
 
     @Test
-    fun selectingThemeAppliesWithoutConfirmButton() {
+    fun themeDropdownReopensAfterRapidClicksAndAppliesWithoutConfirmation() {
         compose.setContent {
             C001apkComposeTheme(materialYou = false) {
                 MiuixRootPopupHost {
@@ -75,10 +79,18 @@ class MiuixPreferencesTest {
                 }
             }
         }
-        compose.onNodeWithText("主题模式").performClick()
+        val theme = compose.onNodeWithText("主题模式")
+        // 同一帧内连续开关，覆盖弹层还未挂载就收到第二次点击的情况。
+        theme.performSemanticsAction(SemanticsActions.OnClick) { click ->
+            click()
+            click()
+        }
+        compose.onNodeWithText("深色").assertDoesNotExist()
+        theme.performTouchInput { click() }
         compose.onNodeWithText("深色").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("深色").assertIsDisplayed()
+        compose.onNodeWithText("浅色").assertDoesNotExist()
         compose.onNodeWithText("取消").assertDoesNotExist()
     }
 

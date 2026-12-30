@@ -22,7 +22,7 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 ## Miuix
 
-应用从 Maven Central 引入 [compose-miuix-ui/miuix v0.9.5-rc07](https://github.com/compose-miuix-ui/miuix/releases/tag/v0.9.5-rc07) 发布的 UI、偏好设置、符号图标、导航、模糊和玻璃组件。Gradle 版本统一固定在 `gradle/libs.versions.toml`。完整 Apache-2.0 许可随应用收录于 [Miuix-Apache-2.0.txt](../app/src/main/assets/licenses/Miuix-Apache-2.0.txt)。
+应用从 Maven Central 引入 [compose-miuix-ui/miuix v0.9.5-rc08](https://github.com/compose-miuix-ui/miuix/releases/tag/v0.9.5-rc08) 发布的 UI、偏好设置、符号图标、导航、模糊和玻璃组件。Gradle 版本统一固定在 `gradle/libs.versions.toml`。完整 Apache-2.0 许可随应用收录于 [Miuix-Apache-2.0.txt](../app/src/main/assets/licenses/Miuix-Apache-2.0.txt)。
 
 登录密码框使用 Compose 原生 `BasicSecureTextField`；`LoginPasswordField.kt` 的边框、浮动标签布局与动画适配同一固定版本 `TextField.kt` 的装饰部分，沿用 Apache-2.0。普通输入框使用 Miuix 的 `TextFieldState` 重载，输入限制通过 `InputTransformation` 处理。
 
@@ -30,13 +30,13 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 顶部三点菜单的锚点接线对照同版本 example 的 `MainPage.kt`：按钮使用 `glassPopupAnchor`，图标使用 `glassPopupAnchorContent`，弹层复用同一个 `rememberGlassPopupAnchor`。动态详情、应用、话题、用户资料、聊天与网页页的触发按钮和菜单分别位于同一 `MiuixMenuBox` 内；OS4 展开和关闭期间保留玻璃按钮，定位与变形交给原生 `GlassTransformPopup`，不把外侧间距计入按钮锚点。搜索页沿用已有级联菜单锚点。
 
-应用动作与设置图标使用该版本的 `MiuixIcons.Symbol`。`MiuixIconVectors` 将符号缓存为导航和列表组件所需的 `ImageVector`。搜索清除沿用原生 `SearchClearButton`。更多菜单使用 `More` 三点，收藏、私信和阅读分栏分别使用书签、信封和分栏图标。评论数、回复操作及评论筛选使用 `Reply` 气泡，私信使用 `Email`。AI 摘要使用 `AiSummary`，官方 AI 助手使用 `Ai`。
+应用动作与设置图标使用该版本的 `MiuixIcons.Symbol`。`MiuixIconVectors` 将符号缓存为导航和列表组件所需的 `ImageVector`。搜索清除沿用原生 `SearchClearButton`。更多菜单使用 `More` 三点，收藏、私信和阅读分栏分别使用书签、信封和分栏图标。评论数、回复操作及评论筛选使用 `Messages` 气泡，私信使用 `Email`。AI 摘要使用 `AiSummary`，官方 AI 助手使用 `Ai`。
 
-图标使用符号默认字重。“我的”页入口使用单色图标，常去使用 `MapAlbum`。点赞操作未选中时使用原生线性 `Like`，选中时使用原生填充 `LikeSelected` 并以主题色突出。主导航「我的」使用 `ContactsCircle`，选中状态通过颜色与原生指示器表达。设置前置图标统一使用线性符号、28 dp 尺寸、8 dp 尾部留白与 `onBackground` 前景色，禁用时跟随 `disabledOnSecondaryVariant`。
+图标使用符号默认字重。“我的”页入口使用单色图标，常去使用 `MapAlbum`。点赞操作未选中时使用原生线性 `Like`，选中时使用原生填充 `LikeFill` 并以主题色突出。主导航「我的」使用 `ContactsCircleFill`，选中状态通过颜色与原生指示器表达。设置前置图标统一使用线性符号、28 dp 尺寸、8 dp 尾部留白与 `onBackground` 前景色，禁用时跟随 `disabledOnSecondaryVariant`。
 
 传统图片占位 Drawable 使用 `res/drawable/miuix_refresh.xml`，路径与变换直接转换自 Miuix rc02 的 `Glass.Regular.Refresh`，保留上游版权与 Apache-2.0 声明。排序手柄与投票勾号分别使用原生 `Menu` 和 `Ok`，交互和选择语义仍由所在控件提供。
 
-浏览历史入口与记录浏览历史开关使用原生线性 `Waiting`。
+浏览历史入口与记录浏览历史开关使用原生线性 `Clock`。搜索历史、最近提及和云端历史记录占位使用填充的 `ClockFill`。
 
 回复工具栏的 `outline_image_24.xml` 和正文图片占位的 `ic_photo.xml` 均转换自 Miuix rc02 的 `Glass.Regular.ImageFill`，保留原有资源名和上游版权声明。
 

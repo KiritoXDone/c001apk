@@ -42,7 +42,7 @@ Top tabs use the same Miuix pager helper and read selection directly from the pa
 The bottom bar and large-screen rail share a persistent display order. Selection, refresh triggers,
 account-switch navigation and unread badges use stable page IDs rather than display positions. Sorting
 does not change the Home launch/back destination. The main pager and its saved state use page identity.
-Home and Following use native filled icons; Profile uses the original Miuix `ContactsCircle` in both states. The navigation component highlights the active destination.
+主页、关注和我的分别使用原生填充图标 `HomeFill`、`FavoritesFill` 和 `ContactsCircleFill`。导航组件通过颜色和指示器突出当前页面，选中前后保持图标不变。
 
 底栏未读数由 Activity 的 `MainViewModel` 持有，切换主页面和打开、返回详情不清零；账号切换、退出登录及接口返回的实际通知数决定更新。个人页清除某类角标或成功刷新通知数后，通过导航回调同步剩余未读总数，底栏与宽屏侧栏一起更新；通知页包含信息、提及动态、提及评论、点赞和关注五个标签，通知卡角标汇总这些分类。打开通知页不会提前清空分类未读，返回个人页后以刷新结果为准。私信保留独立入口和角标。OS4 底栏参照固定版本 example 保存 `GlassNavigationItem` 列表和角标回调，数字变化通过最新状态读取，避免普通重组重建图标与角标宿主。
 
