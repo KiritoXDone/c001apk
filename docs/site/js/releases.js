@@ -3,13 +3,13 @@
 const REPO = "KiritoXDone/c001apk";
 
 const FALLBACK_STABLE = {
-  tag_name: "v1.9.2",
-  name: "c001apk v1.9.2",
-  published_at: "2026-12-28T09:11:00Z",
+  tag_name: "v1.10.0",
+  name: "c001apk v1.10.0",
+  published_at: "2026-12-30T04:00:00Z",
   html_url: `https://github.com/${REPO}/releases/latest`,
   apkUrl: `https://github.com/${REPO}/releases/latest`,
   shaUrl: `https://github.com/${REPO}/releases/latest`,
-  sizeText: "7.2 MB",
+  sizeText: "arm64-v8a",
   prerelease: false,
 };
 
@@ -19,6 +19,15 @@ const FALLBACK_RELEASES = {
 };
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "1.10.0",
+    date: "2026-12-30",
+    items: [
+      "首页首个标签页与「关注」支持左右滑动切换；动态详情新增右下角悬浮回复按钮选项。",
+      "支持为已关注用户设置私密备注，关注、粉丝与本地关注列表新增按昵称、UID 或备注搜索。",
+      "新增「下载管理」统一管理并去重 APK 下载任务，支持点击下载中系统通知直达；MCP 服务新增无状态协议支持，数码产品库首屏分帧加载更流畅。",
+    ],
+  },
   {
     version: "1.9.2",
     date: "2026-12-28",
