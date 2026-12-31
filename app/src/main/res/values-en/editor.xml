@@ -43,6 +43,16 @@
     <string name="editor_publish_answer">Post answer</string>
     <string name="editor_reopen_question">Reopen the question to post an answer</string>
     <string name="editor_answer_hint">Write your answer…</string>
+    <string name="feed_edit">Edit post</string>
+    <string name="feed_edit_article">Edit article</string>
+    <string name="feed_edited_saved">Post updated</string>
+    <string name="feed_edit_failed">Could not save changes, try again</string>
+    <string name="feed_edit_load_failed">Could not load post for editing</string>
+    <string name="feed_edit_unsupported_article">Editing articles with inline images or cards is not supported yet</string>
+    <string name="feed_edit_unsupported_type">Editing this post type is not supported yet</string>
+    <string name="editor_title_hint">Title</string>
+    <string name="editor_reopen_feed">Reopen the post to edit it</string>
+    <string name="editor_account_changed_edit">Account changed. Reopen the post.</string>
     <plurals name="question_followers">
         <item quantity="one">%1$d follower</item>
         <item quantity="other">%1$d followers</item>

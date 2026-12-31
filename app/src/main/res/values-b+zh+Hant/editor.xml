@@ -44,6 +44,16 @@
     <string name="editor_publish_answer">發佈回答</string>
     <string name="editor_reopen_question">請重新開啟問題後再回答</string>
     <string name="editor_answer_hint">寫下你的回答…</string>
+    <string name="feed_edit">編輯動態</string>
+    <string name="feed_edit_article">編輯圖文</string>
+    <string name="feed_edited_saved">動態已更新</string>
+    <string name="feed_edit_failed">無法儲存修改，請重試</string>
+    <string name="feed_edit_load_failed">無法讀取動態編輯資訊</string>
+    <string name="feed_edit_unsupported_article">暫不支援編輯包含插圖或卡片的圖文</string>
+    <string name="feed_edit_unsupported_type">暫不支援編輯此類型動態</string>
+    <string name="editor_title_hint">標題</string>
+    <string name="editor_reopen_feed">請重新開啟動態後再編輯</string>
+    <string name="editor_account_changed_edit">帳號已切換，請重新開啟動態</string>
     <plurals name="question_followers">
         <item quantity="other">%1$d 人關注</item>
     </plurals>

@@ -14,6 +14,8 @@ import android.os.Bundle
 import android.os.CountDownTimer
 import android.os.Handler
 import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
@@ -58,7 +60,11 @@ import com.example.c001apk.compose.logic.datastore.ReplyDraftImage
 import com.example.c001apk.compose.logic.datastore.ReplyDraftStore
 import com.example.c001apk.compose.logic.datastore.ReplyEditorDraft
 import com.example.c001apk.compose.logic.model.ANSWER_TYPE
+import com.example.c001apk.compose.logic.model.EDIT_FEED_TYPE
+import com.example.c001apk.compose.logic.model.FeedEditDetail
 import com.example.c001apk.compose.logic.model.VOTE_COMMENT_TYPE
+import com.example.c001apk.compose.logic.model.buildChangeFeedForm
+import com.example.c001apk.compose.logic.model.mergeEditedAttachmentUrls
 import com.example.c001apk.compose.ui.component.createMiuixLoadingDialog
 import com.example.c001apk.compose.ui.component.MiuixViewDialogBuilder
 import com.example.c001apk.compose.ui.feed.reply.emoji.EmojiPagerAdapter
@@ -72,11 +78,13 @@ import com.example.c001apk.compose.util.EmojiUtils.pickerCategories
 import com.example.c001apk.compose.util.FastDeleteAtUserKeyListener
 import com.example.c001apk.compose.util.OssUploadUtil.ossUpload
 import com.example.c001apk.compose.util.dp
+import com.example.c001apk.compose.util.http2https
 import com.example.c001apk.compose.util.makeToast
 import com.example.c001apk.compose.util.performConfiguredHapticFeedback
 import com.example.c001apk.compose.util.replaceSelectionText
 import com.example.c001apk.compose.view.SmoothInputLayout
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
@@ -121,6 +129,9 @@ class ReplyActivity :
     private val answerTarget by lazy {
         if (type == ANSWER_TYPE) AnswerTarget.fromIntent(intent) else null
     }
+    private val editFeedTarget by lazy {
+        if (type == EDIT_FEED_TYPE) EditFeedTarget.fromIntent(intent) else null
+    }
     private val rid: String? by lazy { intent.getStringExtra("rid") }
     private val username: String? by lazy { intent.getStringExtra("username") }
 
@@ -154,6 +165,7 @@ class ReplyActivity :
             VOTE_COMMENT_TYPE -> voteCommentTarget?.let {
                 listOf(editorType, it.voteId, it.anonymous.toString())
             }
+            EDIT_FEED_TYPE -> null
             else -> rid?.takeIf { it.isNotBlank() }?.let { listOf(editorType, it) }
         }
         val account = CookieUtil.accountSession
@@ -173,9 +185,13 @@ class ReplyActivity :
     private val imeScrimDrawable by lazy { ColorDrawable(color) }
     private val recentList = ArrayList<List<Pair<String, Int>>>()
     private val list = listOf(recentList) + pickerCategories.map { it.pages }
+
     private lateinit var pickContent: ActivityResultLauncher<String>
     private lateinit var pickDocument: ActivityResultLauncher<Array<String>>
-    private val attachments = mutableListOf<ReplyDraftImage>()
+    private val attachments = mutableListOf<EditorAttachment>()
+    private var loadedEditDetail: FeedEditDetail? = null
+    private var pendingUploadSlots: List<String?> = emptyList()
+    private var pendingLocalUploads: List<ReplyDraftImage> = emptyList()
     private var importingImages = false
     private var preparingPublish = false
     private var dialog: ComponentDialog? = null
@@ -200,10 +216,16 @@ class ReplyActivity :
             else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
         super.onCreate(savedInstanceState)
         if ((type == VOTE_COMMENT_TYPE && voteCommentTarget?.isCurrentAccount() != true) ||
-            (type == ANSWER_TYPE && answerTarget?.isCurrentAccount() != true)
+            (type == ANSWER_TYPE && answerTarget?.isCurrentAccount() != true) ||
+            (type == EDIT_FEED_TYPE && editFeedTarget?.isCurrentAccount() != true)
         ) {
             pendingShowKeyboard = false
-            makeToast(getString(if (type == ANSWER_TYPE) R.string.editor_reopen_question else R.string.editor_reopen_vote))
+            val reasonRes = when (type) {
+                ANSWER_TYPE -> R.string.editor_reopen_question
+                EDIT_FEED_TYPE -> R.string.editor_reopen_feed
+                else -> R.string.editor_reopen_vote
+            }
+            makeToast(getString(reasonRes))
             finish()
             return
         }
@@ -354,6 +376,7 @@ class ReplyActivity :
         viewModel.rid = rid
         viewModel.voteCommentTarget = voteCommentTarget
         viewModel.answerTarget = answerTarget
+        viewModel.editFeedTarget = editFeedTarget
 
         initView()
         initEditText()
@@ -364,7 +387,18 @@ class ReplyActivity :
         initObserve()
         initPhotoPick()
         initAtUser()
+
+        editFeedTarget?.let { target ->
+            pendingShowKeyboard = false
+            editorPanelContainer().visibility = View.INVISIBLE
+            if (viewModel.editDetail.value == null) {
+                showEditLoadingDialog()
+            }
+            viewModel.loadEditDetail(target)
+        }
     }
+
+    private fun editorPanelContainer(): View = binding.bottomLayout ?: binding.inputLayout
 
     private fun resolvePrimaryColor(): Int =
         com.example.c001apk.compose.ui.theme.miuixViewColors(this).primary.toArgb()
@@ -407,6 +441,14 @@ class ReplyActivity :
         if (draftReady) {
             binding.editText.removeCallbacks(saveDraftRunnable)
             saveDraft()
+        }
+        if (loadedEditDetail != null && !isFinishing) {
+            viewModel.editDraft = EditDraftState(
+                title = binding.titleEditText.text?.toString().orEmpty(),
+                message = binding.editText.text?.toString().orEmpty(),
+                isPrivate = binding.checkBox.isChecked,
+                attachments = attachments.toList(),
+            )
         }
         pendingShowKeyboard = false
         imeRetryHandler.removeCallbacks(imeRetryRunnable)
@@ -455,7 +497,7 @@ class ReplyActivity :
         lifecycleScope.launch {
             try {
                 for (uri in uris.take(remaining)) {
-                    addAttachment(draftStore.importImage(uri))
+                    addAttachment(EditorAttachment.Local(draftStore.importImage(uri)))
                     saveDraft()
                 }
             } catch (cancelled: CancellationException) {
@@ -470,13 +512,13 @@ class ReplyActivity :
         }
     }
 
-    private fun addAttachment(image: ReplyDraftImage) {
-        attachments.add(image)
-        binding.imageLayout.addView(createAttachmentThumbnail(image))
+    private fun addAttachment(attachment: EditorAttachment) {
+        attachments.add(attachment)
+        binding.imageLayout.addView(createAttachmentThumbnail(attachment))
         updateAttachmentVisibility()
     }
 
-    private fun createAttachmentThumbnail(image: ReplyDraftImage): FrameLayout {
+    private fun createAttachmentThumbnail(attachment: EditorAttachment): FrameLayout {
         val thumbnail = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ReplyEditorDefaults.ThumbnailSize.dp,
@@ -495,7 +537,10 @@ class ReplyActivity :
                 cornerRadius = ReplyEditorDefaults.ThumbnailRadius.dp.toFloat()
             }
             clipToOutline = true
-            load(draftStore.imageUri(image)) { crossfade(true) }
+            when (attachment) {
+                is EditorAttachment.Local -> load(draftStore.imageUri(attachment.image)) { crossfade(true) }
+                is EditorAttachment.Remote -> load(attachment.url.http2https) { crossfade(true) }
+            }
         })
         thumbnail.addView(ReplyAttachmentDeleteView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
@@ -505,8 +550,10 @@ class ReplyActivity :
             ).apply { setMargins(4.dp, 4.dp, 4.dp, 4.dp) }
             onRemove = {
                 binding.imageLayout.removeView(thumbnail)
-                attachments.remove(image)
-                if (draftKey == null) draftStore.deleteImages(listOf(image))
+                attachments.remove(attachment)
+                if (draftKey == null && attachment is EditorAttachment.Local) {
+                    draftStore.deleteImages(listOf(attachment.image))
+                }
                 updateAttachmentVisibility()
                 saveDraft()
             }
@@ -524,7 +571,7 @@ class ReplyActivity :
         binding.editText.setText(draft.text)
         binding.editText.setSelection(binding.editText.length())
         binding.checkBox.isChecked = draft.checked
-        draft.images.forEach(::addAttachment)
+        draft.images.forEach { addAttachment(EditorAttachment.Local(it)) }
     }
 
     private fun saveDraft() {
@@ -532,8 +579,9 @@ class ReplyActivity :
         if (viewModel.postFinished.value) return
         val text = binding.editText.text.toString()
         val hasText = text.isNotBlank() && text.trim() != prefilledText.trim()
-        val draft = if (hasText || attachments.isNotEmpty()) {
-            ReplyEditorDraft(text, binding.checkBox.isChecked, attachments.toList())
+        val localImages = attachments.filterIsInstance<EditorAttachment.Local>().map { it.image }
+        val draft = if (hasText || localImages.isNotEmpty()) {
+            ReplyEditorDraft(text, binding.checkBox.isChecked, localImages)
         } else {
             null
         }
@@ -587,20 +635,84 @@ class ReplyActivity :
             setColor(colors.outline.toArgb())
             cornerRadius = 2.dp.toFloat()
         }
+        binding.titleDivider.setBackgroundColor(
+            ColorUtils.setAlphaComponent(colors.outline.toArgb(), 96),
+        )
+    }
+
+    private fun applyEditDetail(detail: FeedEditDetail) {
+        loadedEditDetail = detail
+        val saved = viewModel.editDraft
+        binding.title.text = getString(if (detail.isArticle) R.string.feed_edit_article else R.string.feed_edit)
+        binding.publish.isEdit = true
+        binding.publish.actionLabel = getString(R.string.action_save)
+        binding.checkBox.isVisible = detail.supportsPrivateToggle
+        binding.checkBox.text = getString(R.string.label_private)
+        binding.checkBox.isReply = false
+        binding.checkBox.isChecked = saved?.isPrivate ?: (detail.publishStatus == 1)
+        binding.titleEditText.isVisible = detail.isArticle
+        binding.titleDivider.isVisible = detail.isArticle
+        if (detail.isArticle) {
+            binding.titleEditText.setText(saved?.title ?: detail.title)
+        }
+        binding.imageBtn.isVisible = detail.supportsImageEditing
+        binding.otherImageBtn.isVisible = detail.supportsImageEditing
+        // 编辑已有动态/图文时移除 500 字截断，避免长正文被意外裁剪。
+        binding.editText.filters = emptyArray()
+        binding.editText.setText(saved?.message ?: detail.message)
+        binding.editText.setSelection(binding.editText.length())
+        binding.imageLayout.removeAllViews()
+        attachments.clear()
+        if (detail.supportsImageEditing) {
+            val restored = saved?.attachments ?: detail.pics.map { EditorAttachment.Remote(it) }
+            restored.forEach(::addAttachment)
+        }
+        updateAttachmentVisibility()
+        editorPanelContainer().visibility = View.VISIBLE
+        updateEditorState()
+        closeDialog()
+        pendingShowKeyboard = true
+        binding.editText.postDelayed({ showInput() }, 120)
+        startImeRetry()
     }
 
     private fun initObserve() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
+                viewModel.editDetail.collect { detail ->
+                    if (detail != null && loadedEditDetail == null) {
+                        applyEditDetail(detail)
+                    }
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.CREATED) {
+                viewModel.editLoadError.collect { message ->
+                    message?.let {
+                        viewModel.resetEditLoadError()
+                        closeDialog()
+                        this@ReplyActivity.makeToast(it)
+                        finish()
+                    }
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.CREATED) {
                 viewModel.uploadImage.collect { responseData ->
                     responseData?.let {
-                        viewModel.replyAndFeedData["pic"] =
-                            responseData.fileInfo.joinToString(separator = ",") {
+                        val uploadedUrls =
+                            responseData.fileInfo.map {
                                 responseData.uploadPrepareInfo.uploadImagePrefix +
                                     "/" +
                                     it.uploadFileName
                             }
-                        val images = attachments.toList()
+                        val mergedUrls = mergeEditedAttachmentUrls(pendingUploadSlots, uploadedUrls)
+                        viewModel.replyAndFeedData["pic"] = mergedUrls.joinToString(separator = ",")
+                        val images = pendingLocalUploads
                         val remainingUploads = AtomicInteger(images.size)
                         val uploadFailed = AtomicBoolean(false)
                         ossUpload(
@@ -676,7 +788,10 @@ class ReplyActivity :
                     if (it) {
                         draftKey?.let { key -> draftStore.save(key, null) }
                         closeDialog()
-                        val intent = answerTarget?.resultIntent() ?: voteCommentTarget?.resultIntent() ?: Intent().apply {
+                        val intent = editFeedTarget?.let { target ->
+                            this@ReplyActivity.makeToast(getString(R.string.feed_edited_saved))
+                            target.resultIntent(viewModel.responseData)
+                        } ?: answerTarget?.resultIntent() ?: voteCommentTarget?.resultIntent() ?: Intent().apply {
                             if (type == "createFeed") {
                                 this@ReplyActivity.makeToast(getString(R.string.editor_published))
                             } else {
@@ -756,6 +871,14 @@ class ReplyActivity :
     }
 
     private fun initPage() {
+        editFeedTarget?.let {
+            binding.title.text = getString(R.string.feed_edit)
+            binding.publish.isEdit = true
+            binding.publish.actionLabel = getString(R.string.action_save)
+            binding.checkBox.isVisible = false
+            updateEditorState()
+            return
+        }
         answerTarget?.let { target ->
             binding.checkBox.isVisible = false
             binding.title.text = getString(R.string.question_write)
@@ -912,16 +1035,42 @@ class ReplyActivity :
             setOnKeyListener(FastDeleteAtUserKeyListener)
         }
         binding.textInputLayout.setCardColor(boxColor)
-        binding.editText.setHintTextColor(miuixViewColors(this).onSurfaceVariantSummary.toArgb())
-        binding.editText.setTextColor(
-            com.example.c001apk.compose.ui.theme.miuixViewColors(this).onSurface.toArgb(),
-        )
+        val hintColor = miuixViewColors(this).onSurfaceVariantSummary.toArgb()
+        val textColor = miuixViewColors(this).onSurface.toArgb()
+        binding.editText.setHintTextColor(hintColor)
+        binding.editText.setTextColor(textColor)
+        binding.titleEditText.apply {
+            setHintTextColor(hintColor)
+            setTextColor(textColor)
+            highlightColor = ColorUtils.setAlphaComponent(primaryDarkColor, 128)
+            post { setCursorColor(this, primaryColor) }
+            setOnFocusChangeListener { _, hasFocus ->
+                if (hasFocus) setCursorColor(this, primaryColor)
+            }
+            addTextChangedListener(
+                object : TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                    override fun afterTextChanged(s: Editable?) {
+                        updateEditorState()
+                    }
+                },
+            )
+        }
     }
 
     private fun updateEditorState() {
         val text = binding.editText.text.toString()
-        binding.characterCount.text = "${text.length} / 500"
-        val canPublish = text.isNotBlank() && !importingImages && !preparingPublish
+        val canPublish = if (editFeedTarget != null) {
+            val detail = loadedEditDetail
+            binding.characterCount.text = String.format(Locale.getDefault(), "%d", text.length)
+            val titleValid = detail?.isArticle != true ||
+                binding.titleEditText.text?.toString().orEmpty().isNotBlank()
+            detail != null && text.isNotBlank() && titleValid && !importingImages && !preparingPublish
+        } else {
+            binding.characterCount.text = "${text.length} / 500"
+            text.isNotBlank() && !importingImages && !preparingPublish
+        }
         binding.publish.canPublish = canPublish
         binding.publish.isEnabled = canPublish
         binding.publish.isClickable = canPublish
@@ -945,7 +1094,15 @@ class ReplyActivity :
         super.onDestroy()
         closeDialog()
         if (draftReady) binding.editText.removeCallbacks(saveDraftRunnable)
-        if (attachments.isNotEmpty() && draftKey == null) draftStore.deleteImages(attachments)
+        if (draftKey == null && !isChangingConfigurations) {
+            val localImages = buildSet {
+                attachments.filterIsInstance<EditorAttachment.Local>().forEach { add(it.image) }
+                viewModel.editDraft?.attachments
+                    ?.filterIsInstance<EditorAttachment.Local>()
+                    ?.forEach { add(it.image) }
+            }
+            if (localImages.isNotEmpty()) draftStore.deleteImages(localImages.toList())
+        }
         countDownTimer.cancel()
         imeRetryHandler.removeCallbacks(imeRetryRunnable)
     }
@@ -1109,8 +1266,16 @@ class ReplyActivity :
 
     private fun publishDraft() {
         if (importingImages || preparingPublish) return
+        if (editFeedTarget?.isCurrentAccount() == false) {
+            makeToast(getString(R.string.editor_account_changed_edit))
+            return
+        }
         if (answerTarget?.isCurrentAccount() == false || voteCommentTarget?.isCurrentAccount() == false) {
             makeToast(getString(if (type == ANSWER_TYPE) R.string.editor_reopen_question else R.string.editor_account_changed))
+            return
+        }
+        if (type == EDIT_FEED_TYPE) {
+            publishEditedFeed()
             return
         }
         saveDraft()
@@ -1130,10 +1295,10 @@ class ReplyActivity :
             else -> draft["replyAndForward"] = if (binding.checkBox.isChecked) "1" else "0"
         }
         showDialog()
-        if (attachments.isNotEmpty()) {
+        val localImages = attachments.filterIsInstance<EditorAttachment.Local>().map { it.image }
+        if (localImages.isNotEmpty()) {
             preparingPublish = true
             updateEditorState()
-            val snapshot = attachments.toList()
             val draftText = binding.editText.text.toString()
             val draftChecked = binding.checkBox.isChecked
             lifecycleScope.launch {
@@ -1142,13 +1307,15 @@ class ReplyActivity :
                         key = draftKey,
                         text = draftText,
                         checked = draftChecked,
-                        images = snapshot,
+                        images = localImages,
                     )
-                    if (prepared != snapshot) {
+                    if (prepared != localImages) {
                         binding.imageLayout.removeAllViews()
                         attachments.clear()
-                        prepared.forEach(::addAttachment)
+                        prepared.forEach { addAttachment(EditorAttachment.Local(it)) }
                     }
+                    pendingUploadSlots = List(prepared.size) { null }
+                    pendingLocalUploads = prepared
                     viewModel.onPostOSSUploadPrepare(
                         prepared.map(ReplyDraftImage::toUploadModel),
                     )
@@ -1164,6 +1331,90 @@ class ReplyActivity :
             }
         } else {
             viewModel.postCurrentDraft()
+        }
+    }
+
+    private fun publishEditedFeed() {
+        val detail = loadedEditDetail ?: return
+        val body = binding.editText.text.toString()
+        val title = binding.titleEditText.text?.toString().orEmpty()
+        if (body.isBlank() || (detail.isArticle && title.isBlank())) return
+        val publishStatus =
+            if (detail.supportsPrivateToggle) {
+                if (binding.checkBox.isChecked) 1 else 0
+            } else {
+                detail.publishStatus
+            }
+        val snapshot = if (detail.supportsImageEditing) attachments.toList() else emptyList()
+        val remoteUrls = if (detail.supportsImageEditing) {
+            snapshot.filterIsInstance<EditorAttachment.Remote>().map { it.url }
+        } else {
+            detail.pics
+        }
+        val localImages = snapshot.filterIsInstance<EditorAttachment.Local>().map { it.image }
+        val form = buildChangeFeedForm(
+            detail = detail,
+            title = title,
+            message = body,
+            publishStatus = publishStatus,
+            picUrls = remoteUrls,
+        )
+        viewModel.replyAndFeedData.clear()
+        viewModel.replyAndFeedData.putAll(form)
+        showDialog()
+        if (localImages.isEmpty()) {
+            viewModel.postCurrentDraft()
+            return
+        }
+        preparingPublish = true
+        updateEditorState()
+        lifecycleScope.launch {
+            try {
+                val prepared = draftStore.prepareAttachmentsForUpload(
+                    key = null,
+                    text = body,
+                    checked = binding.checkBox.isChecked,
+                    images = localImages,
+                )
+                if (prepared != localImages) {
+                    val rebuilt = mutableListOf<EditorAttachment>()
+                    var localIdx = 0
+                    for (item in snapshot) {
+                        rebuilt += when (item) {
+                            is EditorAttachment.Remote -> item
+                            is EditorAttachment.Local -> EditorAttachment.Local(prepared[localIdx++])
+                        }
+                    }
+                    binding.imageLayout.removeAllViews()
+                    attachments.clear()
+                    rebuilt.forEach(::addAttachment)
+                }
+                pendingUploadSlots = snapshot.map { (it as? EditorAttachment.Remote)?.url }
+                pendingLocalUploads = prepared
+                viewModel.onPostOSSUploadPrepare(
+                    prepared.map(ReplyDraftImage::toUploadModel),
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                closeDialog()
+                makeToast(getString(R.string.editor_image_info_failed))
+            } finally {
+                preparingPublish = false
+                updateEditorState()
+            }
+        }
+    }
+
+    private fun showEditLoadingDialog() {
+        closeDialog()
+        dialog = createMiuixLoadingDialog(this).apply {
+            setCancelable(true)
+            setCanceledOnTouchOutside(false)
+            setOnCancelListener {
+                if (loadedEditDetail == null) finish()
+            }
+            show()
         }
     }
 

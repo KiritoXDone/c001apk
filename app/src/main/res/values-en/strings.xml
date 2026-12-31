@@ -221,6 +221,7 @@
     <string name="menu_report">Report</string>
     <string name="menu_unblock">Unblock</string>
     <string name="menu_block">Block</string>
+    <string name="menu_edit">Edit</string>
     <string name="menu_delete">Delete</string>
     <string name="menu_sort">Sort</string>
     <string name="menu_check">View</string>

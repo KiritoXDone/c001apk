@@ -69,6 +69,7 @@
     <string name="menu_report">舉報</string>
     <string name="menu_unblock">取消拉黑</string>
     <string name="menu_block">拉黑</string>
+    <string name="menu_edit">編輯</string>
     <string name="menu_delete">刪除</string>
     <string name="menu_sort">排序</string>
     <string name="menu_check">檢視</string>

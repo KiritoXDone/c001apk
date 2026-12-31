@@ -79,8 +79,9 @@ class ReplyInputCardLayout @JvmOverloads constructor(context: Context, attrs: At
     override fun onFinishInflate() {
         super.onFinishInflate()
         setCardColor(miuixViewColors(context).surfaceContainerHighest.toArgb())
-        val editor = (0 until childCount).map(::getChildAt).filterIsInstance<EditText>().first()
-        editor.setTextSize(TypedValue.COMPLEX_UNIT_PX, editor.textSize * DefaultFontScale)
+        (0 until childCount).map(::getChildAt).filterIsInstance<EditText>().forEach { editor ->
+            editor.setTextSize(TypedValue.COMPLEX_UNIT_PX, editor.textSize * DefaultFontScale)
+        }
     }
 
     fun setCardColor(cardColor: Int) {
@@ -156,6 +157,7 @@ class ReplyVisibilityChipView @JvmOverloads constructor(context: Context, attrs:
 class ReplyPublishButtonView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     AbstractComposeView(context, attrs) {
     var canPublish by mutableStateOf(false)
+    var isEdit by mutableStateOf(false)
     var actionLabel by mutableStateOf(context.getString(R.string.feed_publish))
 
     @Composable
@@ -173,7 +175,7 @@ class ReplyPublishButtonView @JvmOverloads constructor(context: Context, attrs: 
                 cornerRadius = ReplyEditorDefaults.SendSize / 2,
             ) {
                 Icon(
-                    MiuixIconVectors.send,
+                    if (isEdit) MiuixIconVectors.ok else MiuixIconVectors.send,
                     actionLabel,
                     Modifier.size(24.dp),
                 )

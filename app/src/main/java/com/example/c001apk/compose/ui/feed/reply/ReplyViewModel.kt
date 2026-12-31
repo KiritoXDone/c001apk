@@ -7,6 +7,9 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.settings.AppLanguage
 import androidx.lifecycle.viewModelScope
 import com.example.c001apk.compose.logic.model.ANSWER_TYPE
+import com.example.c001apk.compose.logic.model.EDIT_FEED_TYPE
+import com.example.c001apk.compose.logic.model.FeedEditDetail
+import com.example.c001apk.compose.logic.model.FeedEditSubmission
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.OSSUploadPrepareModel
 import com.example.c001apk.compose.logic.model.OSSUploadPrepareResponse
@@ -14,6 +17,7 @@ import com.example.c001apk.compose.logic.model.VOTE_COMMENT_TYPE
 import com.example.c001apk.compose.logic.network.ApiFailures
 import com.example.c001apk.compose.logic.repository.NetworkRepo
 import com.example.c001apk.compose.logic.repository.RecentEmojiRepo
+import com.example.c001apk.compose.logic.state.FeedUpdateEvents
 import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +39,44 @@ class ReplyViewModel @Inject constructor(
     var rid: String? = null
     internal var voteCommentTarget: VoteCommentTarget? = null
     internal var answerTarget: AnswerTarget? = null
+    internal var editFeedTarget: EditFeedTarget? = null
+    internal var editDraft: EditDraftState? = null
+
+    var editDetail = MutableStateFlow<FeedEditDetail?>(null)
+        private set
+
+    var editLoadError = MutableStateFlow<String?>(null)
+        private set
+
+    private var editDetailJob: Job? = null
+
+    fun resetEditLoadError() {
+        editLoadError.value = null
+    }
+
+    internal fun loadEditDetail(target: EditFeedTarget) {
+        if (editDetail.value != null || editDetailJob?.isActive == true) return
+        editDetailJob = viewModelScope.launch(Dispatchers.IO) {
+            networkRepo.getFeedEditDetail(target.feedId, target.accountRevision)
+                .collect { result ->
+                    result.fold(
+                        onSuccess = { detail ->
+                            when {
+                                !detail.isEditableType ->
+                                    editLoadError.value = AppLanguage.getString(R.string.feed_edit_unsupported_type)
+                                detail.hasUnsupportedArticleBlocks ->
+                                    editLoadError.value = AppLanguage.getString(R.string.feed_edit_unsupported_article)
+                                else -> editDetail.value = detail
+                            }
+                        },
+                        onFailure = { error ->
+                            editLoadError.value = (error as? Exception)?.let(ApiFailures::safeMessage)
+                                ?: AppLanguage.getString(R.string.feed_edit_load_failed)
+                        },
+                    )
+                }
+        }
+    }
 
     var responseData: HomeFeedResponse.Data? = null
     var toastText = MutableStateFlow<String?>(null)
@@ -125,7 +167,47 @@ class ReplyViewModel @Inject constructor(
     fun postCurrentDraft() {
         when (type) {
             "createFeed", VOTE_COMMENT_TYPE, ANSWER_TYPE -> onPostCreateFeed()
+            EDIT_FEED_TYPE -> onPostChangeFeed()
             else -> onPostReply()
+        }
+    }
+
+    @Synchronized
+    private fun onPostChangeFeed() {
+        if (postFinished.value || createFeedJob?.isActive == true) return
+        val target = editFeedTarget
+        if (target?.isCurrentAccount() != true) {
+            toastText.value = AppLanguage.getString(R.string.editor_account_changed_edit)
+            return
+        }
+        val draft = HashMap(replyAndFeedData)
+        createFeedJob = viewModelScope.launch(Dispatchers.IO) {
+            networkRepo.postChangeFeed(draft, target.accountRevision)
+                .collect { result ->
+                    result.fold(
+                        onSuccess = { submission ->
+                            when (submission) {
+                                is FeedEditSubmission.Success -> {
+                                    responseData = submission.feed
+                                    FeedUpdateEvents.updated(submission.feed)
+                                    postFinished.value = true
+                                }
+                                is FeedEditSubmission.CaptchaRequired -> {
+                                    toastText.value = submission.message
+                                    onGetValidateCaptcha()
+                                }
+                                is FeedEditSubmission.Failure -> {
+                                    toastText.value = submission.message
+                                        ?: AppLanguage.getString(R.string.feed_edit_failed)
+                                }
+                            }
+                        },
+                        onFailure = { error ->
+                            toastText.value = (error as? Exception)?.let(ApiFailures::safeMessage)
+                                ?: AppLanguage.getString(R.string.feed_edit_failed)
+                        },
+                    )
+                }
         }
     }
 

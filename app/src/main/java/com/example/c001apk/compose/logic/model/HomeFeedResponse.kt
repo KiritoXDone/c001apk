@@ -100,6 +100,7 @@ data class HomeFeedResponse(
         @SerializedName("change_count")
         val changeCount: Int?,
         val isModified: Int?,
+        val enableModify: Int? = null,
         @SerializedName("ip_location")
         val ipLocation: String?,
         val isFeedAuthor: Int?,
@@ -246,6 +247,14 @@ data class HomeFeedResponse(
 
         val hasAiAssistant: Boolean
             get() = isShowAiAssistant == 1 && !aiAccessKey.isNullOrBlank()
+
+        fun isOwnEditableFeed(isLogin: Boolean, currentUid: String): Boolean =
+            isLogin &&
+                currentUid.isNotBlank() &&
+                !id.isNullOrBlank() &&
+                enableModify == 1 &&
+                (isFeedAuthor == 1 || uid == currentUid) &&
+                isEditableFeedType(feedType, htmlArticleType)
     }
 
     @Parcelize

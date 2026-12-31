@@ -295,6 +295,24 @@ interface ApiService {
         expectedAccountRevision: com.example.c001apk.compose.logic.network.session.ExpectedAccountRevision? = null,
     ): Call<CreateFeedResponse>
 
+    @GET("/v6/feed/changeDetail")
+    fun getFeedEditDetail(
+        @Query("id") id: String,
+        @Query("rid") rid: String = EMPTY_STRING,
+        @Query("noticeId") noticeId: String = EMPTY_STRING,
+        @Query("fromApi") fromApi: String = EMPTY_STRING,
+        @retrofit2.http.Tag
+        expectedAccountRevision: ExpectedAccountRevision? = null,
+    ): Call<com.google.gson.JsonObject>
+
+    @POST("/v6/feed/changeFeed")
+    @FormUrlEncoded
+    fun postChangeFeed(
+        @FieldMap data: Map<String, String>,
+        @retrofit2.http.Tag
+        expectedAccountRevision: ExpectedAccountRevision? = null,
+    ): Call<com.google.gson.JsonObject>
+
     @POST("/v6/account/requestValidate")
     @FormUrlEncoded
     fun postRequestValidate(

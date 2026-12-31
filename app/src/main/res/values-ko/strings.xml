@@ -69,6 +69,7 @@
     <string name="menu_report">신고</string>
     <string name="menu_unblock">차단 해제</string>
     <string name="menu_block">차단</string>
+    <string name="menu_edit">편집</string>
     <string name="menu_delete">삭제</string>
     <string name="menu_sort">정렬</string>
     <string name="menu_check">보기</string>

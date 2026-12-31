@@ -26,6 +26,7 @@ import com.example.c001apk.compose.logic.model.FeedArticleContentBean
 import com.example.c001apk.compose.logic.model.parseArticleList
 import com.example.c001apk.compose.logic.model.FeedEntity
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.logic.model.mergeEditedFeed
 import com.example.c001apk.compose.logic.model.QuestionReference
 import com.example.c001apk.compose.logic.model.toFavoriteReplyEntity
 import com.example.c001apk.compose.logic.network.ApiFailures
@@ -36,6 +37,7 @@ import com.example.c001apk.compose.logic.repository.HistoryFavoriteRepo
 import com.example.c001apk.compose.logic.repository.NetworkRepo
 import com.example.c001apk.compose.logic.smid.hasRequestDeviceIdentity
 import com.example.c001apk.compose.logic.state.FeedDeletionEvents
+import com.example.c001apk.compose.logic.state.FeedUpdateEvents
 import com.example.c001apk.compose.logic.state.FooterState
 import com.example.c001apk.compose.logic.state.LoadingState
 import com.example.c001apk.compose.ui.base.BaseViewModel
@@ -51,6 +53,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Created by bggRGjQaUbCoE on 2024/6/6 */
 @HiltViewModel(assistedFactory = FeedViewModel.ViewModelFactory::class)
@@ -159,6 +162,7 @@ constructor(
     private var replyAnchorJob: kotlinx.coroutines.Job? = null
     private var pinReplyJob: kotlinx.coroutines.Job? = null
     private var topSyncJob: kotlinx.coroutines.Job? = null
+    private var editSyncJob: kotlinx.coroutines.Job? = null
     private var pinRequestSeq = 0L
     private val deletedReplyIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val togglingFavoriteReplyIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -636,7 +640,70 @@ constructor(
     }
 
     init {
+        viewModelScope.launch {
+            FeedUpdateEvents.events.collect { updated ->
+                if (updated.id == id) {
+                    onFeedEdited(updated)
+                }
+            }
+        }
         fetchFeedData()
+    }
+
+    internal fun onFeedEdited(updated: HomeFeedResponse.Data) {
+        val requestedId = id
+        val revision = CookieUtil.accountSession.revision
+        val current = feedState as? LoadingState.Success
+        if (current != null && !current.isPublic) {
+            val merged = current.response.mergeEditedFeed(updated)
+            articleList = parseArticleList(merged.messageRawOutput)
+            itemSize = computePostItemCount(merged, articleList)
+            aiSummaryPlanKey = null
+            feedState = current.copy(response = merged)
+        }
+        editSyncJob?.cancel()
+        editSyncJob = viewModelScope.launch {
+            try {
+                val syncedState = withContext(Dispatchers.IO) {
+                    networkRepo.getFeedContent(
+                        url = feedDetailUrl(requestedId, null),
+                        expectedAccountRevision = revision,
+                    ).first { it !is LoadingState.Loading } as? LoadingState.Success
+                } ?: return@launch
+                if (syncedState.isPublic) return@launch
+                if (requestedId != id || revision != CookieUtil.accountSession.revision) return@launch
+                val latestState = feedState as? LoadingState.Success ?: return@launch
+                val synced = syncedState.response.copy(
+                    topReplyRows = latestState.response.topReplyRows,
+                    replyMeRows = latestState.response.replyMeRows,
+                )
+                feedTypeName = synced.feedTypeName.orEmpty()
+                feedType = synced.feedType.orEmpty()
+                replyCount = synced.discussionCount
+                articleList = parseArticleList(synced.messageRawOutput)
+                itemSize = computePostItemCount(synced, articleList)
+                aiSummaryPlanKey = null
+                feedState = latestState.copy(response = synced)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // 详情同步失败时保留刚刚提交成功的内容，待下次刷新修正。
+            }
+        }
+    }
+
+    private fun computePostItemCount(
+        response: HomeFeedResponse.Data,
+        parsedArticles: List<FeedArticleContentBean>?,
+    ): Int {
+        var count = 2
+        if (!parsedArticles.isNullOrEmpty()) {
+            if (!response.messageCover.isNullOrEmpty()) count++
+            if (!response.title.isNullOrEmpty()) count++
+            if (response.targetRow != null || !response.relationRows.isNullOrEmpty()) count++
+            count += parsedArticles.size
+        }
+        return count
     }
 
     private fun HomeFeedResponse.Data.toFeedEntity(feedId: String) = FeedEntity(
@@ -658,6 +725,7 @@ constructor(
         pinRequestSeq++
         pinReplyJob?.cancel()
         topSyncJob?.cancel()
+        editSyncJob?.cancel()
         deletedReplyIds.clear()
         updatingReplyTop = false
         recheckCoinFoldAfterFetch = false
@@ -686,17 +754,7 @@ constructor(
                             }
 
                             articleList = parseArticleList(response.messageRawOutput)
-                            itemSize = 2
-                            if (!articleList.isNullOrEmpty()) {
-                                if (!response.messageCover.isNullOrEmpty()) itemSize++
-                                if (!response.title.isNullOrEmpty()) itemSize++
-                                if (
-                                    response.targetRow != null ||
-                                        !response.relationRows.isNullOrEmpty()
-                                )
-                                    itemSize++
-                                itemSize += articleList?.size ?: 0
-                            }
+                            itemSize = computePostItemCount(response, articleList)
                             if (!response.topReplyRows.isNullOrEmpty()) {
                                 response.topReplyRows?.getOrNull(0)?.let { reply ->
                                     topId = reply.id
@@ -1583,6 +1641,7 @@ constructor(
         pinRequestSeq++
         pinReplyJob?.cancel()
         topSyncJob?.cancel()
+        editSyncJob?.cancel()
         deletedReplyIds.clear()
         updatingReplyTop = false
         recheckCoinFoldAfterFetch = false

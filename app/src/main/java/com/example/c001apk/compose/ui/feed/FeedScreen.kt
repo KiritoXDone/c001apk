@@ -89,6 +89,7 @@ import com.example.c001apk.compose.ui.component.cards.SkeletonType
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.component.TopBarScrollEffect
 import com.example.c001apk.compose.ui.feed.reply.AnswerTarget
+import com.example.c001apk.compose.ui.feed.reply.EditFeedTarget
 import com.example.c001apk.compose.ui.feed.reply.ReplyActivity
 import com.example.c001apk.compose.ui.feed.reply.VoteCommentTarget
 import com.example.c001apk.compose.util.CookieUtil
@@ -168,6 +169,11 @@ fun FeedScreen(
     var confirmDelete by remember(id) { mutableStateOf(false) }
     val ownFeed =
         isLogin && (viewModel.feedState as? LoadingState.Success)?.response?.uid == CookieUtil.uid
+    val canEditFeed =
+        isLogin &&
+            (viewModel.feedState as? LoadingState.Success)?.let { state ->
+                !state.isPublic && state.response.isOwnEditableFeed(true, CookieUtil.uid)
+            } == true
     val localFavoriteClick = rememberHapticClick {
         dropdownMenuExpanded = false
         viewModel.toggleLocalFavorite()
@@ -220,6 +226,9 @@ fun FeedScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             result: ActivityResult ->
             if (result.resultCode == RESULT_OK) {
+                if (result.data?.let { EditFeedTarget.fromIntent(it) } != null) {
+                    return@rememberLauncherForActivityResult
+                }
                 result.data?.let { AnswerTarget.fromIntent(it) }?.let { target ->
                     viewModel.onAnswerPublished(target)
                     context.makeToast(resources.getString(R.string.question_answer_published))
@@ -555,6 +564,21 @@ fun FeedScreen(
                                         text = { Text(stringResource(if (viewModel.isFav) R.string.feed_remove_local else R.string.feed_save_local)) },
                                         onClick = localFavoriteClick,
                                     )
+                                    if (canEditFeed) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.menu_edit)) },
+                                            enabled = !viewModel.deletingFeed,
+                                            onClick = {
+                                                dropdownMenuExpanded = false
+                                                launchEditor(
+                                                    EditFeedTarget(
+                                                        feedId = id,
+                                                        accountRevision = CookieUtil.accountSession.revision,
+                                                    ).editorIntent(context),
+                                                )
+                                            },
+                                        )
+                                    }
                                     if (ownFeed) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.menu_delete)) },

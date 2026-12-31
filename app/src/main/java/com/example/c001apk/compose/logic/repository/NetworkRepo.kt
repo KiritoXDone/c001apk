@@ -9,12 +9,16 @@ import com.example.c001apk.compose.di.Api1ServiceNoRedirect
 import com.example.c001apk.compose.di.Api2Service
 import com.example.c001apk.compose.logic.model.AccountCollection
 import com.example.c001apk.compose.logic.model.FeedContentResponse
+import com.example.c001apk.compose.logic.model.FeedEditDetail
+import com.example.c001apk.compose.logic.model.FeedEditSubmission
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.model.ProductConfigData
 import com.example.c001apk.compose.logic.model.ANSWER_TYPE
 import com.example.c001apk.compose.logic.model.AnswerSort
 import com.example.c001apk.compose.logic.model.VOTE_COMMENT_TYPE
 import com.example.c001apk.compose.logic.model.configSections
+import com.example.c001apk.compose.logic.model.parseChangeFeedResponse
+import com.example.c001apk.compose.logic.model.parseFeedEditDetail
 import com.example.c001apk.compose.logic.network.ApiFailure
 import com.example.c001apk.compose.logic.network.ApiFailureKind
 import com.example.c001apk.compose.logic.network.ApiFailures
@@ -436,6 +440,59 @@ class NetworkRepo internal constructor(
 
     suspend fun postCreateFeed(data: HashMap<String, String>) = fire {
         Result.success(apiService.postCreateFeed(data).await())
+    }
+
+    internal suspend fun getFeedEditDetail(
+        feedId: String,
+        accountRevision: Long,
+    ) = fire {
+        val account = CookieUtil.accountSession
+        if (!account.isLogin || account.revision != accountRevision) {
+            throw ApiFailure(
+                ApiFailureKind.AUTHENTICATION,
+                "Account changed",
+                userMessageRes = R.string.editor_account_changed_edit,
+            )
+        }
+        val body = apiService
+            .getFeedEditDetail(
+                id = feedId,
+                expectedAccountRevision = ExpectedAccountRevision(accountRevision),
+            )
+            .await(accountRevision)
+        ApiFailures.fromBody(body)?.let { throw it }
+        val detail = parseFeedEditDetail(body)
+            ?: throw ApiFailure(
+                ApiFailureKind.INVALID_RESPONSE,
+                "Missing edit detail data",
+                userMessageRes = R.string.feed_edit_load_failed,
+            )
+        Result.success(detail)
+    }
+
+    internal suspend fun postChangeFeed(
+        data: Map<String, String>,
+        accountRevision: Long,
+    ) = fire {
+        val account = CookieUtil.accountSession
+        if (!account.isLogin || account.revision != accountRevision) {
+            throw ApiFailure(
+                ApiFailureKind.AUTHENTICATION,
+                "Account changed",
+                userMessageRes = R.string.editor_account_changed_edit,
+            )
+        }
+        val body = apiService
+            .postChangeFeed(
+                data = data,
+                expectedAccountRevision = ExpectedAccountRevision(accountRevision),
+            )
+            .await(accountRevision)
+        val submission = parseChangeFeedResponse(body)
+        if (submission is FeedEditSubmission.Failure) {
+            ApiFailures.fromBody(body)?.let { throw it }
+        }
+        Result.success(submission)
     }
 
     suspend fun postVoteComment(

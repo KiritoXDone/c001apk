@@ -43,6 +43,16 @@
     <string name="editor_publish_answer">发布回答</string>
     <string name="editor_reopen_question">请重新打开问题后再回答</string>
     <string name="editor_answer_hint">写下你的回答…</string>
+    <string name="feed_edit">编辑动态</string>
+    <string name="feed_edit_article">编辑图文</string>
+    <string name="feed_edited_saved">动态已更新</string>
+    <string name="feed_edit_failed">无法保存修改，请重试</string>
+    <string name="feed_edit_load_failed">无法读取动态编辑信息</string>
+    <string name="feed_edit_unsupported_article">暂不支持编辑包含插图或卡片的图文</string>
+    <string name="feed_edit_unsupported_type">暂不支持编辑此类型动态</string>
+    <string name="editor_title_hint">标题</string>
+    <string name="editor_reopen_feed">请重新打开动态后再编辑</string>
+    <string name="editor_account_changed_edit">账号已切换，请重新打开动态</string>
     <plurals name="question_followers">
         <item quantity="other">%1$d 人关注</item>
     </plurals>

@@ -44,6 +44,16 @@
     <string name="editor_publish_answer">回答を投稿</string>
     <string name="editor_reopen_question">質問を開き直してから回答してください</string>
     <string name="editor_answer_hint">回答を入力…</string>
+    <string name="feed_edit">投稿を編集</string>
+    <string name="feed_edit_article">記事を編集</string>
+    <string name="feed_edited_saved">投稿を更新しました</string>
+    <string name="feed_edit_failed">変更を保存できません。再試行してください</string>
+    <string name="feed_edit_load_failed">編集用の投稿を読み込めません</string>
+    <string name="feed_edit_unsupported_article">画像やカードを含む記事の編集にはまだ対応していません</string>
+    <string name="feed_edit_unsupported_type">この種類の投稿の編集にはまだ対応していません</string>
+    <string name="editor_title_hint">タイトル</string>
+    <string name="editor_reopen_feed">投稿を開き直してから編集してください</string>
+    <string name="editor_account_changed_edit">アカウントが切り替わりました。投稿を開き直してください。</string>
     <plurals name="question_followers">
         <item quantity="other">フォロワー %1$d 人</item>
     </plurals>

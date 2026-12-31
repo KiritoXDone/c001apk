@@ -69,6 +69,7 @@
     <string name="menu_report">通報</string>
     <string name="menu_unblock">ブロックを解除</string>
     <string name="menu_block">ブロック</string>
+    <string name="menu_edit">編集</string>
     <string name="menu_delete">削除</string>
     <string name="menu_sort">並べ替え</string>
     <string name="menu_check">表示</string>

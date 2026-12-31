@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.ActivityOptionsCompat
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import com.example.c001apk.compose.R
@@ -57,6 +58,7 @@ import com.example.c001apk.compose.ui.component.MiuixMoreMenu
 import com.example.c001apk.compose.ui.component.NineImageView
 import com.example.c001apk.compose.ui.component.RichPostText
 import com.example.c001apk.compose.ui.component.rememberFeedCardExpansion
+import com.example.c001apk.compose.ui.feed.reply.EditFeedTarget
 import com.example.c001apk.compose.ui.theme.DefaultFontScale
 import com.example.c001apk.compose.ui.theme.cardBg
 import com.example.c001apk.compose.util.CookieUtil
@@ -747,6 +749,24 @@ internal fun FeedOverflowMenu(
                 textColor = MiuixTheme.colorScheme.error,
                 enabled = !removingFromCollection,
                 onClick = { expanded = false; remove() },
+            )
+        }
+        if (data.isOwnEditableFeed(isLogin, CookieUtil.uid)) {
+            DropdownMenuItem(
+                text = { Text(stringResource(id = R.string.menu_edit)) },
+                onClick = {
+                    expanded = false
+                    val intent = EditFeedTarget(
+                        feedId = data.id.orEmpty(),
+                        accountRevision = CookieUtil.accountSession.revision,
+                    ).editorIntent(context)
+                    val options = ActivityOptionsCompat.makeCustomAnimation(
+                        context,
+                        R.anim.anim_bottom_sheet_slide_up,
+                        R.anim.anim_bottom_sheet_slide_down,
+                    )
+                    context.startActivity(intent, options.toBundle())
+                },
             )
         }
         if (data.uid == CookieUtil.uid) {
