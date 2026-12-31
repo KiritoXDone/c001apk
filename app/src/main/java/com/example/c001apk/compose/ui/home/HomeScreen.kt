@@ -237,7 +237,7 @@ fun HomeScreen(
     onViewApp: (String) -> Unit,
     onCheckUpdate: (List<UpdateCheckItem>) -> Unit,
     onReport: (String, ReportType) -> Unit,
-    onHomeTabSettled: (Int) -> Unit,
+    onHomeTabSettled: (Int, Int) -> Unit,
     showSearchAction: Boolean = true,
 ) {
 
@@ -276,7 +276,7 @@ fun HomeScreen(
             snapshotFlow { pagerState.settledPage }
                 .collect { page ->
                     tabList.getOrNull(page)?.let { selectedTabType = it }
-                    onHomeTabSettled(page)
+                    onHomeTabSettled(page, tabList.size)
                 }
         }
 

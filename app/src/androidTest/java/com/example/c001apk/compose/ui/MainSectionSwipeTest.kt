@@ -19,14 +19,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
 import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.model.MainNavigationOrder
@@ -66,8 +63,10 @@ class MainSectionSwipeTest {
     private fun showSections(
         tabCount: Int,
         initialTab: Int = 0,
+        pagesOrder: List<Int> = MainNavigationOrder.default,
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
     ) {
+        order.value = pagesOrder
         compose.setContent {
             val pages = order.value
             val preferences = UserPreferencesCompat.default().copy(
@@ -87,14 +86,14 @@ class MainSectionSwipeTest {
                         onSelect = { state.select(pages[it]) },
                     ) { padding ->
                         Box(Modifier.fillMaxSize().padding(padding).testTag("sections")) {
-                            MainSectionPager(state, onSelect = { page ->
+                            MainSectionPager(state, pages, onSelect = { page ->
                                 selections.add(page)
                                 state.select(page)
                             }) { page ->
                                 if (page == MainNavigationOrder.HOME) {
                                     val tabs = rememberPagerState(initialPage = initialTab) { tabCount }
-                                    LaunchedEffect(tabs) {
-                                        snapshotFlow { tabs.settledPage }.collect { state.onHomeTabSettled(it) }
+                                    LaunchedEffect(tabs, tabCount) {
+                                        snapshotFlow { tabs.settledPage }.collect { state.onHomeTabSettled(it, tabCount) }
                                     }
                                     HorizontalPager(state = tabs) { tab ->
                                         LazyColumn(Modifier.fillMaxSize().testTag("tab-$tab")) {
@@ -131,18 +130,32 @@ class MainSectionSwipeTest {
     }
 
     @Test
-    fun quarterPageDragSwitchesBetweenFirstTabAndFollowing() {
-        showSections(tabCount = 2)
-        drag(.25f, .5f, durationMillis = 900)
+    fun quarterPageDragSwitchesAcrossDefaultBottomBarOrder() {
+        showSections(tabCount = 2, initialTab = 1, pagesOrder = listOf(0, 1, 2))
+        drag(.75f, .5f, durationMillis = 900)
         assertPage(MainNavigationOrder.FOLLOW)
         drag(.75f, .5f, durationMillis = 900)
-        assertPage(MainNavigationOrder.HOME)
-        compose.runOnIdle { assertEquals(listOf(MainNavigationOrder.FOLLOW, MainNavigationOrder.HOME), selections) }
+        assertPage(MainNavigationOrder.PROFILE)
+        drag(.25f, .5f, durationMillis = 900)
+        assertPage(MainNavigationOrder.FOLLOW)
+        drag(.25f, .5f, durationMillis = 900)
+        assertPage(MainNavigationOrder.HOME, tab = 1)
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    MainNavigationOrder.FOLLOW,
+                    MainNavigationOrder.PROFILE,
+                    MainNavigationOrder.FOLLOW,
+                    MainNavigationOrder.HOME,
+                ),
+                selections,
+            )
+        }
     }
 
     @Test
-    fun shortSwipeFromFirstTabOpensFollowingOnlyAtSpeed() {
-        showSections(tabCount = 2)
+    fun shortSwipeFromBoundaryOpensAdjacentSectionOnlyAtSpeed() {
+        showSections(tabCount = 2, pagesOrder = listOf(1, 0, 2))
         drag(.25f, .4f, durationMillis = 900)
         assertPage(MainNavigationOrder.HOME)
         drag(.25f, .4f, durationMillis = 80)
@@ -153,7 +166,7 @@ class MainSectionSwipeTest {
 
     @Test
     fun fastSwipeFollowsLayoutDirectionAndKeepsTabPriority() {
-        showSections(tabCount = 2, layoutDirection = LayoutDirection.Rtl)
+        showSections(tabCount = 2, pagesOrder = listOf(1, 0, 2), layoutDirection = LayoutDirection.Rtl)
         drag(.25f, .4f, durationMillis = 80)
         assertPage(MainNavigationOrder.HOME, tab = 1)
         drag(.75f, .6f, durationMillis = 80)
@@ -164,7 +177,7 @@ class MainSectionSwipeTest {
 
     @Test
     fun dragFollowsTheFingerAndFlickingBackCancelsTheSwitch() {
-        showSections(tabCount = 2)
+        showSections(tabCount = 2, pagesOrder = listOf(1, 0, 2))
         val sections = compose.onNodeWithTag("sections")
         val bounds = sections.fetchSemanticsNode().boundsInRoot
         sections.performTouchInput {
@@ -185,42 +198,55 @@ class MainSectionSwipeTest {
     }
 
     @Test
-    fun homeTabsConsumeSwipesBeforeFollowingAndNeverOpenProfile() {
-        showSections(tabCount = 2, initialTab = 1)
+    fun homeTabsConsumeSwipesBeforeAdjacentSectionsWithoutOvershoot() {
+        showSections(tabCount = 2, initialTab = 0, pagesOrder = listOf(1, 0, 2))
         drag(.85f, .15f)
+        assertPage(MainNavigationOrder.HOME, tab = 1)
+        drag(.85f, .15f)
+        assertPage(MainNavigationOrder.PROFILE)
+        drag(.15f, .85f)
         assertPage(MainNavigationOrder.HOME, tab = 1)
         drag(.15f, .85f)
         assertPage(MainNavigationOrder.HOME, tab = 0)
-        drag(.2f, .3f)
-        assertPage(MainNavigationOrder.HOME)
         drag(.15f, .85f)
         assertPage(MainNavigationOrder.FOLLOW)
-        drag(.85f, .15f)
-        assertPage(MainNavigationOrder.HOME)
-        drag(.85f, .15f)
-        assertPage(MainNavigationOrder.HOME, tab = 1)
-        compose.runOnIdle { assertEquals(listOf(MainNavigationOrder.FOLLOW, MainNavigationOrder.HOME), selections) }
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    MainNavigationOrder.PROFILE,
+                    MainNavigationOrder.HOME,
+                    MainNavigationOrder.FOLLOW,
+                ),
+                selections,
+            )
+        }
     }
 
     @Test
-    fun singleTabSwipesFollowPageIdentityAndProfileStaysButtonOnly() {
-        showSections(tabCount = 1)
-        for (pages in listOf(listOf(0, 2, 1), listOf(1, 0, 2), listOf(2, 1, 0))) {
-            compose.runOnIdle { order.value = pages }
+    fun allCustomBottomBarOrdersControlSwipeSequence() {
+        showSections(tabCount = 1, pagesOrder = MainNavigationOrder.default)
+        val orders = listOf(
+            listOf(0, 1, 2),
+            listOf(0, 2, 1),
+            listOf(1, 0, 2),
+            listOf(1, 2, 0),
+            listOf(2, 0, 1),
+            listOf(2, 1, 0),
+        )
+        for (pages in orders) {
+            compose.runOnIdle {
+                order.value = pages
+                state.selectedIndex = pages[0]
+            }
+            assertPage(pages[0])
             drag(.85f, .15f)
-            assertPage(MainNavigationOrder.HOME)
+            assertPage(pages[1])
+            drag(.85f, .15f)
+            assertPage(pages[2])
             drag(.15f, .85f)
-            assertPage(MainNavigationOrder.FOLLOW)
-            drag(.85f, .15f)
-            assertPage(MainNavigationOrder.HOME)
+            assertPage(pages[1])
+            drag(.15f, .85f)
+            assertPage(pages[0])
         }
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        compose.onNodeWithText(context.getString(R.string.profile)).performClick()
-        drag(.15f, .85f)
-        assertPage(MainNavigationOrder.PROFILE)
-        compose.onNodeWithText(context.getString(R.string.follow)).performClick()
-        assertPage(MainNavigationOrder.FOLLOW)
-        drag(.85f, .15f)
-        assertPage(MainNavigationOrder.HOME)
     }
 }

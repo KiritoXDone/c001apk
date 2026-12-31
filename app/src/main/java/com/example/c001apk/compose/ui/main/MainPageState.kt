@@ -18,14 +18,29 @@ internal class MainPageState(initialIndex: Int = 0) {
     var selectedIndex by mutableIntStateOf(initialIndex)
     var homeRefreshing by mutableStateOf(false)
     var followRefreshing by mutableStateOf(false)
-    private var isFirstHomeTab by mutableStateOf(false)
+    private var isAtHomeStart by mutableStateOf(false)
+    private var isAtHomeEnd by mutableStateOf(false)
 
-    val canSwipeBetweenFeeds: Boolean
-        get() = selectedIndex == MainNavigationOrder.FOLLOW ||
-            (selectedIndex == MainNavigationOrder.HOME && isFirstHomeTab)
+    fun canSwipeToPrevious(order: List<Int>): Boolean {
+        val pages = MainNavigationOrder.normalize(order)
+        val position = pages.indexOf(selectedIndex)
+        if (position <= 0) return false
+        return selectedIndex != MainNavigationOrder.HOME || isAtHomeStart
+    }
 
-    fun onHomeTabSettled(index: Int) {
-        isFirstHomeTab = index == 0
+    fun canSwipeToNext(order: List<Int>): Boolean {
+        val pages = MainNavigationOrder.normalize(order)
+        val position = pages.indexOf(selectedIndex)
+        if (position !in 0 until pages.lastIndex) return false
+        return selectedIndex != MainNavigationOrder.HOME || isAtHomeEnd
+    }
+
+    fun canSwipeBetweenSections(order: List<Int>): Boolean =
+        canSwipeToPrevious(order) || canSwipeToNext(order)
+
+    fun onHomeTabSettled(index: Int, count: Int) {
+        isAtHomeStart = count > 0 && index == 0
+        isAtHomeEnd = count > 0 && index == count - 1
     }
 
     fun select(index: Int, detailNavigator: AppNavigator) {

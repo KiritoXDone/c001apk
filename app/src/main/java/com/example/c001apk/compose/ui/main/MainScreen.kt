@@ -10,6 +10,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -17,7 +18,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
@@ -87,7 +90,7 @@ internal fun MainScreen(
         contentModifier = Modifier.bottomSearchContent(bottomSearchProgress),
         bottomBarModifier = Modifier.bottomSearchBar(bottomSearchProgress),
     ) { mainPadding ->
-        MainSectionPager(pageState, onSelect) { pageId ->
+        MainSectionPager(pageState, order, onSelect) { pageId ->
             savableStateHolder.SaveableStateProvider(
                 key = mainPageRouter(pageId).name,
                 content = {
@@ -148,54 +151,60 @@ internal fun MainScreen(
 
 }
 
-private val swipePages = listOf(MainNavigationOrder.FOLLOW, MainNavigationOrder.HOME)
-private val mainPages = swipePages + MainNavigationOrder.PROFILE
-
 @Composable
 internal fun MainSectionPager(
     pageState: MainPageState,
+    order: List<Int> = LocalUserPreferences.current.mainNavigationOrder,
     onSelect: (Int) -> Unit,
     content: @Composable (pageId: Int) -> Unit,
 ) {
+    val pages = remember(order) { MainNavigationOrder.normalize(order) }
     val selectedPageId = pageState.selectedIndex
-    val target = mainPages.indexOf(selectedPageId)
+    val target = pages.indexOf(selectedPageId).coerceAtLeast(0)
     val currentOnSelect by rememberUpdatedState(onSelect)
-    var swipeOrigin by remember { mutableStateOf<Int?>(null) }
-    val isSwipeReady = swipeOrigin == selectedPageId
-    // 底栏排序只影响按钮位置。点击切页时保留“我的”，开放横滑前将它移出可滑范围。
-    val pager = rememberPagerState(initialPage = target) {
-        if (isSwipeReady) swipePages.size else mainPages.size
-    }
-    LaunchedEffect(selectedPageId) {
-        swipeOrigin = null
-        if (pager.currentPage != target || pager.currentPageOffsetFraction != 0f) {
-            pager.springAnimateToPage(target)
+
+    // 底栏排序变化时按页面 ID 重建分页器状态，保持当前选中页面不跳动。
+    key(pages) {
+        var swipeOrigin by remember { mutableStateOf<Int?>(null) }
+        val isSwipeReady = swipeOrigin == selectedPageId
+        val pager = rememberPagerState(initialPage = target) { pages.size }
+        LaunchedEffect(selectedPageId) {
+            swipeOrigin = null
+            if (pager.currentPage != target || pager.currentPageOffsetFraction != 0f) {
+                pager.springAnimateToPage(target)
+            }
+            swipeOrigin = selectedPageId
+
+            // 分类在边界交给父级的剩余位移也会改变当前页，等原生吸附完成再同步选中项。
+            val destination = snapshotFlow {
+                pager.settledPage.takeIf { !pager.isScrollInProgress && pager.currentPageOffsetFraction == 0f }
+            }.filterNotNull().first { it != target }
+            if (pageState.selectedIndex == selectedPageId) currentOnSelect(pages[destination])
         }
-        if (selectedPageId == MainNavigationOrder.PROFILE) return@LaunchedEffect
-        swipeOrigin = selectedPageId
 
-        // 分类在边界交给父级的剩余位移也会改变当前页，等原生吸附完成再同步选中项。
-        val destination = snapshotFlow {
-            pager.settledPage.takeIf { !pager.isScrollInProgress && pager.currentPageOffsetFraction == 0f }
-        }.filterNotNull().first { it != target }
-        if (pageState.selectedIndex == selectedPageId) currentOnSelect(mainPages[destination])
-    }
-
-    val canSwipe = isSwipeReady && pageState.canSwipeBetweenFeeds
-    val flingBehavior = PagerDefaults.flingBehavior(
-        state = pager,
-        snapAnimationSpec = PagerNavigationSpringSpec,
-        snapPositionalThreshold = 0.2f,
-    )
-    HorizontalPager(
-        state = pager,
-        modifier = Modifier.fillMaxSize(),
-        key = { mainPageRouter(mainPages[it]).name },
-        userScrollEnabled = canSwipe,
-        flingBehavior = flingBehavior,
-        pageNestedScrollConnection = rememberMainSectionScrollConnection(pager, flingBehavior, canSwipe),
-    ) { page ->
-        content(mainPages[page])
+        val canSwipePrevious = isSwipeReady && pageState.canSwipeToPrevious(pages)
+        val canSwipeNext = isSwipeReady && pageState.canSwipeToNext(pages)
+        val canSwipe = canSwipePrevious || canSwipeNext
+        val flingBehavior = PagerDefaults.flingBehavior(
+            state = pager,
+            snapAnimationSpec = PagerNavigationSpringSpec,
+            snapPositionalThreshold = 0.2f,
+        )
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.fillMaxSize(),
+            key = { mainPageRouter(pages[it]).name },
+            userScrollEnabled = canSwipe,
+            flingBehavior = flingBehavior,
+            pageNestedScrollConnection = rememberMainSectionScrollConnection(
+                pager = pager,
+                flingBehavior = flingBehavior,
+                canSwipePrevious = canSwipePrevious,
+                canSwipeNext = canSwipeNext,
+            ),
+        ) { page ->
+            content(pages[page])
+        }
     }
 }
 
@@ -203,14 +212,32 @@ internal fun MainSectionPager(
 private fun rememberMainSectionScrollConnection(
     pager: PagerState,
     flingBehavior: FlingBehavior,
-    enabled: Boolean,
+    canSwipePrevious: Boolean,
+    canSwipeNext: Boolean,
 ): NestedScrollConnection {
+    val enabled = canSwipePrevious || canSwipeNext
     val native = PagerDefaults.pageNestedScrollConnection(pager, Orientation.Horizontal)
     if (!enabled) return native
 
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    return remember(pager, native, flingBehavior, isRtl) {
+    return remember(pager, native, flingBehavior, isRtl, canSwipePrevious, canSwipeNext) {
+        fun allowsHorizontalDelta(deltaX: Float): Boolean {
+            if (deltaX == 0f || pager.currentPageOffsetFraction != 0f) return true
+            val towardPrevious = if (isRtl) deltaX < 0f else deltaX > 0f
+            return if (towardPrevious) canSwipePrevious else canSwipeNext
+        }
+
         object : NestedScrollConnection by native {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                // 未到达当前主页分类边界的方向禁止跨页溢出，已开始拖出主页面后允许反向取消。
+                if (!allowsHorizontalDelta(available.x)) return Offset.Zero
+                return native.onPostScroll(consumed, available, source)
+            }
+
             // 分类在边界仍会消耗松手速度。仅当主页面已接收剩余位移时，才优先用该速度吸附。
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (available.x == 0f || pager.currentPageOffsetFraction == 0f || pager.isScrollInProgress) {
@@ -221,6 +248,11 @@ private fun rememberMainSectionScrollConnection(
                     with(flingBehavior) { performFling(velocity) }
                 }
                 return Velocity(available.x, 0f)
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (!allowsHorizontalDelta(available.x)) return Velocity.Zero
+                return native.onPostFling(consumed, available)
             }
         }
     }
