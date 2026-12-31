@@ -239,6 +239,9 @@
     <string name="update_more">その他の操作</string>
     <string name="update_dialog_more">その他の更新オプション</string>
     <string name="update_new_version">v%1$s に更新できます</string>
+    <string name="update_whats_new">更新内容</string>
+    <string name="update_github_star_title">GitHub で Star を付けて応援</string>
+    <string name="update_github_star_summary">オープンソース開発の励みになります。プロジェクトページへ</string>
     <string name="update_view_page">更新ページを開く</string>
     <string name="update_skip_version">このバージョンを無視</string>
     <string name="update_not_now">後で</string>

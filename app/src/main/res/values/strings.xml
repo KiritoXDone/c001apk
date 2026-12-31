@@ -241,6 +241,9 @@
     <string name="update_more">更多操作</string>
     <string name="update_dialog_more">更多更新选项</string>
     <string name="update_new_version">v%1$s 更新可用</string>
+    <string name="update_whats_new">更新内容</string>
+    <string name="update_github_star_title">去 GitHub 点 Star 支持</string>
+    <string name="update_github_star_summary">开源不易，欢迎前往项目主页点亮 Star</string>
     <string name="update_view_page">跳转更新页</string>
     <string name="update_skip_version">忽略本次</string>
     <string name="update_not_now">暂不</string>

@@ -128,4 +128,36 @@ class AppUpdateDialogTest {
         compose.onNodeWithTag("menu_update_ignore").assertIsDisplayed()
         compose.onNodeWithTag("menu_update_release_page").assertIsDisplayed()
     }
+
+    @Test
+    fun githubStarButtonOpensProjectHomeWithoutDismissingDialog() {
+        var starClicks = 0
+        var dismissClicks = 0
+        val betaRelease = release.copy(
+            version = AppVersion(1, 10, 0, betaNumber = 2),
+            tag = "v1.10.0-beta.2",
+        )
+        compose.setContent {
+            C001apkComposeTheme(materialYou = false) {
+                AppUpdateDialog(
+                    release = betaRelease,
+                    download = UpdateState(),
+                    onConfirm = {},
+                    onIgnore = {},
+                    onOpenRelease = {},
+                    onDismiss = { dismissClicks++ },
+                    onOpenGitHub = { starClicks++ },
+                    currentVersion = "1.9.2",
+                )
+            }
+        }
+        compose.onNodeWithText("v1.9.2 → v1.10.0-beta.2").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.update_channel_test)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.update_whats_new)).assertIsDisplayed()
+        compose.onNodeWithTag("btn_update_github_star").assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            assertEquals(1, starClicks)
+            assertEquals(0, dismissClicks)
+        }
+    }
 }

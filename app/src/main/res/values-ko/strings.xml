@@ -239,6 +239,9 @@
     <string name="update_more">추가 작업</string>
     <string name="update_dialog_more">업데이트 옵션 더보기</string>
     <string name="update_new_version">v%1$s 업데이트 가능</string>
+    <string name="update_whats_new">새로운 기능</string>
+    <string name="update_github_star_title">GitHub에서 Star로 응원하기</string>
+    <string name="update_github_star_summary">무료 오픈소스 프로젝트입니다. 저장소에서 Star를 눌러 응원해 주세요</string>
     <string name="update_view_page">업데이트 페이지 열기</string>
     <string name="update_skip_version">이 버전 무시</string>
     <string name="update_not_now">나중에</string>

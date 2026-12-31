@@ -25,6 +25,7 @@ import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.c001apk.compose.BuildConfig
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.update.AppUpdates
 import com.example.c001apk.compose.logic.update.ReleaseInfo
@@ -37,6 +38,7 @@ import com.example.c001apk.compose.ui.component.MiuixMenuItem
 import com.example.c001apk.compose.ui.component.settings.BasicListItem
 import com.example.c001apk.compose.ui.component.settings.SwitchListItem
 import com.example.c001apk.compose.util.makeToast
+import com.example.c001apk.compose.util.openInBrowser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import top.yukonga.miuix.kmp.basic.Text
@@ -93,6 +95,10 @@ fun AppUpdateHost(model: AppUpdateViewModel = hiltViewModel()) {
                     } catch (_: RuntimeException) {
                         context.makeToast(cannotOpen)
                     }
+                },
+                onOpenGitHub = {
+                    // 跳转项目主页点 Star 后保留更新弹窗，方便用户返回后继续更新。
+                    context.openInBrowser("https://github.com/${BuildConfig.UPDATE_REPOSITORY}")
                 },
                 onDismiss = { updates.dismiss() },
             )

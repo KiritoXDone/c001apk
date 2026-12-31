@@ -241,6 +241,9 @@
     <string name="update_more">More actions</string>
     <string name="update_dialog_more">More update options</string>
     <string name="update_new_version">v%1$s update available</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_github_star_title">Star on GitHub</string>
+    <string name="update_github_star_summary">Open source — star the repo to support</string>
     <string name="update_view_page">Open update page</string>
     <string name="update_skip_version">Ignore this version</string>
     <string name="update_not_now">Not now</string>
