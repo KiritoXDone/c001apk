@@ -78,6 +78,16 @@ internal fun LazyListScope.appearancePreferences(
                 }
             }
             SelectionListItem(
+                leadingImageVector = MiuixIconVectors.iconStyle,
+                title = stringResource(R.string.settings_icon_style),
+                value = prefs.useSolarIcons,
+                selections = listOf(
+                    SelectionItem(stringResource(R.string.theme_type_default), false),
+                    SelectionItem(stringResource(R.string.icon_style_solar), true),
+                ),
+                onSelected = viewModel::setUseSolarIcons,
+            )
+            SelectionListItem(
                 leadingImageVector = MiuixIconVectors.lightDarkMode,
                 title = stringResource(R.string.settings_dark_theme),
                 value = prefs.themeMode,

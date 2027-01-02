@@ -14,11 +14,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.logic.accounts.SavedAccount
 import com.example.c001apk.compose.ui.component.*
+import com.example.c001apk.compose.ui.component.settings.BasicListItem
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
 import com.example.c001apk.compose.util.decodeCookieValue
 import top.yukonga.miuix.kmp.basic.*
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -58,20 +58,14 @@ internal fun AccountsContent(
         }
         item(key = "actions") {
             PreferenceGroup(modifier = Modifier.padding(top = 16.dp)) {
-                ArrowPreference(
-                    title = stringResource(R.string.accounts_add),
-                    summary = stringResource(R.string.accounts_add_summary),
+                BasicListItem(
+                    headlineText = stringResource(R.string.accounts_add),
+                    supportingText = stringResource(R.string.accounts_add_summary),
+                    leadingImageVector = MiuixIconVectors.addCircle,
                     enabled = !busy,
                     onClick = onLogin,
-                    startAction = { Icon(MiuixIconVectors.addCircle, null, Modifier.size(24.dp)) },
                 )
-                ArrowPreference(
-                    title = stringResource(R.string.accounts_guest),
-                    summary = stringResource(if (activeUid == null) R.string.accounts_guest_active else R.string.accounts_guest_summary),
-                    enabled = !busy && activeUid != null,
-                    onClick = onGuest,
-                    startAction = { Icon(MiuixIconVectors.contactsBook, null, Modifier.size(24.dp)) },
-                )
+                GuestModePreference(isCurrent = activeUid == null, busy = busy, onGuest = onGuest)
             }
             Text(
                 stringResource(R.string.accounts_local_notice),
@@ -86,6 +80,20 @@ internal fun AccountsContent(
             }
         }
     }
+}
+
+@Composable
+internal fun GuestModePreference(isCurrent: Boolean, busy: Boolean, onGuest: () -> Unit) {
+    BasicListItem(
+        headlineText = stringResource(R.string.accounts_guest),
+        supportingText = stringResource(if (isCurrent) R.string.accounts_guest_active else R.string.accounts_guest_summary),
+        leadingImageVector = MiuixIconVectors.guest,
+        trailingContent = if (isCurrent) {
+            { Icon(MiuixIconVectors.ok, contentDescription = null, tint = MiuixTheme.colorScheme.primary) }
+        } else null,
+        enabled = !busy,
+        onClick = if (isCurrent) null else onGuest,
+    )
 }
 
 @Composable

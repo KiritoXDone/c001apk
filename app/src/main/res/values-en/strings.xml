@@ -67,6 +67,7 @@
     <string name="settings_material_you">Use system colors</string>
     <string name="settings_theme_color">Theme color</string>
     <string name="settings_palette_style">Palette style</string>
+    <string name="settings_icon_style">Icon style</string>
     <string name="settings_dark_theme">Dark theme</string>
     <string name="settings_pure_black">Pure black background</string>
     <string name="settings_dim_images">Dim images</string>

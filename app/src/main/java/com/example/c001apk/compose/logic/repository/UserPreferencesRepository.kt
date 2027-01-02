@@ -213,6 +213,8 @@ constructor(
 
     suspend fun setPaletteStyle(value: Int) = userPreferencesDataSource.setPaletteStyle(value)
 
+    suspend fun setUseSolarIcons(value: Boolean) = userPreferencesDataSource.setUseSolarIcons(value)
+
     suspend fun setHapticFeedback(value: Boolean) =
         userPreferencesDataSource.setHapticFeedback(value)
 

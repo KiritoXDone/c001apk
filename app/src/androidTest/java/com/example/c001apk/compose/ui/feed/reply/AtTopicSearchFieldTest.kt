@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.feed.reply
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,6 +12,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.R
+import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
@@ -53,20 +56,29 @@ class AtTopicSearchFieldTest {
     fun searchInputAndClearUpdateKeyword() {
         var keyword by mutableStateOf("")
         val changes = mutableListOf<String>()
+        var preferences by mutableStateOf(UserPreferencesCompat.default())
         compose.setContent {
-            C001apkComposeTheme(materialYou = false) {
-                AtTopicSearchField(keyword = keyword, title = "搜索用户") {
-                    keyword = it
-                    changes.add(it)
+            CompositionLocalProvider(LocalUserPreferences provides preferences) {
+                C001apkComposeTheme(materialYou = false) {
+                    AtTopicSearchField(keyword = keyword, title = "搜索用户") {
+                        keyword = it
+                        changes.add(it)
+                    }
                 }
             }
         }
-        compose.onNodeWithTag("at_search_field").performTextInput("C++")
         val clear = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.search_clear)
-        compose.onNodeWithContentDescription(clear).assertIsDisplayed().performClick()
-        compose.runOnIdle {
-            assertEquals("", keyword)
-            assertEquals(listOf("C++", ""), changes)
+        for (solar in listOf(false, true)) {
+            compose.runOnIdle {
+                preferences = preferences.copy(useSolarIcons = solar)
+                changes.clear()
+            }
+            compose.onNodeWithTag("at_search_field").performTextInput("C++")
+            compose.onNodeWithContentDescription(clear).assertIsDisplayed().performClick()
+            compose.runOnIdle {
+                assertEquals("", keyword)
+                assertEquals(listOf("C++", ""), changes)
+            }
         }
     }
 }

@@ -46,7 +46,7 @@ import com.example.c001apk.compose.ui.search.SearchContentScreen
 import com.example.c001apk.compose.ui.search.SearchFeedType
 import com.example.c001apk.compose.ui.search.SearchOrderType
 import com.example.c001apk.compose.ui.search.SearchType
-import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
+import com.example.c001apk.compose.ui.theme.C001apkViewTheme
 import com.example.c001apk.compose.util.CookieUtil
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
@@ -73,16 +73,7 @@ class AtTopicActivity : ComponentActivity() {
         enableEdgeToEdge()
         val type = intent.getStringExtra("type") ?: "user"
         setContent {
-            C001apkComposeTheme(
-                darkTheme = CookieUtil.isDarkMode,
-                themeType = CookieUtil.themeType,
-                seedColor = CookieUtil.seedColor,
-                materialYou = CookieUtil.materialYou,
-                pureBlack = CookieUtil.pureBlack,
-                paletteStyle = CookieUtil.paletteStyle,
-                fontScale = CookieUtil.fontScale,
-                contentScale = CookieUtil.contentScale,
-            ) {
+            C001apkViewTheme {
                 val names = if (type == "topic") emptyMap()
                 else viewModel.remarkNames.collectAsStateWithLifecycle(initialValue = emptyMap()).value
                 CompositionLocalProvider(LocalUserRemarks provides names) {

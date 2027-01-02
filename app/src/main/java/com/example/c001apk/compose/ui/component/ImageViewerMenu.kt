@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,13 +23,13 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
 
-internal enum class ImageAction(@StringRes val titleRes: Int, val icon: ImageVector) {
-    LOAD_ORIGINAL(R.string.image_viewer_original, MiuixIconVectors.hd),
-    SAVE_IMAGE(R.string.image_save, MiuixIconVectors.download),
-    SAVE_LIVE_PHOTO(R.string.image_save_live, MiuixIconVectors.motionPhoto),
-    SAVE_ALL(R.string.image_save_all, MiuixIconVectors.layers),
-    SHARE(R.string.image_share, MiuixIconVectors.share),
-    COPY_URL(R.string.image_copy_url, MiuixIconVectors.link),
+internal enum class ImageAction(@StringRes val titleRes: Int, val icon: @Composable () -> ImageVector) {
+    LOAD_ORIGINAL(R.string.image_viewer_original, { MiuixIconVectors.hd }),
+    SAVE_IMAGE(R.string.image_save, { MiuixIconVectors.download }),
+    SAVE_LIVE_PHOTO(R.string.image_save_live, { MiuixIconVectors.motionPhoto }),
+    SAVE_ALL(R.string.image_save_all, { MiuixIconVectors.layers }),
+    SHARE(R.string.image_share, { MiuixIconVectors.share }),
+    COPY_URL(R.string.image_copy_url, { MiuixIconVectors.link }),
 }
 
 internal fun showImageViewerMenu(
@@ -63,7 +64,7 @@ internal fun showImageViewerMenu(
                         actions.forEach { action ->
                             MiuixMenuItem(
                                 text = { Text(stringResource(action.titleRes)) },
-                                leadingIcon = { Icon(action.icon, null, Modifier.size(24.dp)) },
+                                leadingIcon = { Icon(action.icon(), null, Modifier.size(24.dp)) },
                                 onClick = {
                                     selection = action
                                     expanded = false

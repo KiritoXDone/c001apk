@@ -30,6 +30,7 @@ class BarPreferencesTest {
         for (preferences in listOf(fresh, existing, legacy)) {
             assertFalse(preferences.floatingNavigationBar)
             assertFalse(preferences.useFloatingFeedReplyButton)
+            assertFalse(preferences.useSolarIcons)
             assertEquals(TopBarStyle.OS4, preferences.topBarStyle)
             assertNull(preferences.bottomBarStyle)
             assertEquals(BottomBarStyle.OS4, preferences.effectiveBottomBarStyle)
@@ -146,6 +147,7 @@ class BarPreferencesTest {
             repository.setPinCategoryTabsOnly(false)
             repository.setBlurBars(true)
             repository.setUseFloatingFeedReplyButton(true)
+            repository.setUseSolarIcons(true)
             for (topStyle in TopBarStyle.entries) {
                 repository.setTopBarStyle(topStyle)
                 for (bottomStyle in BottomBarStyle.entries) {
@@ -199,11 +201,14 @@ class BarPreferencesTest {
             assertEquals(1.2f, restored.fontScale)
             assertFalse(restored.pinCategoryTabsOnly)
             assertTrue(restored.useFloatingFeedReplyButton)
+            assertTrue(restored.useSolarIcons)
 
             val reopenedRepository = UserPreferencesRepository(UserPreferencesDataSource(reopened))
             reopenedRepository.setUseFloatingFeedReplyButton(false)
+            reopenedRepository.setUseSolarIcons(false)
             val updated = UserPreferencesCompat(UserPreferences.parseFrom(file.readBytes()))
             assertFalse(updated.useFloatingFeedReplyButton)
+            assertFalse(updated.useSolarIcons)
             assertEquals(BottomBarStyle.OS4, updated.bottomBarStyle)
             assertEquals(TopBarStyle.Classic, updated.topBarStyle)
         } finally {

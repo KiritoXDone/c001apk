@@ -51,6 +51,12 @@ fun LicenseScreen(
 private val licenseList =
     listOf(
         LicenseItem(
+            "480 Design",
+            "Solar Icons (adapted vectors)",
+            "https://www.figma.com/community/file/1166831539721848736",
+            LicenseType.CCBY4,
+        ),
+        LicenseItem(
             "commonmark-java contributors",
             "CommonMark",
             "https://github.com/commonmark/commonmark-java",

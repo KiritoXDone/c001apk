@@ -10,6 +10,7 @@ import android.widget.BaseAdapter
 import android.widget.ImageView
 import androidx.appcompat.content.res.AppCompatResources
 import com.example.c001apk.compose.R
+import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.dp
 
 
@@ -38,7 +39,9 @@ class EmojiGridAdapter(
                 LayoutInflater.from(parent.context).inflate(R.layout.item_emoji, parent, false)
             val imageView: ImageView = view.findViewById(R.id.imageView)
 
-            imageView.setImageResource(emoji?.second ?: R.drawable.outline_backspace_24)
+            imageView.setImageResource(
+                emoji?.second ?: if (CookieUtil.useSolarIcons) R.drawable.solar_backspace else R.drawable.outline_backspace_24,
+            )
             view.contentDescription = emoji?.first ?: view.context.getString(R.string.emoji_delete)
             emoji?.first?.let {
                 view.background =

@@ -62,6 +62,7 @@ import com.example.c001apk.compose.util.CookieUtil.showEmoji
 import com.example.c001apk.compose.util.CookieUtil.showSquare
 import com.example.c001apk.compose.util.CookieUtil.szlmId
 import com.example.c001apk.compose.util.CookieUtil.themeType
+import com.example.c001apk.compose.util.CookieUtil.useSolarIcons
 import com.example.c001apk.compose.util.CookieUtil.userAgent
 import com.example.c001apk.compose.util.CookieUtil.versionCode
 import com.example.c001apk.compose.util.CookieUtil.versionName
@@ -238,6 +239,7 @@ class MainActivity : ComponentActivity() {
                 isDarkMode = preferences.isDarkMode()
                 themeType = preferences.themeType
                 paletteStyle = preferences.paletteStyle
+                useSolarIcons = preferences.useSolarIcons
                 seedColor = preferences.seedColor
                 pureBlack = preferences.pureBlack
                 fontScale = preferences.fontScale

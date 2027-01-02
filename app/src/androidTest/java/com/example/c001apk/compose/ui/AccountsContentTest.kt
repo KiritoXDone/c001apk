@@ -2,11 +2,17 @@ package com.example.c001apk.compose.ui
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.accounts.SavedAccount
+import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.accounts.AccountsContent
+import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -50,6 +56,30 @@ class AccountsContentTest {
         }
         compose.onNodeWithText("林间晚风").performClick()
         compose.runOnIdle { assertEquals("100002", selected) }
+    }
+
+    @Test
+    fun solarGuestEntryChangesFromActionToCurrentStatus() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val activeUid = mutableStateOf<String?>("100001")
+        val accounts = listOf(SavedAccount("100001", "山间来信", "test-token"))
+        val preferences = UserPreferencesCompat.default().copy(useSolarIcons = true)
+        compose.setContent {
+            CompositionLocalProvider(LocalUserPreferences provides preferences) {
+                C001apkComposeTheme {
+                    AccountsContent(
+                        accounts, activeUid.value, false, null, PaddingValues(), rememberLazyListState(),
+                        onLogin = {}, onGuest = { activeUid.value = null }, onSelect = {}, onRemove = {},
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.accounts_current)).assertIsDisplayed()
+        val guest = compose.onNodeWithText(context.getString(R.string.accounts_guest))
+        guest.performClick()
+        compose.onNodeWithText(context.getString(R.string.accounts_guest_active)).assertIsDisplayed()
+        guest.assertHasNoClickAction()
+        compose.onNodeWithText(context.getString(R.string.accounts_current)).assertDoesNotExist()
     }
 
     @Test fun guestWithoutSavedAccountsCanStillAddAnAccount() {

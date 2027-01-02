@@ -1,0 +1,11 @@
+Solar Icons — 480 Design
+https://www.figma.com/community/file/1166831539721848736
+
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+图标数据来自 Iconify 的 Solar 图标集：
+https://github.com/iconify/icon-sets/blob/master/json/solar.json
+
+选用 Line Duotone 和 Bold Duotone 图标，转换为 Android 矢量，
+调整光学尺寸、居中偏移和描边宽度，并跟随应用主题着色。

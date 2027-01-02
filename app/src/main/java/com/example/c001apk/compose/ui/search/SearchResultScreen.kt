@@ -228,7 +228,7 @@ fun SearchResultScreen(
                 },
                 onBackClick = onBackClick,
                 subtitle = subtitle,
-                scopeIcon = scopeMeta?.icon,
+                scopeIcon = scopeMeta?.let { it.icon() },
                 actions = {
                     MiuixCascadingMenu(
                         entries = listOf(filterMenu),

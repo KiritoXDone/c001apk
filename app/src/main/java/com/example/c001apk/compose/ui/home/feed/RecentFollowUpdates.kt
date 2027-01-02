@@ -131,7 +131,7 @@ internal fun RecentFollowUpdatesSheet(
                             )
                             if (isUser && entity.isSpecialFollow) {
                                 Icon(
-                                    MiuixIconVectors.favoritesFill,
+                                    MiuixIconVectors.specialFollow,
                                     stringResource(R.string.follow_special),
                                     Modifier.padding(start = 4.dp).size(14.dp),
                                     tint = Color(0xFFFFB300),

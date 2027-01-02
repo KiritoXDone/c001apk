@@ -1,6 +1,7 @@
 package com.example.c001apk.compose.ui.contentfilter
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.filter.FilterKind
@@ -23,6 +24,7 @@ internal val FilterScope.titleRes: Int
         FilterScope.USER -> R.string.label_user_card
     }
 
+@get:Composable
 internal val FilterKind.icon: ImageVector
     get() = when (this) {
         FilterKind.TEXT -> MiuixIconVectors.filter
@@ -30,6 +32,7 @@ internal val FilterKind.icon: ImageVector
         FilterKind.TOPIC -> MiuixIconVectors.tags
     }
 
+@get:Composable
 internal val FilterScope.icon: ImageVector
     get() = when (this) {
         FilterScope.FEED -> MiuixIconVectors.notes

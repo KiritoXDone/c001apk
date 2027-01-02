@@ -396,6 +396,12 @@ constructor(
         }
     }
 
+    fun setUseSolarIcons(value: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setUseSolarIcons(value)
+        }
+    }
+
     fun setHapticFeedback(value: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setHapticFeedback(value)

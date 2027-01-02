@@ -23,6 +23,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.accounts.SavedAccount
 import com.example.c001apk.compose.ui.accounts.AccountsViewModel
+import com.example.c001apk.compose.ui.accounts.GuestModePreference
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.GroupedListItem
 import com.example.c001apk.compose.ui.component.MiuixBottomSheet
@@ -105,16 +106,10 @@ internal fun ProfileAccountSwitcher(
                             enabled = !model.busy,
                             onClick = closeAndLogin,
                         )
-                        BasicListItem(
-                            headlineText = stringResource(R.string.accounts_guest),
-                            supportingText = if (accountId == null) stringResource(R.string.accounts_guest_active) else null,
-                            leadingImageVector = MiuixIconVectors.contactsCircle,
-                            enabled = !model.busy && accountId != null,
-                            onClick = model::guest,
-                        )
+                        GuestModePreference(isCurrent = accountId == null, busy = model.busy, onGuest = model::guest)
                         BasicListItem(
                             headlineText = stringResource(R.string.settings_accounts),
-                            leadingImageVector = MiuixIconVectors.contactsBook,
+                            leadingImageVector = MiuixIconVectors.manageAccounts,
                             enabled = !model.busy,
                             onClick = {
                                 onDismiss()
@@ -137,14 +132,14 @@ internal fun ProfileAccountSwitcher(
 }
 
 @Composable
-internal fun ProfileAvatar(url: String, size: Dp) {
+internal fun ProfileAvatar(url: String, size: Dp, isGuest: Boolean = false) {
     val colors = MiuixTheme.colorScheme
     Box(
         modifier = Modifier.size(size).clip(CircleShape).background(colors.secondaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            MiuixIconVectors.contactsCircle,
+            if (isGuest) MiuixIconVectors.guest else MiuixIconVectors.contactsCircle,
             contentDescription = null,
             modifier = Modifier.size(size * 0.62f),
             tint = colors.onSecondaryContainer,

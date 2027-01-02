@@ -285,7 +285,7 @@ private fun SearchScopeLine(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(
-            imageVector = meta.icon,
+            imageVector = meta.icon(),
             contentDescription = null,
             modifier = Modifier.size(14.dp),
             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,

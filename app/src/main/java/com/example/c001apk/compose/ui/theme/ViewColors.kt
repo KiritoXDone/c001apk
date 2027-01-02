@@ -43,6 +43,7 @@ fun C001apkViewTheme(shouldStyleSystemBars: Boolean = true, content: @Composable
     val preferences =
         UserPreferencesCompat.default()
             .copy(
+                useSolarIcons = CookieUtil.useSolarIcons,
                 hapticFeedback = CookieUtil.hapticFeedback,
                 hapticStrength = CookieUtil.hapticStrength,
                 customHaptics = CookieUtil.customHaptics,

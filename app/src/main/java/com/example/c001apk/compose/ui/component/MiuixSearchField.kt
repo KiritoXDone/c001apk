@@ -368,7 +368,7 @@ private fun SearchFieldClearButton(value: String, enabled: Boolean, onClear: () 
     ) {
         val contentDescription = stringResource(R.string.search_clear)
         val modifier = Modifier.padding(end = 6.dp)
-        if (enabled) {
+        if (enabled && !MiuixIconVectors.isSolar) {
             SearchClearButton(
                 onClick = onClear,
                 modifier = modifier.size(34.dp),
@@ -378,7 +378,7 @@ private fun SearchFieldClearButton(value: String, enabled: Boolean, onClear: () 
             IconButton(
                 onClick = onClear,
                 modifier = modifier,
-                enabled = false,
+                enabled = enabled,
                 backgroundColor = Color.Transparent,
                 minHeight = 34.dp,
                 minWidth = 34.dp,

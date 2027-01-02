@@ -89,12 +89,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
-internal enum class SettingsSection(@param:StringRes val titleRes: Int, val icon: ImageVector) {
-    Appearance(R.string.settings_section_appearance, MiuixIconVectors.theme),
-    Content(R.string.settings_section_content, MiuixIconVectors.notes),
-    Privacy(R.string.settings_section_privacy, MiuixIconVectors.privacyProtectionWatermark),
-    Storage(R.string.settings_section_storage, MiuixIconVectors.folder),
-    Device(R.string.settings_section_device, MiuixIconVectors.phoneBackupRestore),
+internal enum class SettingsSection(@param:StringRes val titleRes: Int, val icon: @Composable () -> ImageVector) {
+    Appearance(R.string.settings_section_appearance, { MiuixIconVectors.theme }),
+    Content(R.string.settings_section_content, { MiuixIconVectors.notes }),
+    Privacy(R.string.settings_section_privacy, { MiuixIconVectors.privacyProtectionWatermark }),
+    Storage(R.string.settings_section_storage, { MiuixIconVectors.folder }),
+    Device(R.string.settings_section_device, { MiuixIconVectors.phoneBackupRestore }),
 }
 
 /** Created by bggRGjQaUbCoE on 2024/5/30 */
@@ -298,7 +298,7 @@ fun SettingsScreen(
                                     PreferenceGroup {
                                         BasicListItem(
                                             headlineText = sectionTitles.getValue(section),
-                                            leadingImageVector = section.icon,
+                                            leadingImageVector = section.icon(),
                                             holdDownState = wide && activeSection == section,
                                             onClick = {
                                                 if (wide) wideSection = section
@@ -324,7 +324,7 @@ fun SettingsScreen(
                                     BasicListItem(
                                         headlineText = sectionTitles.getValue(section),
                                         supportingText = matchedSummary,
-                                        leadingImageVector = section.icon,
+                                        leadingImageVector = section.icon(),
                                         holdDownState = wide && activeSection == section,
                                         onClick = {
                                             if (wide) wideSection = section
@@ -376,7 +376,7 @@ fun SettingsScreen(
                             item(key = "accounts") {
                                 BasicListItem(
                                     headlineText = accountsLabel,
-                                    leadingImageVector = MiuixIconVectors.contactsBook,
+                                    leadingImageVector = MiuixIconVectors.manageAccounts,
                                     onClick = {
                                         closeSearch()
                                         onAccountsClick()

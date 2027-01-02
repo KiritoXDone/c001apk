@@ -26,19 +26,25 @@ CommonMark 0.30.0 与 GFM 表格、删除线、任务列表扩展遵循 BSD 3-Cl
 
 登录密码框使用 Compose 原生 `BasicSecureTextField`；`LoginPasswordField.kt` 的边框、浮动标签布局与动画适配同一固定版本 `TextField.kt` 的装饰部分，沿用 Apache-2.0。普通输入框使用 Miuix 的 `TextFieldState` 重载，输入限制通过 `InputTransformation` 处理。
 
-应用侧保留带标题内容和自定义 inset 的紧凑顶栏、搜索选区及访问 ID 焦点保护、可滚动的 OS4 标签轨道和底栏回退颜色。启用的搜索清除动作使用 `SearchClearButton`，禁用时使用支持禁用语义的 `IconButton`。单选设置使用原生 `GlassDropdownPreference`；Glass 菜单在根 Scaffold 上使用原生弹层、材质、图标变形与级联菜单，独立 Dialog 中的菜单保留窗口宿主。顶栏菜单按钮保持高亮至弹层退出结束。卡片、列表和对话框的菜单按钮只在点按时提供反馈，卡片和列表的玻璃弹层按按钮位置展开，按钮本身保持原位。菜单行通过 `MiuixIndication` 提供按压反馈。
+应用侧保留带标题内容和自定义 inset 的紧凑顶栏、搜索选区及访问 ID 焦点保护、可滚动的 OS4 标签轨道和底栏回退颜色。默认风格下启用的搜索清除动作使用 `SearchClearButton`，Solar 风格或禁用时使用 `IconButton`。单选设置使用原生 `GlassDropdownPreference`；Glass 菜单在根 Scaffold 上使用原生弹层、材质、图标变形与级联菜单，独立 Dialog 中的菜单保留窗口宿主。顶栏菜单按钮保持高亮至弹层退出结束。卡片、列表和对话框的菜单按钮只在点按时提供反馈，卡片和列表的玻璃弹层按按钮位置展开，按钮本身保持原位。菜单行通过 `MiuixIndication` 提供按压反馈。
 
 顶部三点菜单的锚点接线对照同版本 example 的 `MainPage.kt`：按钮使用 `glassPopupAnchor`，图标使用 `glassPopupAnchorContent`，弹层复用同一个 `rememberGlassPopupAnchor`。动态详情、应用、话题、用户资料、聊天与网页页的触发按钮和菜单分别位于同一 `MiuixMenuBox` 内；OS4 展开和关闭期间保留玻璃按钮，定位与变形交给原生 `GlassTransformPopup`，不把外侧间距计入按钮锚点。搜索页沿用已有级联菜单锚点。
 
-应用动作与设置图标使用该版本的 `MiuixIcons.Symbol`。`MiuixIconVectors` 将符号缓存为导航和列表组件所需的 `ImageVector`。搜索清除沿用原生 `SearchClearButton`。更多菜单使用 `More` 三点，收藏、私信和阅读分栏分别使用书签、信封和分栏图标。评论数、回复操作及评论筛选使用 `Messages` 气泡，私信使用 `Email`。AI 摘要使用 `AiSummary`，官方 AI 助手使用 `Ai`。
+默认风格的应用动作与设置图标使用该版本的 `MiuixIcons.Symbol`。`MiuixIconVectors` 按当前风格提供缓存的 `ImageVector`。更多菜单使用 `More` 三点，收藏、私信和阅读分栏分别使用书签、信封和分栏图标。评论数、回复操作及评论筛选使用 `Messages` 气泡，私信使用 `Email`。AI 摘要使用 `AiSummary`，官方 AI 助手使用 `Ai`。
 
-图标使用符号默认字重。“我的”页入口使用单色图标，常去使用 `MapAlbum`。点赞操作未选中时使用原生线性 `Like`，选中时使用原生填充 `LikeFill` 并以主题色突出。主导航「我的」使用 `ContactsCircleFill`，选中状态通过颜色与原生指示器表达。设置前置图标统一使用线性符号、28 dp 尺寸、8 dp 尾部留白与 `onBackground` 前景色，禁用时跟随 `disabledOnSecondaryVariant`。
+默认风格使用符号默认字重。“我的”页入口使用单色图标，常去使用 `MapAlbum`。点赞操作未选中时使用原生线性 `Like`，选中时使用原生填充 `LikeFill` 并以主题色突出。主导航「我的」使用 `ContactsCircleFill`，选中状态通过颜色与原生指示器表达。设置前置图标统一使用线性符号、28 dp 尺寸、8 dp 尾部留白与 `onBackground` 前景色，禁用时跟随 `disabledOnSecondaryVariant`。
 
 传统图片占位 Drawable 使用 `res/drawable/miuix_refresh.xml`，路径与变换直接转换自 Miuix rc02 的 `Glass.Regular.Refresh`，保留上游版权与 Apache-2.0 声明。排序手柄与投票勾号分别使用原生 `Menu` 和 `Ok`，交互和选择语义仍由所在控件提供。
 
 浏览历史入口与记录浏览历史开关使用原生线性 `Clock`。搜索历史、最近提及和云端历史记录占位使用填充的 `ClockFill`。
 
 回复工具栏的 `outline_image_24.xml` 和正文图片占位的 `ic_photo.xml` 均转换自 Miuix rc02 的 `Glass.Regular.ImageFill`，保留原有资源名和上游版权声明。
+
+## Solar 图标
+
+在“设置 → 外观 → 图标风格”中选择“默认”或“Solar”。[Solar Icons](https://www.figma.com/community/file/1166831539721848736) 由 480 Design 创作，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。[来源与改动说明](../app/src/main/assets/licenses/SolarIcons-CC-BY-4.0.txt) 随应用分发。
+
+图形取自 [Iconify 的 Solar 数据](https://github.com/iconify/icon-sets/blob/master/json/solar.json)，使用 24 × 24 视口，以默认图标为基准校准轮廓、居中和描边。仅底栏选中项使用 Bold Duotone，其余使用 Line Duotone，已点赞状态通过主题色突出。游客模式使用帽子与眼镜，账号管理使用带齿轮的人像。矢量随包提供，使用现有组件的尺寸和主题色。
 
 ## BoxProxy 界面适配
 

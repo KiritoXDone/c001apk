@@ -101,7 +101,7 @@ internal fun MessageScreen(
                         modifier = Modifier.testTag("profile_header"),
                     ) {
                         Icon(
-                            MiuixIconVectors.contactsCircle,
+                            if (accountId == null) MiuixIconVectors.guest else MiuixIconVectors.contactsCircle,
                             contentDescription = stringResource(R.string.accounts_switch),
                             modifier = Modifier.size(24.dp),
                         )

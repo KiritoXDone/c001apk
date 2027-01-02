@@ -1,5 +1,8 @@
 package com.example.c001apk.compose.ui.component
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -107,110 +110,127 @@ import top.yukonga.miuix.kmp.icon.symbol.Update
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
-// 导航和设置项接收 ImageVector，同一符号只转换一次。
-internal object MiuixIconVectors {
-    val add by vector { MiuixIcons.Symbol.Add }
-    val addCircle by vector { MiuixIcons.Symbol.AddCircle }
-    val ai by vector { MiuixIcons.Symbol.Ai }
-    val aiSummary by vector { MiuixIcons.Symbol.AiSummary }
-    val appData by vector { MiuixIcons.Symbol.AppData }
-    val appSettings by vector { MiuixIcons.Symbol.SettingsFill }
-    val awareness by vector { MiuixIcons.Symbol.Awareness }
-    val background by vector { MiuixIcons.Symbol.Background }
-    val backup by vector { MiuixIcons.Symbol.Backup }
-    val blocklist by vector { MiuixIcons.Symbol.Blocklist }
-    val bookmark by vector { MiuixIcons.Symbol.Bookmark }
-    val bottomSplitScreen2 by vector { MiuixIcons.Symbol.BottomSplitScreen }
-    val chevronBackward by vector { MiuixIcons.Symbol.ChevronBackward }
-    val chevronForward by vector { MiuixIcons.Symbol.ChevronForward }
-    val close1 by vector { MiuixIcons.Symbol.Close }
-    val close2 by vector { MiuixIcons.Symbol.Power }
-    val closeSetCircleBottom by vector { MiuixIcons.Symbol.CloseSmall }
-    val collapseList by vector { MiuixIcons.Symbol.CollapseList }
-    val colorFilter by vector { MiuixIcons.Symbol.ColorFilter }
-    val contacts by vector { MiuixIcons.Symbol.Contacts }
-    val contactsBook by vector { MiuixIcons.Symbol.ContactsCircle }
-    val contactsCircle by vector { MiuixIcons.Symbol.ContactsCircleFill }
-    val copy by vector { MiuixIcons.Symbol.Copy }
-    val delete by vector { MiuixIcons.Symbol.Delete }
-    val desktop by vector { MiuixIcons.Symbol.Home }
-    val document by vector { MiuixIcons.Symbol.Document }
-    val download by vector { MiuixIcons.Symbol.Download }
-    val edit by vector { MiuixIcons.Symbol.Edit }
-    val editSubtitle by vector { MiuixIcons.Symbol.EditSubtitle }
-    val email by vector { MiuixIcons.Symbol.Email }
-    val eyeProtection by vector { MiuixIcons.Symbol.EyeProtection }
-    val favorites by vector { MiuixIcons.Symbol.Favorites }
-    val favoritesFill by vector { MiuixIcons.Symbol.FavoritesFill }
-    val file by vector { MiuixIcons.Symbol.File }
-    val filter by vector { MiuixIcons.Symbol.Filter }
-    val folder by vector { MiuixIcons.Symbol.Folder }
-    val forward by vector { MiuixIcons.Symbol.Forward }
-    val gift by vector { MiuixIcons.Symbol.Gift }
-    val globalVpn by vector { MiuixIcons.Symbol.GlobalVpn }
-    val gridView by vector { MiuixIcons.Symbol.GridView }
-    val hd by vector { MiuixIcons.Symbol.Hd }
-    val help by vector { MiuixIcons.Symbol.Help }
-    val hide by vector { MiuixIcons.Symbol.Hide }
-    val homeScreen by vector { MiuixIcons.Symbol.HomeFill }
-    val idCard by vector { MiuixIcons.Symbol.IdCard }
-    val image by vector { MiuixIcons.Symbol.Image }
-    val info by vector { MiuixIcons.Symbol.Info }
-    val install by vector { MiuixIcons.Symbol.Install }
-    val layers by vector { MiuixIcons.Symbol.Layers }
-    val leftSplitScreen1 by vector { MiuixIcons.Symbol.LeftSplitScreenFill }
-    val lightDarkMode by vector { MiuixIcons.Symbol.LightDarkMode }
-    val like by vector { MiuixIcons.Symbol.Like }
-    val likeSelected by vector { MiuixIcons.Symbol.LikeFill }
-    val link by vector { MiuixIcons.Symbol.Link }
-    val listView by vector { MiuixIcons.Symbol.ListView }
-    val lock by vector { MiuixIcons.Symbol.Lock }
-    val mapAlbum by vector { MiuixIcons.Symbol.MapAlbum }
-    val menu by vector { MiuixIcons.Symbol.Menu }
-    val more by vector { MiuixIcons.Symbol.More }
-    val motionPhoto by vector { MiuixIcons.Symbol.MotionPhoto }
-    val myDevice by vector { MiuixIcons.Symbol.MyDevice }
-    val notes by vector { MiuixIcons.Symbol.Notes }
-    val notifications by vector { MiuixIcons.Symbol.Notifications }
-    val ok by vector { MiuixIcons.Symbol.Ok }
-    val openWithOtherApp by vector { MiuixIcons.Symbol.OpenWithOtherApp }
-    val phoneBackupRestore by vector { MiuixIcons.Symbol.PhoneBackupRestore }
-    val pin by vector { MiuixIcons.Symbol.Pin }
-    val privacyProtectionWatermark by vector { MiuixIcons.Symbol.Shield }
-    val processor by vector { MiuixIcons.Symbol.Processor }
-    val recent by vector { MiuixIcons.Symbol.ClockFill }
-    val refresh by vector { MiuixIcons.Symbol.Refresh }
-    val remove2 by vector { MiuixIcons.Symbol.RemoveCircle }
-    val removeContact by vector { MiuixIcons.Symbol.RemoveContact }
-    val reply by vector { MiuixIcons.Symbol.Messages }
-    val report by vector { MiuixIcons.Symbol.Report }
-    val reset by vector { MiuixIcons.Symbol.Reset }
-    val rotateLeft by vector { MiuixIcons.Symbol.RotateLeft }
-    val schedule by vector { MiuixIcons.Symbol.Schedule }
-    val scheduleManagement by vector { MiuixIcons.Symbol.ScheduleManagement }
-    val screenSize by vector { MiuixIcons.Symbol.ScreenSize }
-    val search by vector { MiuixIcons.Symbol.Search }
-    val security2 by vector { MiuixIcons.Symbol.SecurityCheck }
-    val send by vector { MiuixIcons.Symbol.Send }
-    val settings by vector { MiuixIcons.Symbol.Settings }
-    val share by vector { MiuixIcons.Symbol.Share }
-    val sharedMembers by vector { MiuixIcons.Symbol.SharedMembers }
-    val show by vector { MiuixIcons.Symbol.Show }
-    val sidebar by vector { MiuixIcons.Symbol.Sidebar }
-    val signalStrength by vector { MiuixIcons.Symbol.SignalStrength }
-    val slideshow by vector { MiuixIcons.Symbol.Slideshow }
-    val smile by vector { MiuixIcons.Symbol.Smile }
-    val sort1 by vector { MiuixIcons.Symbol.Sort }
-    val subnetMask by vector { MiuixIcons.Symbol.SubnetMask }
-    val tags by vector { MiuixIcons.Symbol.Tags }
-    val theme by vector { MiuixIcons.Symbol.Theme }
-    val timeLapse by vector { MiuixIcons.Symbol.TimeLapse }
-    val topSplitScreen2 by vector { MiuixIcons.Symbol.TopSplitScreen }
-    val translate by vector { MiuixIcons.Symbol.Translate }
-    val tune by vector { MiuixIcons.Symbol.Tune }
-    val update by vector { MiuixIcons.Symbol.Update }
-    val waiting by vector { MiuixIcons.Symbol.Clock }
+internal val LocalMiuixIconSet = compositionLocalOf { MiuixIconSet.Default }
 
-    private fun vector(symbol: () -> VariableSymbol): Lazy<ImageVector> =
-        lazy { symbol().toImageVector(defaultSize = 28.dp) }
+internal val MiuixIconVectors: MiuixIconSet
+    @Composable @ReadOnlyComposable get() = LocalMiuixIconSet.current
+
+// 两套图标分别按需构建，切换风格时复用已解析的矢量。
+internal class MiuixIconSet private constructor(val isSolar: Boolean) {
+    val add by vector(SolarIcons::add) { MiuixIcons.Symbol.Add }
+    val addCircle by vector(SolarIcons::addCircle) { MiuixIcons.Symbol.AddCircle }
+    val ai by vector(SolarIcons::ai) { MiuixIcons.Symbol.Ai }
+    val aiSummary by vector(SolarIcons::aiSummary) { MiuixIcons.Symbol.AiSummary }
+    val appData by vector(SolarIcons::appData) { MiuixIcons.Symbol.AppData }
+    val appSettings by vector({ settings }) { MiuixIcons.Symbol.SettingsFill }
+    val awareness by vector(SolarIcons::awareness) { MiuixIcons.Symbol.Awareness }
+    val background by vector(SolarIcons::background) { MiuixIcons.Symbol.Background }
+    val backup by vector(SolarIcons::backup) { MiuixIcons.Symbol.Backup }
+    val blocklist by vector(SolarIcons::blocklist) { MiuixIcons.Symbol.Blocklist }
+    val bookmark by vector(SolarIcons::bookmark) { MiuixIcons.Symbol.Bookmark }
+    val bottomSplitScreen2 by vector(SolarIcons::bottomSplitScreen2) { MiuixIcons.Symbol.BottomSplitScreen }
+    val chevronBackward by vector(SolarIcons::chevronBackward) { MiuixIcons.Symbol.ChevronBackward }
+    val chevronForward by vector(SolarIcons::chevronForward) { MiuixIcons.Symbol.ChevronForward }
+    val close1 by vector(SolarIcons::close1) { MiuixIcons.Symbol.Close }
+    val close2 by vector(SolarIcons::close2) { MiuixIcons.Symbol.Power }
+    val closeSetCircleBottom by vector({ close1 }) { MiuixIcons.Symbol.CloseSmall }
+    val collapseList by vector(SolarIcons::collapseList) { MiuixIcons.Symbol.CollapseList }
+    val colorFilter by vector(SolarIcons::colorFilter) { MiuixIcons.Symbol.ColorFilter }
+    val contacts by vector(SolarIcons::contacts) { MiuixIcons.Symbol.Contacts }
+    val contactsBook by vector(SolarIcons::contactsBook) { MiuixIcons.Symbol.ContactsCircle }
+    val contactsCircle get() = if (isSolar) contactsBook else selectedProfile
+    val copy by vector(SolarIcons::copy) { MiuixIcons.Symbol.Copy }
+    val delete by vector(SolarIcons::delete) { MiuixIcons.Symbol.Delete }
+    val desktop by vector(SolarIcons::desktop) { MiuixIcons.Symbol.Home }
+    val document by vector(SolarIcons::document) { MiuixIcons.Symbol.Document }
+    val download by vector(SolarIcons::download) { MiuixIcons.Symbol.Download }
+    val edit by vector(SolarIcons::edit) { MiuixIcons.Symbol.Edit }
+    val editSubtitle by vector(SolarIcons::editSubtitle) { MiuixIcons.Symbol.EditSubtitle }
+    val email by vector(SolarIcons::email) { MiuixIcons.Symbol.Email }
+    val eyeProtection by vector(SolarIcons::eyeProtection) { MiuixIcons.Symbol.EyeProtection }
+    val favorites by vector(SolarIcons::favorites) { MiuixIcons.Symbol.Favorites }
+    val specialFollow get() = if (isSolar) favorites else selectedFollow
+    val file by vector(SolarIcons::file) { MiuixIcons.Symbol.File }
+    val filter by vector(SolarIcons::filter) { MiuixIcons.Symbol.Filter }
+    val folder by vector(SolarIcons::folder) { MiuixIcons.Symbol.Folder }
+    val forward by vector(SolarIcons::forward) { MiuixIcons.Symbol.Forward }
+    val gift by vector(SolarIcons::gift) { MiuixIcons.Symbol.Gift }
+    val globalVpn by vector(SolarIcons::globalVpn) { MiuixIcons.Symbol.GlobalVpn }
+    val gridView by vector(SolarIcons::gridView) { MiuixIcons.Symbol.GridView }
+    val hd by vector(SolarIcons::hd) { MiuixIcons.Symbol.Hd }
+    val help by vector(SolarIcons::help) { MiuixIcons.Symbol.Help }
+    val hide by vector(SolarIcons::hide) { MiuixIcons.Symbol.Hide }
+    val guest by lazy { if (isSolar) SolarIcons.guest() else contactsCircle }
+    val iconStyle by vector(SolarIcons::iconStyle) { MiuixIcons.Symbol.GridView }
+    val idCard by vector(SolarIcons::idCard) { MiuixIcons.Symbol.IdCard }
+    val image by vector(SolarIcons::image) { MiuixIcons.Symbol.Image }
+    val info by vector(SolarIcons::info) { MiuixIcons.Symbol.Info }
+    val install by vector(SolarIcons::install) { MiuixIcons.Symbol.Install }
+    val layers by vector(SolarIcons::layers) { MiuixIcons.Symbol.Layers }
+    val leftSplitScreen1 by vector({ sidebar }) { MiuixIcons.Symbol.LeftSplitScreenFill }
+    val lightDarkMode by vector(SolarIcons::lightDarkMode) { MiuixIcons.Symbol.LightDarkMode }
+    val like by vector(SolarIcons::like) { MiuixIcons.Symbol.Like }
+    val likeSelected by vector({ like }) { MiuixIcons.Symbol.LikeFill }
+    val link by vector(SolarIcons::link) { MiuixIcons.Symbol.Link }
+    val listView by vector(SolarIcons::listView) { MiuixIcons.Symbol.ListView }
+    val lock by vector(SolarIcons::lock) { MiuixIcons.Symbol.Lock }
+    val manageAccounts by lazy { if (isSolar) SolarIcons.manageAccounts() else contactsBook }
+    val mapAlbum by vector(SolarIcons::mapAlbum) { MiuixIcons.Symbol.MapAlbum }
+    val menu by vector(SolarIcons::menu) { MiuixIcons.Symbol.Menu }
+    val more by vector(SolarIcons::more) { MiuixIcons.Symbol.More }
+    val motionPhoto by vector(SolarIcons::motionPhoto) { MiuixIcons.Symbol.MotionPhoto }
+    val myDevice by vector(SolarIcons::myDevice) { MiuixIcons.Symbol.MyDevice }
+    val notes by vector(SolarIcons::notes) { MiuixIcons.Symbol.Notes }
+    val notifications by vector(SolarIcons::notifications) { MiuixIcons.Symbol.Notifications }
+    val ok by vector(SolarIcons::ok) { MiuixIcons.Symbol.Ok }
+    val openWithOtherApp by vector(SolarIcons::openWithOtherApp) { MiuixIcons.Symbol.OpenWithOtherApp }
+    val phoneBackupRestore by vector(SolarIcons::phoneBackupRestore) { MiuixIcons.Symbol.PhoneBackupRestore }
+    val pin by vector(SolarIcons::pin) { MiuixIcons.Symbol.Pin }
+    val privacyProtectionWatermark by vector(SolarIcons::privacyProtectionWatermark) { MiuixIcons.Symbol.Shield }
+    val processor by vector(SolarIcons::processor) { MiuixIcons.Symbol.Processor }
+    val recent by vector(SolarIcons::recent) { MiuixIcons.Symbol.ClockFill }
+    val refresh by vector(SolarIcons::refresh) { MiuixIcons.Symbol.Refresh }
+    val remove2 by vector(SolarIcons::remove2) { MiuixIcons.Symbol.RemoveCircle }
+    val removeContact by vector(SolarIcons::removeContact) { MiuixIcons.Symbol.RemoveContact }
+    val reply by vector(SolarIcons::reply) { MiuixIcons.Symbol.Messages }
+    val report by vector(SolarIcons::report) { MiuixIcons.Symbol.Report }
+    val reset by vector(SolarIcons::reset) { MiuixIcons.Symbol.Reset }
+    val rotateLeft by vector(SolarIcons::rotateLeft) { MiuixIcons.Symbol.RotateLeft }
+    val schedule by vector(SolarIcons::schedule) { MiuixIcons.Symbol.Schedule }
+    val scheduleManagement by vector(SolarIcons::scheduleManagement) { MiuixIcons.Symbol.ScheduleManagement }
+    val screenSize by vector(SolarIcons::screenSize) { MiuixIcons.Symbol.ScreenSize }
+    val search by vector(SolarIcons::search) { MiuixIcons.Symbol.Search }
+    val security2 by vector(SolarIcons::security2) { MiuixIcons.Symbol.SecurityCheck }
+    val send by vector(SolarIcons::send) { MiuixIcons.Symbol.Send }
+    val settings by vector(SolarIcons::settings) { MiuixIcons.Symbol.Settings }
+    val share by vector(SolarIcons::share) { MiuixIcons.Symbol.Share }
+    val sharedMembers by vector(SolarIcons::sharedMembers) { MiuixIcons.Symbol.SharedMembers }
+    val show by vector(SolarIcons::show) { MiuixIcons.Symbol.Show }
+    val sidebar by vector(SolarIcons::sidebar) { MiuixIcons.Symbol.Sidebar }
+    val signalStrength by vector(SolarIcons::signalStrength) { MiuixIcons.Symbol.SignalStrength }
+    val slideshow by vector(SolarIcons::slideshow) { MiuixIcons.Symbol.Slideshow }
+    val smile by vector(SolarIcons::smile) { MiuixIcons.Symbol.Smile }
+    val sort1 by vector(SolarIcons::sort1) { MiuixIcons.Symbol.Sort }
+    val subnetMask by vector(SolarIcons::subnetMask) { MiuixIcons.Symbol.SubnetMask }
+    val tags by vector(SolarIcons::tags) { MiuixIcons.Symbol.Tags }
+    val theme by vector(SolarIcons::theme) { MiuixIcons.Symbol.Theme }
+    val timeLapse by vector(SolarIcons::timeLapse) { MiuixIcons.Symbol.TimeLapse }
+    val topSplitScreen2 by vector(SolarIcons::topSplitScreen2) { MiuixIcons.Symbol.TopSplitScreen }
+    val translate by vector(SolarIcons::translate) { MiuixIcons.Symbol.Translate }
+    val tune by vector(SolarIcons::tune) { MiuixIcons.Symbol.Tune }
+    val update by vector(SolarIcons::update) { MiuixIcons.Symbol.Update }
+    val waiting by vector(SolarIcons::waiting) { MiuixIcons.Symbol.Clock }
+
+    // Solar 的填充图形只用于底栏选中项。
+    val selectedHome by vector(SolarIcons::selectedHome) { MiuixIcons.Symbol.HomeFill }
+    val selectedFollow by vector(SolarIcons::selectedFollow) { MiuixIcons.Symbol.FavoritesFill }
+    val selectedProfile by vector(SolarIcons::selectedProfile) { MiuixIcons.Symbol.ContactsCircleFill }
+
+    private fun vector(solar: () -> ImageVector, symbol: () -> VariableSymbol): Lazy<ImageVector> =
+        if (isSolar) lazy(solar) else lazy { symbol().toImageVector(defaultSize = 28.dp) }
+
+    companion object {
+        val Default = MiuixIconSet(isSolar = false)
+        val Solar by lazy { MiuixIconSet(isSolar = true) }
+    }
 }

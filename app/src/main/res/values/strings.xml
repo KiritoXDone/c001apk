@@ -150,6 +150,8 @@
     <string name="settings_material_you">系统主题色</string>
     <string name="settings_theme_color">主题颜色</string>
     <string name="settings_palette_style">调色风格</string>
+    <string name="settings_icon_style">图标风格</string>
+    <string name="icon_style_solar" translatable="false">Solar</string>
     <string name="settings_dark_theme">深色主题</string>
     <string name="settings_pure_black">纯黑背景</string>
     <string name="settings_dim_images">压暗图片</string>

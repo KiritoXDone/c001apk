@@ -72,7 +72,7 @@ private fun ProfileGuestBanner(onLogin: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ProfileAvatar(url = "", size = 60.dp)
+        ProfileAvatar(url = "", size = 60.dp, isGuest = true)
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(3.dp),

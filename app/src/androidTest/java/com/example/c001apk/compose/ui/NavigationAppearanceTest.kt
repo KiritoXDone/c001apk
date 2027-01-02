@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -22,8 +24,13 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
 import com.example.c001apk.compose.logic.model.BottomBarStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.ui.component.ImageAction
+import com.example.c001apk.compose.ui.component.MiuixIconSet
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
 import com.example.c001apk.compose.ui.component.MiuixNavigationScaffold
+import com.example.c001apk.compose.ui.main.mainNavigationItems
+import com.example.c001apk.compose.ui.search.resolveSearchScopeMeta
+import com.example.c001apk.compose.ui.settings.SettingsSection
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,6 +54,51 @@ class NavigationAppearanceTest {
     }).around(compose)
 
     @Test
+    fun switchingIconStyleUpdatesReorderedNavigationAndRememberedMenus() {
+        val preferences = mutableStateOf(UserPreferencesCompat.default())
+        val selected = mutableIntStateOf(1)
+        var rendered = emptyList<ImageVector>()
+        var rail = emptyList<ImageVector>()
+        compose.setContent {
+            CompositionLocalProvider(LocalUserPreferences provides preferences.value) {
+                C001apkComposeTheme(materialYou = false) {
+                    val scope = remember { resolveSearchScopeMeta("topic") }
+                    val tabs = mainNavigationItems(selected.intValue, listOf(2, 0, 1))
+                    val icons = tabs.map { it.first } + listOf(
+                        SettingsSection.Appearance.icon(),
+                        ImageAction.SHARE.icon(),
+                        scope.icon(),
+                    )
+                    val sidebar = mainNavigationItems().map { it.first }
+                    SideEffect {
+                        rendered = icons
+                        rail = sidebar
+                    }
+                }
+            }
+        }
+        val original = with(MiuixIconSet.Default) {
+            listOf(selectedProfile, selectedHome, selectedFollow, theme, share, tags)
+        }
+        compose.runOnIdle {
+            assertEquals(original, rendered)
+            preferences.value = preferences.value.copy(useSolarIcons = true)
+        }
+        with(MiuixIconSet.Solar) {
+            compose.runOnIdle {
+                assertEquals(listOf(contactsBook, desktop, selectedFollow, theme, share, tags), rendered)
+                assertEquals(listOf(desktop, favorites, contactsBook), rail)
+                selected.intValue = 2
+            }
+            compose.runOnIdle {
+                assertEquals(listOf(selectedProfile, desktop, favorites, theme, share, tags), rendered)
+                preferences.value = preferences.value.copy(useSolarIcons = false)
+            }
+        }
+        compose.runOnIdle { assertEquals(original, rendered) }
+    }
+
+    @Test
     fun navigationAndBadgeSurviveIndependentAppearanceChanges() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val preferences = mutableStateOf(UserPreferencesCompat.default())
@@ -60,7 +112,7 @@ class NavigationAppearanceTest {
                     MiuixNavigationScaffold(
                         items = listOf(
                             MiuixIconVectors.desktop to "首页",
-                            MiuixIconVectors.favoritesFill to "关注",
+                            MiuixIconVectors.selectedFollow to "关注",
                             MiuixIconVectors.contactsBook to "我的",
                         ),
                         selectedIndex = selected.intValue,
@@ -137,7 +189,7 @@ class NavigationAppearanceTest {
                     MiuixNavigationScaffold(
                         items = listOf(
                             MiuixIconVectors.desktop to "首页",
-                            MiuixIconVectors.favoritesFill to "关注",
+                            MiuixIconVectors.selectedFollow to "关注",
                             MiuixIconVectors.contactsBook to "我的",
                         ),
                         selectedIndex = 0,

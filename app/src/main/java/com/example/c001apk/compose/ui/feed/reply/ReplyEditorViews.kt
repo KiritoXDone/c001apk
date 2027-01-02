@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -52,6 +53,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import com.example.c001apk.compose.ui.component.MiuixIconVectors
+import com.example.c001apk.compose.ui.component.SolarIcons
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -214,7 +216,17 @@ class ReplyToolChipView @JvmOverloads constructor(context: Context, attrs: Attri
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(ReplyEditorDefaults.ChipSpacing),
                 ) {
-                    Icon(painterResource(iconResource), null, Modifier.size(ReplyEditorDefaults.ChipIconSize))
+                    val icons = MiuixIconVectors
+                    val solarIcon = if (icons.isSolar) when (iconResource) {
+                        R.drawable.outline_emoji_emotions_24 -> icons.smile
+                        R.drawable.outline_image_24 -> icons.image
+                        R.drawable.outline_note_alt_24 -> icons.file
+                        R.drawable.outline_alternate_email_24 -> SolarIcons.mention
+                        R.drawable.outline_tag_24 -> icons.tags
+                        else -> null
+                    } else null
+                    val painter = if (solarIcon == null) painterResource(iconResource) else rememberVectorPainter(solarIcon)
+                    Icon(painter, null, Modifier.size(ReplyEditorDefaults.ChipIconSize))
                     Text(text, fontSize = 13.sp, maxLines = 1)
                 }
             }

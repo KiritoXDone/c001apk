@@ -384,6 +384,11 @@ constructor(
             userPreferences.updateData { it.copy(paletteStyle = value) }
         }
 
+    suspend fun setUseSolarIcons(value: Boolean) =
+        withContext(Dispatchers.IO) {
+            userPreferences.updateData { it.copy(useSolarIcons = value) }
+        }
+
     suspend fun setHapticFeedback(value: Boolean) =
         withContext(Dispatchers.IO) {
             userPreferences.updateData { it.copy(hapticFeedback = value) }

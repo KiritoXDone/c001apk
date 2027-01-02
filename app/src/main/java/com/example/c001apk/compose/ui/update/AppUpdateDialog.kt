@@ -412,7 +412,7 @@ private fun GitHubStarSupportButton(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = GitHubStarIcon,
+                    imageVector = if (MiuixIconVectors.isSolar) MiuixIconVectors.favorites else GitHubStarIcon,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(18.dp),

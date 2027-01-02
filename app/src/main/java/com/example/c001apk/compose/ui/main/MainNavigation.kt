@@ -123,7 +123,7 @@ fun MainNavigation(
         rail = {
             if (showRail) {
                 MiuixNavigationRail(
-                    items = mainNavigationItems(mainPageState.selectedIndex, order),
+                    items = mainNavigationItems(order = order),
                     selectedIndex = order.indexOf(mainPageState.selectedIndex),
                     unreadCount = badge,
                     onSelect = { position -> onMainPageSelected(order[position]) },

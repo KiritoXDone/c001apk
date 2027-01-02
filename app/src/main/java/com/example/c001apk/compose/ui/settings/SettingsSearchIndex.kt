@@ -31,6 +31,8 @@ internal fun settingsSectionSearchLabelRes(section: SettingsSection): List<Int> 
         R.string.settings_material_you,
         R.string.settings_theme_color,
         R.string.settings_palette_style,
+        R.string.settings_icon_style,
+        R.string.icon_style_solar,
         R.string.settings_dark_theme,
         R.string.settings_pure_black,
         R.string.settings_dim_images,

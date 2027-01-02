@@ -102,6 +102,7 @@ object CookieUtil {
     var materialYou = true
     var themeType: ThemeType = ThemeType.Default
     var paletteStyle: Int = 0
+    var useSolarIcons: Boolean = false
     var seedColor = EMPTY_STRING
     var pureBlack = false
     var fontScale = 1.0f

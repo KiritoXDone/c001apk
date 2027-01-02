@@ -9,8 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.logic.model.MainNavigationOrder
+import com.example.c001apk.compose.ui.component.MiuixIconSet
+import com.example.c001apk.compose.ui.component.MiuixIconVectors
 
 /** Selection is the stable page ID (Home=0, Follow=1, Profile=2), not its displayed position. */
 @Stable
@@ -84,12 +87,22 @@ internal fun mainPageRouter(pageId: Int): Router = when (pageId) {
     else -> error("Unknown main page: $pageId")
 }
 
+private fun MiuixIconSet.mainPageIcon(pageId: Int, selected: Boolean): ImageVector {
+    val filled = !isSolar || selected
+    return when (pageId) {
+        MainNavigationOrder.HOME -> if (filled) selectedHome else desktop
+        MainNavigationOrder.FOLLOW -> if (filled) selectedFollow else favorites
+        MainNavigationOrder.PROFILE -> if (filled) selectedProfile else contactsBook
+        else -> error("Unknown main page: $pageId")
+    }
+}
+
 @Composable
 internal fun mainNavigationItems(
-    selectedIndex: Int,
+    selectedBottomPage: Int? = null,
     order: List<Int> = MainNavigationOrder.default,
 ) = order.map { pageId ->
     val screen = mainPageRouter(pageId)
-    (if (selectedIndex == pageId) screen.selectedIcon!! else screen.unselectedIcon!!) to
+    MiuixIconVectors.mainPageIcon(pageId, selectedBottomPage == pageId) to
         stringResource(screen.stringId!!)
 }

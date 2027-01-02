@@ -13,6 +13,9 @@ import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import com.example.c001apk.compose.ThemeType
 import com.example.c001apk.compose.constant.Constants.seedColors
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.ui.component.LocalMiuixIconSet
+import com.example.c001apk.compose.ui.component.MiuixIconSet
 import com.example.c001apk.compose.ui.component.rememberConfiguredHapticFeedback
 import top.yukonga.miuix.kmp.theme.*
 
@@ -86,6 +89,8 @@ fun C001apkComposeTheme(
     val density = LocalDensity.current
     MiuixTheme(colors = colors) {
         CompositionLocalProvider(
+            LocalMiuixIconSet provides
+                if (LocalUserPreferences.current.useSolarIcons) MiuixIconSet.Solar else MiuixIconSet.Default,
             LocalHapticFeedback provides haptics,
             LocalContentColor provides colors.onSurface,
             LocalDensity provides
